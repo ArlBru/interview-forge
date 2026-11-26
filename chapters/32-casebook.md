@@ -1,0 +1,1212 @@
+[← Chapter 31](31-gym.md) · [Contents](../README.md#chapters) · [Chapter 33 →](33-breadth.md)
+
+# Chapter 32 · The system design casebook: 46 designs, one method
+
+*Asked in: AIMLInterviews · ML system design · Agentic-AI-Systems · interview prep · Bain · Round 4*
+
+> Every design problem listed in the AIMLInterviews system-design chapter and the Agentic-AI-Systems question bank: recommendation, search, ranking, NLP, vision, autonomous vehicles, fraud and abuse, GenAI and agentic systems, plus the inference and cost probes.
+
+Interviewers rarely want the "right" architecture. They want to watch you turn ambiguity into a measurable design and defend it. Two scaffolds, one for classic ML and one for GenAI, cover every problem below.
+
+![Vitruvius: firmness, commodity, delight](../art/casebook.svg)
+
+> **The muse: Vitruvius: firmness, commodity, delight.** Two thousand years ago the Roman architect Vitruvius wrote that every building must have *firmitas, utilitas, venustas*: it must stand up, serve its purpose, and please the people who use it. Architects have argued about the balance ever since, but nobody has improved on the checklist.
+>
+> **The bridge.** A system design answer needs the same three columns. Firmness: it scales, fails gracefully and is monitored. Commodity: it optimises a metric that serves the business. Delight: users get fast, trustworthy, cited answers. Leave out a column and the temple leans.
+
+### The two scaffolds
+
+| Classic ML: 9 steps (AIMLInterviews)                                                                                                                                                                                           | GenAI / agentic: 5 steps (Agentic-AI-Systems)                                                                                                                                                                                                                                                                                  |
+|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 Problem formulation · 2 Metrics (offline and online) · 3 Architecture (MVP) · 4 Data · 5 Features · 6 Model and offline evaluation · 7 Prediction service · 8 Online testing and deployment · 9 Scaling, monitoring, updates | 1 Frame: users, constraints, scale, latency, privacy, safety, cost, success · 2 High-level path: client → orchestration → context → tools → model → post-processing → telemetry · 3 Deep dives where probed · 4 Trade-offs and failure modes, with detection and graceful degradation · 5 Wrap: risks, rollout, next iteration |
+
+**Self-grading checklist:** did you define success, include evals and monitoring, cover safety and privacy, discuss cost and latency, defend trade-offs, and avoid needless complexity? **Red flags:** treating the LLM as a source of truth, no grounding or citations, no evals, ignoring injection and PII, assuming model calls are free, over-engineering before a simple version works, and buzzwords without trade-offs.
+
+### Capacity maths you should be able to do aloud
+
+    1M DAU × 10 messages = 10M requests/day ≈ 116 req/s average, ≈ 350 req/s at a 3× peak
+
+*At 1,500 input and 300 output tokens each: 15B input and 3B output tokens a day. If input costs a and output costs b per million tokens, the daily bill is 15,000a + 3,000b. That's why routing, caching and context trimming (Chapter 26) are the first answers to "cut the cost".*
+
+### The casebook
+
+Recommendation
+
+#### Video / movie recommendation (Netflix, YouTube)
+
+Frame  
+Rank items to maximise satisfied watch time
+
+Metrics  
+Recall@k, NDCG; online watch time, retention
+
+Data  
+Watch history, dwell, item metadata and embeddings, context (device, time)
+
+Model  
+Two-tower retrieval → GBDT/DNN ranker → diversity re-rank
+
+Serve  
+Precomputed item embeddings, ANN, real-time user features
+
+Watch  
+Optimising clicks breeds clickbait; use satisfaction and long-term retention
+
+[Deep dive →](#search)
+
+Recommendation
+
+#### Friend / follower recommendation
+
+Frame  
+Predict link formation between users
+
+Metrics  
+Precision@k of accepted invites; network growth
+
+Data  
+Graph: mutual friends, shared groups, contacts, co-location
+
+Model  
+Graph candidates (friends-of-friends, GNN) → link-prediction ranker
+
+Serve  
+Offline candidate generation, daily refresh
+
+Watch  
+Privacy leaks ("people you may know" revealing contacts); fairness of exposure
+
+[Deep dive →](#fraud)
+
+Recommendation
+
+#### Event recommendation (Eventbrite)
+
+Frame  
+Rank upcoming events per user
+
+Metrics  
+Registrations per impression; recall@k
+
+Data  
+Location, time, category affinity, social signals, price
+
+Model  
+Content + collaborative hybrid; geo filters
+
+Serve  
+Events expire: index must refresh hourly
+
+Watch  
+Extreme cold start: every event is new, so content features dominate
+
+[Deep dive →](#search)
+
+Recommendation
+
+#### Game recommendation
+
+Frame  
+Rank games for install and retained play
+
+Metrics  
+Install rate, day-7 retention
+
+Data  
+Play sessions, genres, spend, device capability
+
+Model  
+Sequence model over play history → ranker
+
+Serve  
+Batch nightly + real-time session boost
+
+Watch  
+Short-term installs vs long-term retention; whales skew training
+
+[Deep dive →](#search)
+
+Recommendation
+
+#### Replacement product recommendation (Instacart)
+
+Frame  
+Given an out-of-stock item, rank substitutes
+
+Metrics  
+Acceptance rate of substitutes
+
+Data  
+Product embeddings, attributes, past accepted replacements, store inventory
+
+Model  
+Similarity retrieval + ranker on acceptance labels
+
+Serve  
+Low-latency at picking time, inventory filter
+
+Watch  
+Similar ≠ acceptable (organic vs non-organic); learn from acceptances
+
+[Deep dive →](#search)
+
+Recommendation
+
+#### Rental recommendation (Airbnb)
+
+Frame  
+Rank listings per search to maximise bookings
+
+Metrics  
+NDCG on bookings; booking conversion
+
+Data  
+Query, dates, price, listing quality, host response, embeddings of click sessions
+
+Model  
+Learning-to-rank (GBDT → DNN), listing embeddings from sessions
+
+Serve  
+Search-time ranking under 100 ms
+
+Watch  
+Two-sided market: guest preference and host acceptance both matter
+
+[Deep dive →](#search)
+
+Recommendation
+
+#### Place recommendation
+
+Frame  
+Recommend nearby places to visit
+
+Metrics  
+Visits after recommendation; saves
+
+Data  
+Geo, category, ratings, time of day, user history
+
+Model  
+Geo-filtered candidates + personalised ranker
+
+Serve  
+Geo index (geohash/H3) + cache
+
+Watch  
+Popularity bias; stale business hours
+
+[Deep dive →](#search)
+
+Search
+
+#### Text query search (full-text and semantic)
+
+Frame  
+Rank documents for a query
+
+Metrics  
+NDCG, MRR, click-through, zero-result rate
+
+Data  
+Query/doc text, BM25, embeddings, freshness, popularity
+
+Model  
+Hybrid retrieval → cross-encoder or LTR ranker
+
+Serve  
+Inverted + ANN index, query cache
+
+Watch  
+Exact identifiers need lexical; paraphrase needs dense: use both
+
+[Deep dive →](#chunking)
+
+Search
+
+#### Image / video search
+
+Frame  
+Retrieve visual content by text or example
+
+Metrics  
+Recall@k, user engagement
+
+Data  
+Visual embeddings (CLIP), captions, OCR text, metadata
+
+Model  
+Dual-encoder retrieval + re-ranking
+
+Serve  
+ANN over frame or keyframe embeddings
+
+Watch  
+Video is costly: index keyframes and captions, not every frame
+
+[Deep dive →](#multimodal)
+
+Search
+
+#### Multimodal search (multimodal query)
+
+Frame  
+Query with image + text ("this sofa, in blue")
+
+Metrics  
+Recall@k, conversion
+
+Data  
+Joint embeddings, attributes
+
+Model  
+Composed retrieval: fuse image and text embeddings
+
+Serve  
+ANN with attribute filters
+
+Watch  
+Fusion weights matter; evaluate per query type
+
+[Deep dive →](#multimodal)
+
+Ranking
+
+#### Newsfeed ranking
+
+Frame  
+Order candidate posts per user session
+
+Metrics  
+Engagement-weighted metrics, long-term retention, integrity metrics
+
+Data  
+Author affinity, post features, recency, predicted actions
+
+Model  
+Multi-task model predicting P(like, comment, share, hide) → weighted value
+
+Serve  
+Two-stage: candidate fetch + heavy ranker
+
+Watch  
+Engagement optimisation amplifies outrage; add integrity terms
+
+[Deep dive →](#search)
+
+Ranking
+
+#### Ads serving (retrieval + ranking)
+
+Frame  
+Choose ads maximising expected value under auction
+
+Metrics  
+Revenue, CTR, advertiser ROI, user experience
+
+Data  
+User, context, ad creative, bids, budgets
+
+Model  
+Retrieval → pCTR/pCVR models → auction (bid × pCTR)
+
+Serve  
+Strict latency (~tens of ms), budget pacing
+
+Watch  
+Calibration is critical: auction prices depend on probabilities
+
+[Deep dive →](#imbalance)
+
+Ranking
+
+#### Ads click prediction
+
+Frame  
+Estimate P(click \| user, ad, context)
+
+Metrics  
+Log loss, calibration, AUC; online revenue
+
+Data  
+Sparse high-cardinality IDs, cross features
+
+Model  
+Wide-and-deep / factorisation machines / DCN, then GBDT features
+
+Serve  
+Online learning, feature hashing
+
+Watch  
+Delayed and positional feedback; recalibrate after sampling negatives
+
+[Deep dive →](#loss)
+
+NLP
+
+#### Named entity linking
+
+Frame  
+Link mentions to knowledge-base entries
+
+Metrics  
+Precision/recall of links, accuracy@1
+
+Data  
+Mention context, entity descriptions, popularity priors
+
+Model  
+Bi-encoder candidate retrieval → cross-encoder disambiguation
+
+Serve  
+Batch over documents, cache entity embeddings
+
+Watch  
+Ambiguous names ("Jordan"); NIL entities not in the KB
+
+[Deep dive →](#bert)
+
+NLP
+
+#### Autocomplete / typeahead
+
+Frame  
+Predict query completions per keystroke
+
+Metrics  
+Keystrokes saved, acceptance rate, latency
+
+Data  
+Prefix, query logs, user history, trends
+
+Model  
+Trie of popular completions + small LM re-ranker
+
+Serve  
+Under 50 ms per keystroke, edge caching
+
+Watch  
+Offensive or defamatory suggestions; freshness for trending terms
+
+[Deep dive →](#dsa)
+
+NLP
+
+#### Sentiment analysis
+
+Frame  
+Classify text polarity or aspects
+
+Metrics  
+Macro-F1 on labelled data
+
+Data  
+Text, emojis, domain lexicon
+
+Model  
+Fine-tuned BERT-style encoder (or prompted LLM for low volume)
+
+Serve  
+Batch or real-time classifier service
+
+Watch  
+Sarcasm and domain shift; class imbalance
+
+[Deep dive →](#bert)
+
+NLP
+
+#### Language identification
+
+Frame  
+Detect language of short text
+
+Metrics  
+Accuracy by language, especially short inputs
+
+Data  
+Character n-grams
+
+Model  
+fastText-style linear model on char n-grams
+
+Serve  
+Microsecond CPU inference
+
+Watch  
+Code-switching and very short strings
+
+[Deep dive →](#classical)
+
+NLP
+
+#### Chatbot system
+
+Frame  
+Multi-turn assistant for a domain
+
+Metrics  
+Task success, CSAT, containment, safety rate
+
+Data  
+Conversation logs, knowledge base
+
+Model  
+LLM + RAG + tools, with memory
+
+Serve  
+Streaming, session state, guardrails
+
+Watch  
+Hallucination and scope creep; escalation to humans
+
+[Deep dive →](#docintel)
+
+NLP
+
+#### Question answering system
+
+Frame  
+Answer questions from a corpus
+
+Metrics  
+Exact match/F1, faithfulness, citation accuracy
+
+Data  
+Documents, Q&A pairs
+
+Model  
+Retriever + reader/LLM (RAG)
+
+Serve  
+Hybrid index + reranker
+
+Watch  
+Unanswerable questions need abstention
+
+[Deep dive →](#rag)
+
+CV
+
+#### Image blurring (faces, plates)
+
+Frame  
+Detect and blur sensitive regions
+
+Metrics  
+Recall of faces and plates (misses are privacy breaches)
+
+Data  
+Images with boxes
+
+Model  
+Object detector (YOLO/DETR family)
+
+Serve  
+Batch GPU pipeline
+
+Watch  
+Recall over precision: a missed face is worse than an extra blur
+
+[Deep dive →](#imbalance)
+
+CV
+
+#### OCR / text recognition
+
+Frame  
+Extract text from images and documents
+
+Metrics  
+Character/word error rate, field accuracy
+
+Data  
+Scanned pages, photos
+
+Model  
+Detection + recognition models, or a VLM for layout
+
+Serve  
+Batch with confidence scores
+
+Watch  
+Low-confidence fields to human review
+
+[Deep dive →](#pdfs)
+
+AV
+
+#### Self-driving: perception, prediction, planning
+
+Frame  
+Perceive scene, forecast agents, plan a safe trajectory
+
+Metrics  
+Detection mAP, trajectory error (ADE/FDE), disengagements, safety
+
+Data  
+Camera, lidar, radar, HD maps
+
+Model  
+Multi-sensor fusion → trajectory forecasting → planner
+
+Serve  
+On-vehicle real-time, redundancy
+
+Watch  
+Long tail of rare events; simulation and safety cases
+
+[Deep dive →](#multimodal)
+
+AV
+
+#### Pedestrian jaywalking detection
+
+Frame  
+Flag pedestrians likely to cross unexpectedly
+
+Metrics  
+Recall at low false-alarm rate, lead time
+
+Data  
+Video tracks, pose, location context
+
+Model  
+Detector + tracker + intent classifier over sequences
+
+Serve  
+Edge inference
+
+Watch  
+Lead time vs false alarms; varied lighting
+
+[Deep dive →](#imbalance)
+
+AV
+
+#### Ride matching
+
+Frame  
+Match riders and drivers to minimise wait and cost
+
+Metrics  
+Wait time, utilisation, cancellations
+
+Data  
+Supply/demand, ETAs, locations
+
+Model  
+ETA models + optimisation (bipartite matching), RL for dispatch
+
+Serve  
+Batched matching windows every few seconds
+
+Watch  
+Greedy nearest-driver is suboptimal; batching trades latency for global efficiency
+
+[Deep dive →](#rl)
+
+Other
+
+#### Proximity service (Yelp)
+
+Frame  
+Find nearby businesses fast
+
+Metrics  
+Latency, recall within radius
+
+Data  
+Locations, categories, ratings
+
+Model  
+Geo index (geohash, quadtree) + ranking
+
+Serve  
+Read-heavy, replicated geo index
+
+Watch  
+Hot spots in dense cities; boundary cases across cells
+
+[Deep dive →](#dsa)
+
+Other
+
+#### Food delivery time estimation
+
+Frame  
+Predict delivery ETA
+
+Metrics  
+MAE, P90 error, on-time rate
+
+Data  
+Restaurant prep times, courier location, traffic, weather
+
+Model  
+GBDT or quantile regression; promise P80 not mean
+
+Serve  
+Real-time features, re-estimates en route
+
+Watch  
+Asymmetric cost: late hurts more than early, so predict quantiles
+
+[Deep dive →](#classical)
+
+Other
+
+#### Harmful content / spam detection
+
+Frame  
+Classify content for policy violations
+
+Metrics  
+Precision at action threshold, prevalence of harm, appeal rate
+
+Data  
+Text, images, account signals, graph
+
+Model  
+Ensemble of classifiers + rules + human review
+
+Serve  
+Real-time filter + async deep review
+
+Watch  
+Adversarial adaptation; precision for auto-removal, recall for review
+
+[Deep dive →](#fraud)
+
+Other
+
+#### Multimodal harmful content detection
+
+Frame  
+Detect violations across image + text together
+
+Metrics  
+Recall at fixed precision per policy
+
+Data  
+Image, caption, OCR, audio transcripts
+
+Model  
+Multimodal encoder with fused heads
+
+Serve  
+Cascade: cheap filters then multimodal model
+
+Watch  
+Meaning emerges from the combination (benign image + text)
+
+[Deep dive →](#multimodal)
+
+Other
+
+#### Fraud detection system
+
+Frame  
+Score events for fraud and decide
+
+Metrics  
+PR-AUC, precision at block rate, losses prevented
+
+Data  
+Velocity, device, graph, sequences
+
+Model  
+GBDT + sequence/graph models + rules
+
+Serve  
+Real-time scoring, review queue
+
+Watch  
+Delayed, noisy, selective, adversarial labels
+
+[Deep dive →](#fraud)
+
+Other
+
+#### Healthcare diagnosis system
+
+Frame  
+Assist clinicians with diagnosis or triage
+
+Metrics  
+Sensitivity/specificity at clinical thresholds, calibration, subgroup parity
+
+Data  
+Imaging, EHR, labs
+
+Model  
+Domain models with uncertainty, clinician-in-the-loop
+
+Serve  
+Integrated in clinical workflow, audited
+
+Watch  
+Regulation, liability, dataset shift between hospitals
+
+[Deep dive →](#guardrails)
+
+GenAI
+
+#### RAG document Q&A ("chat with your docs")
+
+Frame  
+Answer from private documents with citations
+
+Metrics  
+Recall@k, faithfulness, citation accuracy
+
+Data  
+Parsed chunks + metadata + ACLs
+
+Model  
+Hybrid retrieval → reranker → LLM
+
+Serve  
+Async API, caches, LLM gateway
+
+Watch  
+Parsing and versioning dominate quality
+
+[Deep dive →](#docintel)
+
+GenAI
+
+#### LLM customer-support chatbot
+
+Frame  
+Resolve support conversations
+
+Metrics  
+Resolution and deflection rate, CSAT, escalation quality
+
+Data  
+KB articles, ticket history, account data via tools
+
+Model  
+RAG + tools + escalation policy
+
+Serve  
+Streaming, session memory, guardrails
+
+Watch  
+Wrong refunds and promises: human approval for actions
+
+[Deep dive →](#agents)
+
+GenAI
+
+#### Enterprise / semantic search with LLM answers
+
+Frame  
+Search across company content with a summary answer
+
+Metrics  
+NDCG + answer faithfulness, adoption
+
+Data  
+Connectors with permissions
+
+Model  
+Hybrid search + optional generated answer
+
+Serve  
+Permission-filtered index
+
+Watch  
+Leaking documents a user can't open: ACLs at retrieval
+
+[Deep dive →](#docintel)
+
+GenAI
+
+#### Content generation / summarisation at scale
+
+Frame  
+Generate or summarise millions of items
+
+Metrics  
+Human-rated quality, factual consistency, cost per item
+
+Data  
+Source items, style guides
+
+Model  
+Small fine-tuned or prompted model, batch
+
+Serve  
+Batch API, queue, caching
+
+Watch  
+Cost and consistency: evaluate on samples continuously
+
+[Deep dive →](#production)
+
+GenAI
+
+#### LLM-based recommendation / personalisation
+
+Frame  
+Use LLMs to explain or re-rank recommendations
+
+Metrics  
+Offline NDCG, online engagement, latency
+
+Data  
+Item text, user history summaries
+
+Model  
+Classic retrieval + LLM re-ranker or explanation
+
+Serve  
+LLM only on the final few items
+
+Watch  
+Latency and cost: keep the LLM off the candidate stage
+
+[Deep dive →](#search)
+
+GenAI
+
+#### LLM chatbot at scale (1M DAU)
+
+Frame  
+Serve a general chat feature cheaply and fast
+
+Metrics  
+TTFT, TPOT, p99, cost per conversation, CSAT
+
+Data  
+Sessions, history
+
+Model  
+Router: small and frontier models; caching
+
+Serve  
+Gateway → context builder → safety → LLM → stream
+
+Watch  
+Capacity math first (see below)
+
+[Deep dive →](#production)
+
+GenAI
+
+#### LLM inference and serving platform
+
+Frame  
+Host many models for many teams
+
+Metrics  
+TTFT, tokens/s, GPU utilisation, cost per request
+
+Data  
+Model registry, traffic
+
+Model  
+vLLM/Triton with continuous batching, paged KV
+
+Serve  
+Scheduler → workers → streaming → billing
+
+Watch  
+Multi-tenant fairness, GPU scarcity, prefill/decode split
+
+[Deep dive →](#llm)
+
+GenAI
+
+#### On-device / small-model assistant
+
+Frame  
+Run an assistant locally on a phone or laptop
+
+Metrics  
+Latency, battery, quality vs server model
+
+Data  
+Distilled data from a larger teacher
+
+Model  
+Small quantised model (INT4), LoRA adapters per feature
+
+Serve  
+On-device runtime, server fallback
+
+Watch  
+Memory and thermals; privacy is the win
+
+[Deep dive →](#posttraining)
+
+GenAI
+
+#### Cross-conversation memory
+
+Frame  
+Remember user facts across sessions
+
+Metrics  
+Recall correctness, user satisfaction, deletion compliance
+
+Data  
+Extracted facts
+
+Model  
+Bitemporal store + retrieval
+
+Serve  
+Async write path, bounded read
+
+Watch  
+Stale and conflicting memories; privacy
+
+[Deep dive →](#memory)
+
+GenAI
+
+#### Real-time LLM search engine
+
+Frame  
+Answer from the live web with citations
+
+Metrics  
+Freshness, faithfulness, latency
+
+Data  
+Web index + live fetch
+
+Model  
+Search → fetch → extract → synthesise with citations
+
+Serve  
+Parallel fetches, caching, timeouts
+
+Watch  
+Source quality and injection from web pages
+
+[Deep dive →](#guardrails)
+
+GenAI
+
+#### Content / policy moderation with LLMs
+
+Frame  
+Classify content against a written policy
+
+Metrics  
+Precision/recall per policy, appeal overturn rate
+
+Data  
+Policy text, labelled examples
+
+Model  
+Small classifiers for volume, LLM for ambiguous cases
+
+Serve  
+Cascade by confidence
+
+Watch  
+LLM cost at volume; policy drift
+
+[Deep dive →](#production)
+
+Agentic
+
+#### Agentic assistant (planning, tools, memory)
+
+Frame  
+Complete multi-step tasks for a user
+
+Metrics  
+Task success, steps per task, escalation rate
+
+Data  
+Tool APIs, user context
+
+Model  
+Planner-executor graph with HITL
+
+Serve  
+Durable checkpoints, step budgets
+
+Watch  
+Autonomy level must match risk
+
+[Deep dive →](#agents)
+
+Agentic
+
+#### Coding assistant / coding agent
+
+Frame  
+Read a repo, propose or make changes
+
+Metrics  
+Tests passing, acceptance rate, regressions
+
+Data  
+Repo index (code RAG), tests, docs
+
+Model  
+Agent with code search, edit, run-tests tools
+
+Serve  
+Sandboxed execution
+
+Watch  
+Verification by tests, not by the model's say-so
+
+[Deep dive →](#agents)
+
+Agentic
+
+#### Support-ticket triage and resolution agent
+
+Frame  
+Classify, resolve or escalate tickets
+
+Metrics  
+Resolution rate, action error rate, CSAT
+
+Data  
+Tickets, KB, order systems
+
+Model  
+Classifier → orchestrator → tools → guardrails
+
+Serve  
+Shadow → draft-only → limited auto-action
+
+Watch  
+Idempotent refunds; termination logic
+
+[Deep dive →](#agents)
+
+Agentic
+
+#### Multi-agent research system (cited report)
+
+Frame  
+Research a question and produce a cited report
+
+Metrics  
+Citation precision, factuality, cost per report
+
+Data  
+Web and internal sources
+
+Model  
+Orchestrator + search/extraction/synthesis agents + verifier
+
+Serve  
+Parallel sub-agents, budget caps
+
+Watch  
+Prefer a single agent unless decomposition pays
+
+[Deep dive →](#agents)
+
+Agentic
+
+#### Unified agent over email, calendar, docs and chat
+
+Frame  
+Act across a user's workspace
+
+Metrics  
+Task success, wrong-action rate
+
+Data  
+Connectors with user permissions
+
+Model  
+Router to tool-specific sub-agents
+
+Serve  
+User-scoped tokens, approvals
+
+Watch  
+Injection via incoming email: taint tracking
+
+[Deep dive →](#guardrails)
+
+### Agentic design templates: what to cover, and what earns extra credit
+
+| Template                       | Must cover                                                                                                    | Bar-raiser moves                                                                                                    |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| LLM chatbot at scale           | Session state, streaming and TTFT, token budgeting, safety, caching, evals, cost                              | Routing by difficulty, KV-cache reuse and continuous batching, multi-region failover, capacity maths                |
+| Enterprise RAG assistant       | Ingestion and re-indexing, chunking, embedder and store, hybrid + rerank, citations, ACLs, faithfulness evals | Query rewriting, multi-hop, deletion and compliance, abstention, semantic caching, agentic RAG                      |
+| Inference and serving platform | GPU hosting, batching, KV cache, autoscaling, TTFT/TPOT/p99, cost per request                                 | Paged attention, speculative decoding, prefill/decode split, quantisation with quality gates, multi-tenant fairness |
+| Agentic support workflow       | Autonomy level, tool permissions, per-ticket state, HITL, side-effect guardrails, task-success evals          | Agent vs workflow justified, idempotency keys, rollback, step budgets, shadow → draft-only → limited auto-action    |
+| Multi-agent research system    | Decomposition, parallel vs sequential, shared scratchpad, citation tracking, conflict resolution              | Budget caps and loop detection, partial-failure handling, verifier gates, preferring one agent when it suffices     |
+
+### Agentic pattern catalogue
+
+**Prompt chaining**Sequential prompts with gates
+
+**Routing**Send each task to the right model or path
+
+**Parallelisation**Many calls at once, aggregate
+
+**Orchestrator–workers**Decompose, delegate, synthesise
+
+**Chain-of-thought**Reason before answering
+
+**ReAct**Reason, act, observe, repeat
+
+**ReWOO**Plan all tool calls up front, run in parallel
+
+**CodeAct**Act by writing code run in a sandbox
+
+**Evaluator–optimiser**A second model critiques until accepted
+
+**Reflection**Critique and revise within a session
+
+**Reflexion**Learn across attempts via memory
+
+**Agentic RAG**The agent decides when and what to retrieve
+
+**Plan-and-execute**Planner writes the plan, executor runs it
+
+**Supervisor**Central agent coordinates specialists
+
+**Hierarchical teams**Supervisors of supervisors
+
+**Decentralised collaboration**Peers refine each other's work
+
+**Debate**Agents argue, a judge decides
+
+**Mixture of agents**Router picks an expert agent
+
+**Tool use / MCP**Call tools, via a standard protocol
+
+**Agents as tools**One agent is another's tool
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+One method applied to many problems beats memorised answers: framing, metrics, data, model, serving and failure modes transfer across every design.
+
+**Where it breaks**
+
+- Reciting a template without adapting it to the scenario's constraints.
+- Skipping the numbers: no QPS, tokens or latency budget.
+- Designing the complex version first.
+
+**How you'd know it's getting worse**
+
+- Run the self-grading checklist after each mock.
+- Time to a first end-to-end diagram (aim for five minutes).
+- Count the red flags the interviewer had to prompt you about.
+
+### 🎤 Say it in the room
+
+> "Let me frame it first: who are the users, what decision does the system make, what's success offline and online, and what are the latency, scale, privacy and cost limits? I'll sketch an MVP end to end, data to serving to monitoring, then go deep where you'd like. Throughout I'll name the trade-off for each choice, how it fails, and how we'd detect that. I'll finish with rollout and the next iteration."
+
+---
+[← Chapter 31](31-gym.md) · [Contents](../README.md#chapters) · [Chapter 33 →](33-breadth.md)

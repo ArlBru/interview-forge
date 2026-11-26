@@ -1,0 +1,140 @@
+[← Chapter 8](08-fraud.md) · [Contents](../README.md#chapters) · [Chapter 10 →](10-bert.md)
+
+# Chapter 9 · Reading the adjusters' notes: attention, and the matrices that must not match
+
+*Asked in: AI Eng · Round 1 · Q2 · Wipro · Round 1 · Q1 · Accenture GenAI · R1 · Q3 · Accenture AI/ML · R2 · Q3*
+
+> Explain the Transformer architecture. What happens if the query, key, and value weight matrices are identical?
+
+> Explain the Transformer architecture. What happens when you change the number of encoder or decoder layers?
+
+> How do Transformers work, and why is attention important?
+
+The best fraud signal wasn't in the table. It was in free text: "insured changed their account of events twice". To read it, every model we use from here on, embedders, rerankers and LLMs, is a Transformer (Vaswani et al., 2017, "Attention Is All You Need").
+
+![Narcissus at the pool](../art/transformers.svg)
+
+> **The muse: Narcissus at the pool.** In Ovid's *Metamorphoses*, Narcissus looks into a still pool, falls in love with his own reflection, and can't look away. Tie W_Q = W_K and every token becomes Narcissus. Its query is its key, so its best match is its own reflection (Cauchy–Schwarz guarantees the mirror flatters), and attention collapses onto the diagonal.
+>
+> **The bridge.** Separate projections are what let a token look *outward*. The question it asks (Q) differs from the face it shows (K), so "their" can go looking for "insured" instead of gazing at itself. Attention is meant to be curiosity, not vanity.
+
+### The architecture
+
+- **Tokens to vectors.** Token embeddings plus position information: sinusoidal or learned in the original, rotary (RoPE) in most modern LLMs.
+- **A stack of identical blocks**, each with two sub-layers: multi-head self-attention (tokens exchange information), then a position-wise feed-forward network (each token is processed alone). Each sub-layer is wrapped in a residual connection and layer normalisation. Modern models normalise before the sub-layer (pre-norm) for stable deep training.
+- **Three families.** Encoder-only (BERT; embedders and rerankers) sees the whole sequence. Decoder-only (GPT-style LLMs) uses a causal mask, so each token sees only the past. Encoder-decoder (the original, and T5) adds cross-attention, where decoder queries attend to encoder keys and values.
+- **Output.** A linear layer and a softmax over the vocabulary, trained with cross-entropy (Chapter 3 again).
+
+### The maths
+
+    Q = XW_Q,  K = XW_K,  V = XW_V    Attention = softmax(QKᵀ / √d_k) V
+
+*Query: what am I looking for? Key: what do I offer? Value: what do I hand over if chosen?*
+
+Why divide by √d_k? If query and key entries have unit variance, their dot product has variance d_k. Large scores push the softmax into saturation, where gradients vanish, and the scaling keeps the variance near 1. **Multi-head** attention runs h of these in parallel on smaller subspaces and concatenates them through W_O, so different heads can track syntax, coreference or position. The cost is O(n² d) in sequence length, which is why long contexts are expensive and why FlashAttention-style kernels matter.
+
+### Why attention matters
+
+- **No bottleneck.** Recurrent networks squeeze a whole sentence into one fixed-size hidden state. Attention (introduced for translation by Bahdanau et al., 2014) lets every output look back at every input.
+- **Short paths.** Any two tokens interact in one step, rather than through n recurrent steps where gradients vanish.
+- **Parallel training.** All positions are computed at once on GPUs, which is what made training on internet-scale data feasible.
+- **Dynamic, content-based weighting.** What a word attends to depends on the sentence. "Bank" attends differently near "river" than near "loan".
+
+### Changing the number of encoder or decoder layers
+
+    params per layer ≈ 4d² (attention) + 8d² (FFN, 4d hidden) = 12d²
+
+*Parameters, compute and memory grow linearly with depth. Each layer can build a more abstract representation from the one below.*
+
+- **More layers:** more capacity and more levels of abstraction. Lower layers capture local and syntactic patterns, higher layers capture semantics and long-range relations. The costs: linear growth in latency and memory, needing more data (or overfitting), harder optimisation (pre-norm and learning-rate warm-up become essential), and diminishing returns. Scaling-law work (Kaplan et al., 2020; Hoffmann et al., 2022, "Chinchilla") says to grow parameters and training tokens together.
+- **Fewer layers:** faster and cheaper, with less capacity. Distillation recovers much of the gap. DistilBERT halves BERT-base's 12 layers to 6 and keeps about 97% of its GLUE score while running about 60% faster.
+- **Encoder versus decoder depth isn't symmetric.** The encoder runs once per input, in parallel. The decoder runs once per generated token. So decoder depth dominates generation latency, and "deep encoder, shallow decoder" (Kasai et al., 2021) keeps translation quality with much faster decoding. More encoder layers improve understanding of the input. More decoder layers improve the quality of what's generated.
+
+### The trick question: W_Q = W_K = W_V = W
+
+    S = QKᵀ = (XW)(XW)ᵀ  ⇒  S = Sᵀ,  S ⪰ 0,  sᵢⱼ ≤ ‖qᵢ‖ ‖qⱼ‖
+
+*A Gram matrix: symmetric and positive semi-definite, and bounded by Cauchy–Schwarz.*
+
+- **Relevance becomes symmetric.** The raw score of i looking at j equals j looking at i. Language is directional: "their" should look for "insured", but "insured" has no reason to look back. (After the row-wise softmax the weights aren't exactly symmetric, but the underlying preference is.)
+- **Tokens fall in love with themselves.** A token's self-score is ‖qᵢ‖², and Cauchy–Schwarz caps every other score at ‖qᵢ‖‖qⱼ‖. Unless a neighbour has a much larger norm, the diagonal wins, so attention collapses towards the identity and tokens stop gathering context.
+- **Less expressive.** The general bilinear form W_Q W_Kᵀ can be any matrix of rank up to d_k. Tied weights force it to be WWᵀ, symmetric and positive semi-definite, so you can't express "attend away from things like me".
+- **Value tied to matching.** What a token hands over is the same vector used to match it. The representations for "how to find me" and "what I carry" can't specialise.
+- **It still trains.** Residuals, the feed-forward layers and several heads compensate partly, and you save parameters. But quality drops. Real precedent: Reformer (2020) shared Q and K to make hashing-based attention work, and had to stop tokens attending to themselves for exactly this reason.
+
+> 🎛️ **Interactive figure:** Toggle tied weights and watch the diagonal take over. Open it on the [course site](https://arlbru.github.io/interview-forge/#transformers).
+
+### The code
+
+```python
+# Chapter 7: self-attention, then the same thing with W_Q = W_K = W_V
+import numpy as np
+rng = np.random.default_rng(7)
+n, d = 6, 16
+X = rng.normal(size=(n, d))                       # 6 token embeddings
+
+def attention(X, Wq, Wk, Wv):
+    Q, K, V = X @ Wq, X @ Wk, X @ Wv
+    S = Q @ K.T / np.sqrt(K.shape[1])             # scaled dot-product scores
+    A = np.exp(S - S.max(1, keepdims=True))
+    A /= A.sum(1, keepdims=True)                   # row-wise softmax
+    return A @ V, S, A
+
+def report(name, S, A):
+    self_wins = np.sum(A.argmax(1) == np.arange(n))
+    print(f"{name:>9}: scores symmetric={np.allclose(S, S.T)}  "
+          f"tokens attending most to themselves={self_wins}/{n}  "
+          f"mean self-weight={np.diag(A).mean():.2f}")
+
+Wq, Wk, Wv = (rng.normal(size=(d, d)) / np.sqrt(d) for _ in range(3))
+_, S, A = attention(X, Wq, Wk, Wv); report("separate", S, A)
+W = rng.normal(size=(d, d)) / np.sqrt(d)
+_, S, A = attention(X, W, W, W);   report("shared", S, A)
+
+# Why: with one W, S = (XW)(XW)^T is a Gram matrix -> symmetric, PSD,
+# and by Cauchy-Schwarz s_ij <= ||q_i|| ||q_j||, so the diagonal tends to win.
+print("eigenvalues of shared S >= 0:", np.all(np.linalg.eigvalsh(S) > -1e-9))
+```
+
+📄 [`code/09-transformers/c07_attention.py`](../code/09-transformers/c07_attention.py). Output when run:
+
+     separate: scores symmetric=False  tokens attending most to themselves=3/6  mean self-weight=0.25
+       shared: scores symmetric=True  tokens attending most to themselves=6/6  mean self-weight=0.61
+    eigenvalues of shared S >= 0: True
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+Separate projections let "what I'm looking for" differ from "what I advertise" and from "what I hand over". That asymmetry is what lets attention model directed relations.
+
+**Where it breaks**
+
+- Quadratic cost in sequence length.
+- Fixed context windows.
+- Positional schemes that don't extrapolate past training lengths.
+- Attention weights are not explanations.
+
+**How you'd know it's getting worse**
+
+- Attention entropy collapsing, with every head attending to itself or to one sink token.
+- Loss plateaus.
+- Quality falling with input length on long-context evals.
+
+### 🎤 Say it in the room
+
+> "A Transformer embeds tokens, adds position, then stacks blocks of multi-head self-attention and a feed-forward network, each wrapped in a residual and layer norm. Attention is softmax of Q K-transpose over root d_k, times V. Queries ask, keys advertise, values carry the content, and root d_k stops the softmax saturating. Encoders see everything, decoders are causally masked, and encoder-decoders add cross-attention. Adding layers adds capacity and abstraction at linear cost in latency, memory and data needs. Decoder depth hurts most, because it runs once per generated token, so deep-encoder, shallow-decoder is a known trade. If W_Q, W_K and W_V are identical, the score matrix becomes a Gram matrix, XW times its transpose. It's symmetric and positive semi-definite, so relevance becomes mutual rather than directional. By Cauchy–Schwarz each token tends to attend mostly to itself, and the value can't differ from the matching representation. It still trains, but it's less expressive. Reformer shared Q and K and had to mask self-attention for exactly this reason."
+
+### Follow-ups they'll ask
+
+Why layer norm and residuals?  
+Residuals give gradients a direct path through deep stacks. Layer norm keeps activations at a stable scale. Pre-norm makes very deep training stable.
+
+What's a KV cache?  
+During generation, keys and values of past tokens don't change, so you store them and compute attention only for the new token. It trades memory for speed (Chapter 26).
+
+Why multiple heads?  
+Each head attends in its own subspace, so the model can track several relations at once for about the same cost as one big head.
+
+---
+[← Chapter 8](08-fraud.md) · [Contents](../README.md#chapters) · [Chapter 10 →](10-bert.md)

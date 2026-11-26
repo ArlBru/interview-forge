@@ -1,0 +1,537 @@
+[
+ {
+  "id": "foundations",
+  "no": "Prelude",
+  "num": 0,
+  "title": "Before the first model: the map of machine learning",
+  "codes": [
+   "c00_ml_map"
+  ],
+  "texts": [],
+  "tags": [
+   "Accenture \u00b7 Round 1 \u00b7 Q1",
+   "Accenture \u00b7 Round 1 \u00b7 Q2",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q8",
+   "Bain \u00b7 R1 \u00b7 Q3"
+  ]
+ },
+ {
+  "id": "pipeline",
+  "no": "Chapter 1",
+  "num": 1,
+  "title": "Same notebook, two analysts, two different answers",
+  "codes": [
+   "c01_pipeline"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 2 \u00b7 Q3"
+  ]
+ },
+ {
+  "id": "bias",
+  "no": "Chapter 2",
+  "num": 2,
+  "title": "The model that aced the past and failed the future",
+  "codes": [
+   "c02_bias_variance"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 1 \u00b7 Q1",
+   "Apple \u00b7 R1 \u00b7 Q3"
+  ]
+ },
+ {
+  "id": "loss",
+  "no": "Chapter 3",
+  "num": 3,
+  "title": "Why the confidently wrong model stopped learning",
+  "codes": [
+   "c42_backprop",
+   "c03_loss"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 1 \u00b7 Q3"
+  ]
+ },
+ {
+  "id": "classical",
+  "no": "Chapter 4",
+  "num": 4,
+  "title": "The classical toolkit: regression, SVM, KNN and PCA",
+  "codes": [
+   "c27_classical"
+  ],
+  "texts": [],
+  "tags": [
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q2",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q4",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q9"
+  ]
+ },
+ {
+  "id": "trees",
+  "no": "Chapter 5",
+  "num": 5,
+  "title": "Three forests walk into a claims table",
+  "codes": [
+   "c04_trees",
+   "c37_feature_selection"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 1 \u00b7 Q4",
+   "Apple \u00b7 R1 \u00b7 Q4"
+  ]
+ },
+ {
+  "id": "imbalance",
+  "no": "Chapter 6",
+  "num": 6,
+  "title": "98.5% accurate, and it caught nobody",
+  "codes": [
+   "c05_imbalance"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 1 \u00b7 Q5",
+   "Wipro \u00b7 Round 1 \u00b7 Q6",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q5",
+   "Apple \u00b7 R1 \u00b7 Q2"
+  ]
+ },
+ {
+  "id": "experiments",
+  "no": "Chapter 7",
+  "num": 7,
+  "title": "Is the new model better, or just luckier?",
+  "codes": [
+   "c06_compare"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 1 \u00b7 Q7"
+  ]
+ },
+ {
+  "id": "fraud",
+  "no": "Chapter 8",
+  "num": 8,
+  "title": "Fraud that fights back: adversaries, late labels and graphs",
+  "codes": [
+   "c31_fraud"
+  ],
+  "texts": [],
+  "tags": [
+   "Stripe MLE role \u00b7 implied",
+   "Bain \u00b7 Round 4",
+   "AIMLInterviews \u00b7 system design"
+  ]
+ },
+ {
+  "id": "transformers",
+  "no": "Chapter 9",
+  "num": 9,
+  "title": "Reading the adjusters' notes: attention, and the matrices that must not match",
+  "codes": [
+   "c07_attention"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 1 \u00b7 Q2",
+   "Wipro \u00b7 Round 1 \u00b7 Q1",
+   "Accenture GenAI \u00b7 R1 \u00b7 Q3",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q3"
+  ]
+ },
+ {
+  "id": "bert",
+  "no": "Chapter 10",
+  "num": 10,
+  "title": "BERT, GPT and the three ways to teach a model something",
+  "codes": [
+   "c22_bert_lora",
+   "c28_prompting"
+  ],
+  "texts": [],
+  "tags": [
+   "Wipro \u00b7 Round 1 \u00b7 Q4",
+   "Wipro \u00b7 Round 1 \u00b7 Q5",
+   "Accenture GenAI \u00b7 R1 \u00b7 Q4",
+   "Accenture AI/ML \u00b7 R1 \u00b7 Q2"
+  ]
+ },
+ {
+  "id": "llm",
+  "no": "Chapter 11",
+  "num": 11,
+  "title": "Inside a modern LLM: tokens, caches, experts and the temperature dial",
+  "codes": [
+   "c32_llm_internals"
+  ],
+  "texts": [],
+  "tags": [
+   "AIMLInterviews \u00b7 LLM internals"
+  ]
+ },
+ {
+  "id": "rag",
+  "no": "Chapter 12",
+  "num": 12,
+  "title": "RAG end to end: the open-book exam",
+  "codes": [
+   "c15_rag"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 1 \u00b7 Q1",
+   "Wipro \u00b7 Round 1 \u00b7 Q2",
+   "Accenture GenAI \u00b7 R1 \u00b7 Q5",
+   "Accenture AI/ML \u00b7 R1 \u00b7 Q3",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q10"
+  ]
+ },
+ {
+  "id": "pdfs",
+  "no": "Chapter 13",
+  "num": 13,
+  "title": "Messy PDFs: tables that cross pages and headers that lie",
+  "codes": [
+   "c13_pdf"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 1 \u00b7 Q8"
+  ]
+ },
+ {
+  "id": "multimodal",
+  "no": "Chapter 14",
+  "num": 14,
+  "title": "Seeing the damage: multimodal models",
+  "codes": [
+   "c34_multimodal"
+  ],
+  "texts": [],
+  "tags": [
+   "AIMLInterviews \u00b7 multimodal & physical AI"
+  ]
+ },
+ {
+  "id": "chunking",
+  "no": "Chapter 15",
+  "num": 15,
+  "title": "Chunking and embedding: where most RAG quality is won",
+  "codes": [
+   "c14_chunk_embed"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 2 \u00b7 Q3",
+   "Wipro \u00b7 Round 1 \u00b7 Q3",
+   "Accenture GenAI \u00b7 R1 \u00b7 Q6",
+   "Accenture GenAI \u00b7 R2 \u00b7 Q9",
+   "Accenture AI/ML \u00b7 R1 \u00b7 Q4",
+   "Accenture AI/ML \u00b7 R1 \u00b7 Q7",
+   "Apple \u00b7 R2 \u00b7 Q2"
+  ]
+ },
+ {
+  "id": "embeddings",
+  "no": "Chapter 16",
+  "num": 16,
+  "title": "Choosing the embedding model and the vector database",
+  "codes": [],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 1 \u00b7 Q2",
+   "Accenture AI/ML \u00b7 R1 \u00b7 Q6"
+  ]
+ },
+ {
+  "id": "topk",
+  "no": "Chapter 17",
+  "num": 17,
+  "title": "Top-K: the dial between missing it and drowning in it",
+  "codes": [
+   "c16_topk"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 1 \u00b7 Q3",
+   "Apple \u00b7 R2 \u00b7 Q3"
+  ]
+ },
+ {
+  "id": "search",
+  "no": "Chapter 18",
+  "num": 18,
+  "title": "\"Show me claims like this one\": search and recommendation at scale",
+  "codes": [
+   "c08_search"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 2 \u00b7 Q2"
+  ]
+ },
+ {
+  "id": "docintel",
+  "no": "Chapter 19",
+  "num": 19,
+  "title": "A document intelligence system that cites its sources",
+  "codes": [
+   "c21_docintel"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 2 \u00b7 Q2",
+   "Wipro \u00b7 Round 2 \u00b7 Q2",
+   "Accenture GenAI \u00b7 R2 \u00b7 Q8",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q1",
+   "Apple \u00b7 R2 \u00b7 Q1"
+  ]
+ },
+ {
+  "id": "guardrails",
+  "no": "Chapter 20",
+  "num": 20,
+  "title": "The PDF that told the AI to approve the claim",
+  "codes": [
+   "c17_guardrails",
+   "c40_taint"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 1 \u00b7 Q6",
+   "Wipro \u00b7 Round 1 \u00b7 Q8",
+   "Accenture GenAI \u00b7 R2 \u00b7 Q11",
+   "Accenture GenAI \u00b7 R2 \u00b7 Q15",
+   "Apple \u00b7 R3 \u00b7 Q2"
+  ]
+ },
+ {
+  "id": "degradation",
+  "no": "Chapter 21",
+  "num": 21,
+  "title": "It worked last month: evaluating and debugging a RAG system",
+  "codes": [
+   "c18_debug",
+   "c30_graph_eval"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 1 \u00b7 Q7",
+   "PwC \u00b7 Stage 2 \u00b7 Q4",
+   "Accenture GenAI \u00b7 R2 \u00b7 Q10",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q6",
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q7",
+   "Apple \u00b7 R2 \u00b7 Q5"
+  ]
+ },
+ {
+  "id": "rl",
+  "no": "Chapter 22",
+  "num": 22,
+  "title": "Learning which claims to investigate: reinforcement learning",
+  "codes": [
+   "c09_rl"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 1 \u00b7 Q6"
+  ]
+ },
+ {
+  "id": "posttraining",
+  "no": "Chapter 23",
+  "num": 23,
+  "title": "Post-training: from a text predictor to a helpful assistant",
+  "codes": [
+   "c33_post_training"
+  ],
+  "texts": [],
+  "tags": [
+   "AIMLInterviews \u00b7 post-training"
+  ]
+ },
+ {
+  "id": "agents",
+  "no": "Chapter 24",
+  "num": 24,
+  "title": "An agent that knows when to stop and ask",
+  "codes": [
+   "c19_langgraph_hitl",
+   "c29_lcel",
+   "c39_exactly_once"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 2 \u00b7 Q1",
+   "PwC \u00b7 Stage 1 \u00b7 Q4",
+   "Accenture GenAI \u00b7 R2 \u00b7 Q13",
+   "Accenture AI/ML \u00b7 R1 \u00b7 Q1",
+   "Apple \u00b7 R3 \u00b7 Q1"
+  ]
+ },
+ {
+  "id": "memory",
+  "no": "Chapter 25",
+  "num": 25,
+  "title": "Conversational memory: an assistant that remembers what matters",
+  "codes": [
+   "c25_memory",
+   "c41_memory_scale"
+  ],
+  "texts": [],
+  "tags": [
+   "Accenture \u00b7 Round 2 \u00b7 Q12",
+   "Apple \u00b7 R3 \u00b7 Q4"
+  ]
+ },
+ {
+  "id": "production",
+  "no": "Chapter 26",
+  "num": 26,
+  "title": "Fast, small and ready for month-end",
+  "codes": [
+   "c10_production",
+   "c38_router"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 1 \u00b7 Q8",
+   "Apple \u00b7 R1 \u00b7 Q1",
+   "Apple \u00b7 R2 \u00b7 Q4",
+   "Apple \u00b7 R3 \u00b7 Q3"
+  ]
+ },
+ {
+  "id": "deploy",
+  "no": "Chapter 27",
+  "num": 27,
+  "title": "Deploy it, watch it, and the Monday the accuracy fell",
+  "codes": [
+   "c23_fastapi_app",
+   "c24_accuracy_drop"
+  ],
+  "texts": [
+   "Dockerfile.txt",
+   "k8s.yaml.txt"
+  ],
+  "tags": [
+   "Wipro \u00b7 Round 1 \u00b7 Q7",
+   "Wipro \u00b7 Round 2 \u00b7 Q4",
+   "Apple \u00b7 R1 \u00b7 Q5",
+   "Accenture AI/ML \u00b7 Deployment round"
+  ]
+ },
+ {
+  "id": "resilience",
+  "no": "Chapter 28",
+  "num": 28,
+  "title": "When the API says 429: retries, latency and token limits",
+  "codes": [
+   "c26_resilience"
+  ],
+  "texts": [],
+  "tags": [
+   "Accenture \u00b7 Round 2 \u00b7 Q14"
+  ]
+ },
+ {
+  "id": "concurrency",
+  "no": "Chapter 29",
+  "num": 29,
+  "title": "Threads, processes or async: what are you waiting for?",
+  "codes": [
+   "c20_concurrency"
+  ],
+  "texts": [],
+  "tags": [
+   "PwC \u00b7 Stage 1 \u00b7 Q5"
+  ]
+ },
+ {
+  "id": "dsa",
+  "no": "Chapter 30",
+  "num": 30,
+  "title": "The whiteboard round: think out loud, then code",
+  "codes": [
+   "c11_dsa",
+   "c35_ml_coding",
+   "c36_orderbook",
+   "c43_python"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 2 \u00b7 Q4",
+   "Wipro \u00b7 Round 2 \u00b7 Q3",
+   "Bain \u00b7 R2 \u00b7 Q2, Q4",
+   "AIMLInterviews \u00b7 ML coding"
+  ]
+ },
+ {
+  "id": "gym",
+  "no": "Chapter 31",
+  "num": 31,
+  "title": "The coding gym: write it cold, test it, explain it",
+  "codes": [
+   "c44_classic_gym",
+   "c45_lm_gym",
+   "c46_agent_gym"
+  ],
+  "texts": [],
+  "tags": [
+   "AIMLInterviews \u00b7 ML coding (41 problems)",
+   "AIMLInterviews \u00b7 DSA patterns"
+  ]
+ },
+ {
+  "id": "casebook",
+  "no": "Chapter 32",
+  "num": 32,
+  "title": "The system design casebook: 46 designs, one method",
+  "codes": [],
+  "texts": [],
+  "tags": [
+   "AIMLInterviews \u00b7 ML system design",
+   "Agentic-AI-Systems \u00b7 interview prep",
+   "Bain \u00b7 Round 4"
+  ]
+ },
+ {
+  "id": "breadth",
+  "no": "Chapter 33",
+  "num": 33,
+  "title": "The breadth sprint: 48 quick answers",
+  "codes": [],
+  "texts": [],
+  "tags": [
+   "AIMLInterviews \u00b7 ML breadth",
+   "AIMLInterviews \u00b7 LLM / GenAI 2026",
+   "Agentic-AI-Systems \u00b7 2026 update"
+  ]
+ },
+ {
+  "id": "walkthrough",
+  "no": "Finale",
+  "num": 99,
+  "title": "\"Walk me through a project\": tell this one",
+  "codes": [
+   "c12_project"
+  ],
+  "texts": [],
+  "tags": [
+   "AI Eng \u00b7 Round 2 \u00b7 Q1",
+   "Wipro \u00b7 Round 2 \u00b7 Q1",
+   "AIMLInterviews \u00b7 behavioural",
+   "Accenture GenAI \u00b7 R1 \u00b7 Q7",
+   "Accenture AI/ML \u00b7 R1 \u00b7 Q5",
+   "Accenture AI/ML \u00b7 Deployment round",
+   "Bain \u00b7 R1\u2013R3"
+  ]
+ }
+]

@@ -1,0 +1,478 @@
+<header class="hero">
+ <div class="wrap">
+  <p class="brand">A(rl)I-math · Interview Forge</p>
+  <h1>One system, every question they'll ask</h1>
+  <p class="lede">Hello, gorgeous minds. Arli Bru here. This is one course and one story. We build a single AI system for a reinsurer, and every question from seven real interview loops (a general AI engineering loop, PwC, Wipro, Accenture GenAI, Accenture AI/ML, Bain and Apple), plus a Stripe fraud role and the AIMLInterviews and Agentic-AI-Systems study guides, shows up at the moment it would in the actual build. Each chapter opens with a <em>muse</em>, a picture and a story from myth, philosophy, literature or art history, so the idea has something to hang on to. Then come the maths, code I've run, and the answer to say out loud. Each one ends with a trade-off card, because tools don't get people hired. Reasoning does.</p>
+  <div class="board" aria-label="Key equations of the course, written on a glass board">
+   <div class="chalk c1">E[(y − f̂)²] = Bias² + Var + σ²<small>Chapter 2 · why models fail</small></div>
+   <div class="chalk c2">∂L/∂z = p − y<small>Chapter 3 · why cross-entropy wins</small></div>
+   <div class="chalk c3">w* = −G / (H + λ)<small>Chapter 5 · inside XGBoost</small></div>
+   <div class="chalk c4">F₁ = 2PR / (P + R)<small>Chapter 6 · when 99% accuracy lies</small></div>
+   <div class="chalk c2">softmax(QKᵀ/√d) V<small>Chapter 9 · attention</small></div>
+   <div class="chalk c1">RRF(d) = Σ 1 / (60 + rank)<small>Chapter 15 · hybrid retrieval</small></div>
+   <div class="chalk c3">Q ← Q + α[r + γ max Q′ − Q]<small>Chapter 22 · reinforcement learning</small></div>
+   <div class="chalk c4">L = λ W<small>Chapter 26 · Little's law in production</small></div>
+  </div>
+  <div class="stats"><span><b id="qCount">110+</b>interview questions mapped</span><span><b>7</b>interview loops</span><span><b>33</b>chapters, prelude + finale</span><span><b>47</b>Python files, all run</span><span><b>35</b>muses, drawn in chalk</span><span><b>46</b>system designs</span><span><b>48</b>breadth cards</span><span><b>9</b>live figures</span></div>
+ </div>
+</header>
+
+<nav class="toc" aria-label="Chapters"><div class="scroll" id="navScroll">
+ <span class="prog" id="prog">0 / 35 taught back</span>
+ <a href="#brief">Brief</a><a href="#foundations">Prelude</a><a href="#pipeline">1 Pipeline</a><a href="#bias">2 Bias–variance</a><a href="#loss">3 Loss</a><a href="#classical">4 Classical toolkit</a><a href="#trees">5 Trees</a><a href="#imbalance">6 Evaluation</a><a href="#experiments">7 Experiments</a><a href="#fraud">8 Adversarial fraud</a><a href="#transformers">9 Transformers</a><a href="#bert">10 BERT + prompting</a><a href="#llm">11 LLM internals</a><a href="#rag">12 RAG</a><a href="#pdfs">13 Messy PDFs</a><a href="#multimodal">14 Multimodal</a><a href="#chunking">15 Chunking + retrieval</a><a href="#embeddings">16 Embeddings + DB</a><a href="#topk">17 Top-K + rerank</a><a href="#search">18 Search system</a><a href="#docintel">19 GenAI architecture</a><a href="#guardrails">20 Guardrails</a><a href="#degradation">21 RAG evaluation</a><a href="#rl">22 RL</a><a href="#posttraining">23 Post-training</a><a href="#agents">24 Agents</a><a href="#memory">25 Memory</a><a href="#production">26 Cost + latency</a><a href="#deploy">27 Deploy</a><a href="#resilience">28 Retries + limits</a><a href="#concurrency">29 Concurrency</a><a href="#dsa">30 Coding</a><a href="#gym">31 Coding gym</a><a href="#casebook">32 Design casebook</a><a href="#breadth">33 Breadth sprint</a><a href="#walkthrough">Finale</a>
+</div></nav>
+
+<section class="band intro" id="brief">
+ <div class="wrap">
+  <div class="read">
+   <h2>The brief: Bernoulli Re has a claims problem</h2>
+   <p>Bernoulli Re is a fictional specialty reinsurer, named after the Bernoulli family of mathematicians. Jacob Bernoulli's law of large numbers is the reason insurance works at all: pool enough independent risks and the average becomes predictable. Daniel Bernoulli's work on expected utility explains why people pay to avoid risk. It has two million historical claims, forty thousand new ones a year, and a few hundred thousand PDFs: policy wordings, bordereaux, loss-adjuster reports. Roughly one claim in seventy turns out to involve leakage, meaning overpayment, error or fraud. The investigations team can review two hundred a month. You've just joined as their first AI engineer.</p>
+   <p>Here's what they want, in the order we'll build it:</p>
+   <ul class="tight">
+    <li><b>Part I, the triage model.</b> Rank new claims by how suspicious they are, and prove the ranking works.</li>
+    <li><b>Part II, the documents.</b> Let adjusters ask questions of the PDFs and get cited answers, and find similar past claims.</li>
+    <li><b>Part III, decisions and agents.</b> An agent that triages, asks a human before it acts, and learns from outcomes.</li>
+    <li><b>Part IV, shipping.</b> Make it fast, cheap and concurrent, then survive the whiteboard round.</li>
+   </ul>
+   <p>A recruiter who vets engineers for startups put the hiring bar in one line: <em>the strongest candidates explain trade-offs, not just what they built, but why they chose it, where it breaks, and how they'd know it's getting worse.</em> So every chapter ends with exactly those three boxes. And every spoken answer follows the shape Wipro's interviewers recommend: <b>definition → how and why → trade-off</b>.</p>
+  </div>
+  <div class="rule">
+   <div><h3 style="color:var(--teal)">Why this</h3><p>The choice, the alternative you rejected, and the reason in one sentence.</p></div>
+   <div><h3 style="color:var(--pink)">Where it breaks</h3><p>The conditions that make the choice wrong. Saying this first is what earns trust.</p></div>
+   <div><h3 style="color:var(--blue)">How you'd know it's getting worse</h3><p>The metric, alert or test that catches the failure before a user does.</p></div>
+  </div>
+  <h3 style="font-size:20px;margin-bottom:6px">The muses: picture the idea first</h3>
+  <p style="color:var(--muted);margin:0">The mind keeps stories far better than formulas. Each chapter is anchored to one image. Learn the picture, and the maths has somewhere to live.</p>
+  <div class="gallery">@@GALLERY@@</div>
+  <h3 style="font-size:20px;margin-bottom:10px">Study-map check: the AI engineering topics, all covered</h3>
+  <table class="stack" style="margin-bottom:28px"><thead><tr><th>Topic</th><th>Where</th></tr></thead><tbody><tr><td>AI engineering foundations: ecosystem, roles, skills</td><td><a href="#foundations">Prelude</a></td></tr><tr><td>Python and data skills</td><td><a href="#dsa">Chapter 30</a></td></tr><tr><td>Machine learning fundamentals</td><td><a href="#foundations">Prelude, Chapters 2–7</a></td></tr><tr><td>Deep learning essentials</td><td><a href="#foundations">Prelude</a></td></tr><tr><td>Neural networks and backpropagation</td><td><a href="#loss">Chapter 3</a></td></tr><tr><td>LLM fundamentals and pre-training</td><td><a href="#llm">Chapters 10–11, 23</a></td></tr><tr><td>Tokenisation and embeddings</td><td><a href="#embeddings">Chapters 11, 16</a></td></tr><tr><td>Transformer architecture</td><td><a href="#transformers">Chapter 9</a></td></tr><tr><td>Prompt engineering</td><td><a href="#bert">Chapter 10</a></td></tr><tr><td>RAG architecture</td><td><a href="#rag">Chapter 12</a></td></tr><tr><td>Vector databases and search (FAISS, Qdrant, Pinecone)</td><td><a href="#embeddings">Chapters 15–16</a></td></tr><tr><td>Fine-tuning and PEFT (LoRA, QLoRA)</td><td><a href="#posttraining">Chapters 10, 23</a></td></tr><tr><td>AI agents and tool use</td><td><a href="#agents">Chapter 24</a></td></tr><tr><td>LangChain and LlamaIndex</td><td><a href="#agents">Chapter 24</a></td></tr><tr><td>Evaluation and hallucination control</td><td><a href="#degradation">Chapters 20–21</a></td></tr><tr><td>Model serving and API design (FastAPI)</td><td><a href="#deploy">Chapter 27</a></td></tr><tr><td>MLOps and production deployment</td><td><a href="#deploy">Chapters 1, 27</a></td></tr><tr><td>Security, cost, performance, responsible AI</td><td><a href="#guardrails">Chapters 20, 26, 28</a></td></tr><tr><td>System design and interview practice</td><td><a href="#docintel">Chapters 8, 14, 19, Finale</a></td></tr></tbody></table>
+  <h3 style="font-size:20px;margin-bottom:10px">Question map: where each interview question is answered</h3>
+  <table class="map stack">
+   <thead><tr><th>Interview</th><th>Question</th><th>Chapter</th></tr></thead>
+   <tbody id="mapBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<section class="part"><div class="wrap"><p class="k">Part I</p><h2>The triage model</h2><p class="s">Tabular data, an imbalanced label and a sceptical claims director. This is classical ML, done properly.</p></div></section>
+
+<!-- PRELUDE -->
+<section class="band ch" id="foundations"><div class="wrap"><div class="read">
+ <p class="no">Prelude</p>
+ <h2>Before the first model: the map of machine learning</h2>
+ <div class="tags"><span class="tag acn">Accenture · Round 1 · Q1</span><span class="tag acn">Accenture · Round 1 · Q2</span><span class="tag acn2">Accenture AI/ML · R2 · Q8</span><span class="tag bain">Bain · R1 · Q3</span></div>
+ <blockquote class="q">What is the difference between Traditional Machine Learning and Deep Learning?</blockquote>
+ <blockquote class="q">Explain the different types of Machine Learning algorithms.</blockquote>
+ <blockquote class="q">Explain core machine learning concepts and their practical applications.</blockquote>
+ <p>On day one the claims director asked the question every executive asks: "Are we doing AI, machine learning or deep learning?" The honest answer was "all three, in different places, for different reasons". This prelude draws the map so the rest of the course has somewhere to sit.</p>
+ <h3>Traditional ML versus deep learning</h3>
+ <div class="eq">traditional: ŷ = f_θ( φ(x) ), φ designed by people   ·   deep: ŷ = f_L ∘ … ∘ f₁(x), every layer learned<span class="n">The difference is who builds the features. In traditional ML an expert writes φ ("days from loss to report", "claims in the last year"). A deep network learns its own representations, layer by layer, straight from raw inputs.</span></div>
+ <table class="stack"><thead><tr><th></th><th>Traditional ML</th><th>Deep learning</th></tr></thead><tbody>
+  <tr><td>Features</td><td>Hand-engineered from domain knowledge</td><td>Learned representations (embeddings)</td></tr>
+  <tr><td>Best on</td><td>Tabular, structured data (claims tables)</td><td>Unstructured data: text, images, audio (adjuster notes, photos of damage)</td></tr>
+  <tr><td>Data needed</td><td>Hundreds to millions of rows</td><td>Large datasets, or a pre-trained model to fine-tune</td></tr>
+  <tr><td>Compute</td><td>CPU, minutes</td><td>GPU, hours to weeks (or an API)</td></tr>
+  <tr><td>Interpretability</td><td>Coefficients, tree splits, SHAP</td><td>Harder: post-hoc explanations</td></tr>
+  <tr><td>Examples</td><td>Logistic regression, random forest, XGBoost, SVM, k-means</td><td>MLPs, CNNs, RNNs, Transformers, LLMs</td></tr>
+ </tbody></table>
+ <h3>Deep learning essentials: the architectures</h3>
+ <table class="stack"><thead><tr><th>Architecture</th><th>Built for</th><th>Key idea</th></tr></thead><tbody>
+  <tr><td>MLP (feed-forward)</td><td>Fixed-size vectors</td><td>Stacked linear layers + non-linearities, trained by backprop (Chapter 3)</td></tr>
+  <tr><td>CNN</td><td>Images, grids</td><td>Small shared filters slide over the input: locality and translation equivariance; pooling builds hierarchies</td></tr>
+  <tr><td>RNN, LSTM, GRU</td><td>Sequences (historically)</td><td>A hidden state carried step by step; LSTM gates fight vanishing gradients</td></tr>
+  <tr><td>Transformer</td><td>Sequences, now almost everything</td><td>Attention instead of recurrence (Chapter 9)</td></tr>
+  <tr><td>Autoencoder, VAE</td><td>Compression, anomalies</td><td>Squeeze through a bottleneck and reconstruct</td></tr>
+  <tr><td>GAN, diffusion</td><td>Generating images and audio</td><td>Adversarial game; learning to denoise (Chapter 14)</td></tr>
+  <tr><td>GNN</td><td>Graphs</td><td>Nodes aggregate messages from neighbours (fraud rings, Chapter 8)</td></tr>
+ </tbody></table>
+ <p style="margin-top:10px"><b>Training essentials:</b> sensible initialisation (He or Xavier), normalisation (batch or layer norm), dropout and weight decay, learning-rate schedules with warm-up, early stopping, mixed precision, and transfer learning (start from a pre-trained model, then fine-tune).</p>
+ <h3>The AI engineer's map: role, ecosystem, skills</h3>
+ <p>A <b>data scientist</b> finds and measures signal. An <b>ML engineer</b> trains and ships models. An <b>MLOps or platform engineer</b> runs the machinery. An <b>AI engineer</b> builds products on top of foundation models: retrieval, prompts, agents, evaluation, serving and cost control, and increasingly does a bit of all four. The ecosystem has layers: model providers and open-weight models; frameworks (PyTorch, Hugging Face, LangChain, LangGraph, LlamaIndex); data and retrieval (vector databases, search engines, feature stores); evaluation and observability (RAGAS, LangSmith, Phoenix); and serving (vLLM, Triton, Kubernetes). The skills interviews test map onto this course: Python and data (Chapter 30), ML and DL fundamentals (Part I), LLMs and RAG (Part II), agents (Part III), and production (Part IV).</p>
+ <h3>The families of machine learning</h3>
+ <ul class="tight">
+  <li><b>Supervised:</b> learn x → y from labelled examples. <em>Classification</em> (is this claim leakage?) and <em>regression</em> (what will this claim cost?). Algorithms: linear and logistic regression, k-nearest neighbours, naive Bayes, SVMs, decision trees, random forests, gradient boosting, neural networks.</li>
+  <li><b>Unsupervised:</b> find structure without labels. <em>Clustering</em> (k-means, DBSCAN, hierarchical), <em>dimensionality reduction</em> (PCA, UMAP), <em>anomaly detection</em> (isolation forest, autoencoders), <em>density estimation</em>.</li>
+  <li><b>Semi-supervised:</b> a few labels plus many unlabelled examples, the normal state of fraud data.</li>
+  <li><b>Self-supervised:</b> the data supplies its own labels: hide a word and predict it. This is how BERT and GPT pre-train (Chapter 10), and why LLMs exist at all.</li>
+  <li><b>Reinforcement learning:</b> learn actions from rewards over time (Chapter 22).</li>
+ </ul>
+ <p>Families also split by <em>how</em> they learn: parametric versus non-parametric, generative (models p(x, y)) versus discriminative (models p(y | x)), and single models versus ensembles.</p>
+ <h3>The code: one dataset, several families</h3>
+ @@CODE:c00_ml_map@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>Pick the family from the data and the question. Tabular with labels: start with gradient boosting. Text, images or audio: deep learning, usually a pre-trained model. No labels: clustering or anomaly detection to triage what to label first.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Deep learning on small tabular data usually loses to trees and costs more.</li><li>Hand-crafted features can't keep up with raw text or images.</li><li>Unsupervised "segments" can be artefacts of scaling and k.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>A simple baseline (logistic regression) kept in every comparison.</li><li>If the deep model's gain over it shrinks, so does the case for its cost.</li><li>Cluster stability across seeds and samples.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"Definition: traditional ML learns from features people design. Deep learning stacks many neural layers that learn the features themselves from raw data. How and why: that's why deep learning dominates text, images and audio, and why it needs more data, more compute and pre-training, while traditional models like gradient boosting still win on most tabular problems and are easier to explain. For the families: supervised learns from labels, classification or regression. Unsupervised finds structure: clustering, dimensionality reduction, anomalies. Semi-supervised mixes the two. Self-supervised creates labels from the data itself, which is how LLMs pre-train. Reinforcement learning learns actions from rewards. The trade-off: choose by data type, label availability and the need for explanation, not by fashion, and always keep a simple baseline."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>Is an LLM supervised or unsupervised?</dt><dd>Pre-training is self-supervised (next-token prediction). Instruction tuning is supervised. RLHF adds reinforcement learning from a learned reward.</dd>
+  <dt>Generative or discriminative?</dt><dd>Discriminative models learn p(y | x) directly (logistic regression). Generative models learn how the data itself is produced, p(x, y) or p(x) (naive Bayes, LLMs), so they can sample new data.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="foundations"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 1 PIPELINE -->
+<section class="band ch" id="pipeline"><div class="wrap"><div class="read">
+ <p class="no">Chapter 1</p>
+ <h2>Same notebook, two analysts, two different answers</h2>
+ <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q3</span></div>
+ <blockquote class="q">Given a dataset containing millions of records, how would you build an ML training and evaluation pipeline that supports experimentation and reproducibility?</blockquote>
+ <p>In week one, two analysts ran "the same" notebook and got ROC-AUCs of 0.81 and 0.77. The culprits were boring, as they always are. One query read a table called <code>claims_latest</code> that had been reloaded overnight. One <code>df.sample()</code> had no seed. And one split was random, so claims from the same policyholder sat on both sides of it. Nothing was wrong with either model. The <em>pipeline</em> wasn't reproducible, so neither number meant anything.</p>
+ <h3>The maths: make every random choice a function</h3>
+ <p>Reproducibility means each run is a pure function of its inputs: <code>result = f(data version, code version, config, seed, environment)</code>. Change one, and you know what changed. The split is the classic place this goes wrong, so make it deterministic by hashing a stable ID:</p>
+ <div class="eq">split(id) = train if H(id) mod 100 &lt; 80 else test<span class="n">The same claim lands in the same split on every machine, forever, and new claims don't reshuffle old ones.</span></div>
+ <p>Hash on the right key. If one policyholder has many claims, hash the <em>policyholder</em> ID (a group split), or the model learns the person rather than the pattern. If you're predicting the future, split by time instead: train on the past, validate on the next period, test on the one after that.</p>
+ <h3>The pipeline, stage by stage</h3>
+ <ul class="tight">
+  <li><b>Versioned data.</b> Immutable snapshots (Delta Lake, Iceberg, DVC, or dated Parquet partitions). Never "latest". Log a hash of the snapshot with every run.</li>
+  <li><b>Scalable processing.</b> Columnar Parquet, Spark or Polars for feature builds, and streaming batches into training instead of loading everything into memory. Iterate on a fixed 5% sample, then run on the full data.</li>
+  <li><b>Point-in-time features.</b> Each feature is computed with only the data available at the claim's timestamp. Most "too good to be true" models are leaking the future.</li>
+  <li><b>Config as code.</b> One typed config (Hydra, Pydantic, a dataclass). Seeds set everywhere. The environment pinned with a lockfile and a container image.</li>
+  <li><b>Experiment tracking.</b> MLflow or Weights &amp; Biases logs parameters, metrics, artefacts, git SHA and data hash. A run you can't find didn't happen.</li>
+  <li><b>A frozen evaluation harness.</b> One test set and one metric module that everybody imports. Touch the test set once per decision, not once per idea.</li>
+  <li><b>Orchestration and registry.</b> Airflow, Dagster or Kubeflow runs the steps. A model registry records which run became which deployed model.</li>
+ </ul>
+ <h3>The code</h3>
+ @@CODE:c01_pipeline@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>Hash splits and immutable snapshots make any result reproducible months later, and they cost almost nothing next to a random split on a mutable table.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>GPU kernels can be non-deterministic, so report the mean over a few seeds.</li><li>A hash on the wrong key leaks across groups.</li><li>Snapshots cost storage, so set a retention policy.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Re-running a registered model's config reproduces its metric within tolerance. Make that a CI test.</li><li>Train/test feature distributions are compared on every run.</li><li>Alert when a run is logged without a data hash.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"I treat every result as a function of five things: data version, code version, config, seed and environment. All five are pinned and logged. Data is immutable snapshots in Parquet, processed with Spark or Polars and streamed in batches. Splits are deterministic hashes on the right entity, or time-based when the task is forecasting, and features are built point-in-time so nothing leaks from the future. Every run goes to MLflow with its git SHA and data hash, and everyone evaluates through one frozen harness. The test I'd add to CI: re-run a registered model's config and check we get its number back."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>The data doesn't fit in memory. What then?</dt><dd>Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-core feature builds in Spark, Polars lazy frames or DuckDB, and use models that train incrementally or on distributed workers (LightGBM and XGBoost both have distributed modes). For iteration, a stratified fixed sample is usually enough.</dd>
+  <dt>How do you stop leakage?</dt><dd>Group or time splits, point-in-time joins, fitting scalers and encoders on train only (inside a Pipeline), and a smell test: if one feature alone gives near-perfect AUC, it's probably the answer in disguise.</dd>
+  <dt>Why not just random_state=42 on train_test_split?</dt><dd>That works until the data changes. Add one row and every assignment can move. A hash of the ID keeps old rows where they were.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="pipeline"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 2 BIAS VARIANCE -->
+<section class="band ch" id="bias"><div class="wrap"><div class="read">
+ <p class="no">Chapter 2</p>
+ <h2>The model that aced the past and failed the future</h2>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q1</span><span class="tag apple">Apple · R1 · Q3</span></div>
+ <blockquote class="q">Explain the bias-variance tradeoff. How do you identify and address overfitting and underfitting?</blockquote>
+ <blockquote class="q">How would you identify and fix overfitting in a production ML model?</blockquote>
+ <p>Our first triage model was a single deep decision tree. Training accuracy was 99.6%. On next month's claims it fell apart. It hadn't learned what suspicious looks like. It had memorised which claim IDs were suspicious last year, like a student who learns the past papers instead of the subject.</p>
+ <h3>The maths</h3>
+ <p>Imagine retraining your model on many different training sets drawn from the same world. At a point x, the expected squared error splits exactly into three parts:</p>
+ <div class="eq">E[(y − f̂(x))²] = (E[f̂(x)] − f(x))² + E[(f̂(x) − E[f̂(x)])²] + σ²<span class="n">bias² (wrong on average) + variance (unstable across training sets) + irreducible noise</span></div>
+ <p><b>Bias</b> is a model too simple to represent the truth: a straight line through a wave. <b>Variance</b> is a model so flexible it fits the noise, so every new sample gives a different wiggle. You can't drive both to zero with a fixed amount of data. Extra flexibility buys lower bias with higher variance. The idea was made famous by Geman, Bienenstock and Doursat in 1992.</p>
+ <figure class="viz"><figcaption>Drag the polynomial degree and watch train and test error separate</figcaption>
+  <div class="ctrl"><label for="bvDeg">Degree <input type="range" id="bvDeg" min="0" max="12" value="3"></label><output id="bvDegOut">3</output></div>
+  <div class="two"><div class="fig" id="bvFitFig"><svg id="bvFit" role="img" aria-label="Fitted curve over training points"></svg></div><div class="fig" id="bvErrFig"><svg id="bvErr" role="img" aria-label="Train and test error by degree"></svg></div></div>
+  <div class="read-out"><span>Train MSE <b id="bvTr"></b></span><span>Test MSE <b id="bvTe"></b></span></div>
+  <div class="verdict" id="bvVerdict"></div>
+  <p class="note" style="margin-top:8px">Fourteen noisy training points from sin(2πx), and 400 fresh test points. The error axis is logarithmic.</p>
+ </figure>
+ <h3>Diagnose, then treat</h3>
+ <table class="stack"><thead><tr><th>Symptom</th><th>Diagnosis</th><th>Treatment</th></tr></thead><tbody>
+  <tr><td>High train error, validation close to it</td><td>Underfitting (bias)</td><td>More capacity, better features, less regularisation, train longer, boosting</td></tr>
+  <tr><td>Low train error, much higher validation error</td><td>Overfitting (variance)</td><td>More data, regularisation (L1/L2, dropout), simpler model, early stopping, bagging, augmentation</td></tr>
+  <tr><td>Validation curve still falling as data grows</td><td>Variance-limited</td><td>Collecting data will pay off</td></tr>
+  <tr><td>Both curves flat and high as data grows</td><td>Bias-limited</td><td>More data won't help. Change the model or the features.</td></tr>
+ </tbody></table>
+ <p style="margin-top:12px">Your main tool is the <b>learning curve</b>: train and validation error plotted against training-set size, alongside the <b>validation curve</b> against a complexity knob.</p>
+ <h3>The code: measuring bias² and variance directly</h3>
+ @@CODE:c02_bias_variance@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>The decomposition tells you which lever to pull: capacity for bias, data or regularisation for variance. Without it, tuning is guesswork.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Very over-parameterised deep networks can show "double descent", where test error falls again past the interpolation point, so the classic U is not universal.</li><li>The clean formula is for squared error. Classification losses decompose less neatly.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>A growing train/validation gap across retrains.</li><li>Performance that drops on each new month versus a stable backtest.</li><li>High variance of the metric across seeds or folds.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"Expected error splits into bias squared, variance and irreducible noise. Bias means the model is systematically wrong because it's too simple. Variance means it's unstable because it fits the noise. I diagnose with learning curves. If train and validation error are both high and close together, it's bias, so I add capacity or features. If train is low and validation is much higher, it's variance, so I add data, regularise, simplify, stop early or bag. Bagging cuts variance and boosting cuts bias, which is why random forests and gradient boosting fail in opposite ways. One caveat: huge neural networks can show double descent, so I trust validation curves over the textbook U."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>Does more data fix underfitting?</dt><dd>No. More data reduces variance. A biased model fits a million rows just as badly as a thousand.</dd>
+  <dt>Where does regularisation sit in this picture?</dt><dd>It deliberately adds a little bias to remove a lot of variance. The penalty λ is the dial between the two.</dd>
+  <dt>What's double descent?</dt><dd>As capacity passes the point where the model can interpolate the training data, test error can peak and then fall again. Implicit regularisation from SGD and from choosing the minimum-norm solution are part of the explanation.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="bias"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 3 LOSS -->
+<section class="band ch" id="loss"><div class="wrap"><div class="read">
+ <p class="no">Chapter 3</p>
+ <h2>Why the confidently wrong model stopped learning</h2>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q3</span></div>
+ <blockquote class="q">What is the difference between cross-entropy loss and mean squared error? What happens if you use MSE for a classification problem?</blockquote>
+ <p>A colleague trained a neural triage model with MSE because "a loss is a loss". It plateaued, and it plateaued worst on exactly the claims it got confidently wrong: genuine leakage scored at p = 0.01. Those were the claims we most needed it to learn from.</p>
+ <h3>The maths</h3>
+ <div class="eq">MSE = (1/n) Σ (yᵢ − pᵢ)²   ·   CE = −(1/n) Σ [yᵢ log pᵢ + (1 − yᵢ) log(1 − pᵢ)]</div>
+ <p>Both are maximum-likelihood losses, for different worlds. MSE is the negative log-likelihood of a Gaussian, so it suits real-valued targets. Cross-entropy is the negative log-likelihood of a Bernoulli (or categorical) outcome, so it suits labels. Now push the gradient back through a sigmoid, p = σ(z):</p>
+ <div class="eq">∂CE/∂z = p − y      ∂MSE/∂z = 2(p − y) · p(1 − p)<span class="n">The extra factor p(1 − p) goes to zero when the model is confident, including when it is confidently wrong.</span></div>
+ <p>With y = 1 and p = 0.001, cross-entropy sends back a gradient of almost −1: a loud correction. MSE sends back about −0.002, which barely registers. MSE through a sigmoid also makes logistic regression's loss <em>non-convex</em> in the weights, while cross-entropy keeps it convex. And MSE's penalty is capped at 1 however wrong you are, while cross-entropy (−log p) is unbounded, which is how it punishes confident mistakes. Cross-entropy also equals the label's entropy plus the KL divergence from the truth to your prediction, which ties it back to Shannon's information theory.</p>
+ <figure class="viz"><figcaption>True label y = 1. Slide the predicted probability and compare the two losses.</figcaption>
+  <div class="ctrl"><button id="lossModeL" aria-pressed="true">Loss</button><button id="lossModeG" aria-pressed="false">Gradient |∂L/∂z|</button>
+   <label for="lossP">p(y = 1) <input type="range" id="lossP" min="1" max="99" value="5"><output id="lossPOut"></output></label></div>
+  <div class="fig"><svg id="lossSvg" role="img" aria-label="Cross-entropy and MSE curves"></svg></div>
+  <div class="read-out"><span><span style="color:var(--teal)">■</span> Cross-entropy <b id="lossCE"></b></span><span><span style="color:var(--pink)">■</span> MSE <b id="lossMSE"></b></span></div>
+ </figure>
+ <h3>Backpropagation: the chain rule, run backwards</h3>
+ <div class="eq">∂L/∂W₁ = ∂L/∂z₂ · ∂z₂/∂a₁ · ∂a₁/∂z₁ · ∂z₁/∂W₁<span class="n">A forward pass computes and caches every intermediate value. The backward pass multiplies local derivatives from the loss back to each weight: one sweep gives every gradient, for roughly the cost of a second forward pass.</span></div>
+ <p>That's why the loss choice matters so much: the very first factor, ∂L/∂z, is p − y for cross-entropy, and everything upstream inherits it. Vanishing gradients happen when many small factors multiply (saturated sigmoids, deep plain RNNs). ReLU, residual connections, normalisation and careful initialisation keep them alive. Exploding gradients are tamed with clipping.</p>
+ @@CODE:c42_backprop@@
+ <h3>Descending the loss: the optimisers</h3>
+ <div class="eq">SGD: θ ← θ − η∇L   Momentum: v ← βv + ∇L, θ ← θ − ηv   Adam: m ← β₁m + (1−β₁)g, s ← β₂s + (1−β₂)g², θ ← θ − η m̂ / (√ŝ + ε)<span class="n">Momentum smooths noisy gradients like a ball rolling downhill. Adam also scales each parameter's step by its recent gradient size: the default for deep learning. AdamW decouples weight decay from that scaling.</span></div>
+ <p>The loss decides <em>where</em> the valley is. The optimiser decides how you walk down. Pair them with a learning-rate schedule (warm-up, then cosine decay) and gradient clipping for stable Transformer training.</p>
+ <h3>The code</h3>
+ @@CODE:c03_loss@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>Cross-entropy is the likelihood of the labels, keeps gradients alive on confident mistakes and is convex for linear models. It's the default for classification.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Noisy labels: an unbounded loss chases mislabelled points, so use label smoothing or a robust loss.</li><li>Heavy imbalance: try weighted cross-entropy or focal loss.</li><li>Computing log(σ(z)) by hand is numerically unstable. Use the fused <code>BCEWithLogitsLoss</code>.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Training loss flat while accuracy is poor.</li><li>Gradient norms collapsing early.</li><li>Calibration drift on a reliability diagram.</li><li>NaN losses, which mean an unstable log.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"MSE is the Gaussian likelihood, so it's for continuous targets. Cross-entropy is the Bernoulli or categorical likelihood, so it's for labels. The practical killer is the gradient. Through a sigmoid, cross-entropy's gradient with respect to the logit is simply p minus y. MSE's has an extra p times one-minus-p factor, which vanishes when the model is confidently wrong, exactly when you need the biggest correction. MSE also makes logistic regression non-convex and caps the penalty at 1. So with MSE, training is slow and gets stuck. I would still use MSE on probabilities as an evaluation metric: that's the Brier score, a proper scoring rule for calibration."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>Is MSE ever fine for classification?</dt><dd>As an evaluation metric (the Brier score), yes. As a training loss it can work with no sigmoid at the end, or in distillation on logits. It's just usually slower and worse.</dd>
+  <dt>What about multi-class?</dt><dd>Softmax plus categorical cross-entropy, and the gradient is again p − y per class. Use the fused, numerically stable version (log-sum-exp).</dd>
+  <dt>Regression with outliers?</dt><dd>MSE over-weights them. Huber or MAE are more robust, and quantile loss gives you intervals.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="loss"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 4 CLASSICAL -->
+<section class="band ch" id="classical"><div class="wrap"><div class="read">
+ <p class="no">Chapter 4</p>
+ <h2>The classical toolkit: regression, SVM, KNN and PCA</h2>
+ <div class="tags"><span class="tag acn2">Accenture AI/ML · R2 · Q2</span><span class="tag acn2">Accenture AI/ML · R2 · Q4</span><span class="tag acn2">Accenture AI/ML · R2 · Q9</span></div>
+ <blockquote class="q">Explain PCA and its practical applications.</blockquote>
+ <blockquote class="q">What are the different regression techniques?</blockquote>
+ <blockquote class="q">Explain SVM and KNN.</blockquote>
+ <p>Before the boosted trees won the bake-off, Bernoulli's actuaries showed us their own toolbox: regression models priced claim severity, a nearest-neighbour lookup found "claims like this one", a linear SVM sorted adjuster notes, and PCA shrank our 1,024-dimension embeddings before anyone paid for a bigger vector database. These tools are old. That's why they're still asked about.</p>
+ <h3>Regression techniques</h3>
+ <div class="eq">OLS: β̂ = (XᵀX)⁻¹Xᵀy   Ridge: β̂ = (XᵀX + λI)⁻¹Xᵀy   Lasso: min ‖y − Xβ‖² + λ‖β‖₁<span class="n">Ridge shrinks every coefficient (stable with correlated features). Lasso sets some exactly to zero (built-in feature selection). Elastic net mixes the two.</span></div>
+ <table class="stack"><thead><tr><th>Technique</th><th>Use it when</th></tr></thead><tbody>
+  <tr><td>Linear (OLS), polynomial</td><td>A baseline with interpretable coefficients; polynomial terms for curvature</td></tr>
+  <tr><td>Ridge, Lasso, Elastic net</td><td>Many or correlated features; you want stability (L2) or sparsity (L1)</td></tr>
+  <tr><td>Logistic regression</td><td>Despite the name, classification: models log-odds (Chapter 3)</td></tr>
+  <tr><td>GLMs: Poisson, Gamma, Tweedie</td><td>Counts and skewed positive amounts: g(E[y]) = Xβ with a log link. The insurance pricing standard (claim frequency × severity).</td></tr>
+  <tr><td>Robust (Huber), quantile</td><td>Outliers, or when you need P90 rather than the mean</td></tr>
+  <tr><td>Tree ensembles, SVR, KNN, neural nets</td><td>Non-linear effects and interactions at the cost of interpretability</td></tr>
+ </tbody></table>
+ <h3>SVM: the widest street</h3>
+ <div class="eq">min ½‖w‖² + C Σ max(0, 1 − yᵢ(w·xᵢ + b))<span class="n">Maximise the margin 2/‖w‖ between classes, with a hinge-loss penalty for points inside it. Only the points on the margin (support vectors) define the boundary.</span></div>
+ <p>The <b>kernel trick</b> replaces dot products with K(x, x′) = φ(x)·φ(x′), for example the RBF kernel exp(−γ‖x − x′‖²), giving a curved boundary without ever computing φ. Strengths: excellent on high-dimensional sparse data (a TF-IDF text classifier is still a strong baseline). Weaknesses: kernel SVMs scale roughly quadratically or worse with n, need feature scaling, and don't output calibrated probabilities.</p>
+ <h3>KNN: you are the company you keep</h3>
+ <div class="eq">ŷ(x) = majority (or mean) of y over the k nearest neighbours of x<span class="n">No training at all: a "lazy" learner. Small k gives low bias and high variance. Large k gives the opposite: Chapter 2 again.</span></div>
+ <p>Strengths: simple, no assumptions, naturally multi-class. Weaknesses: each prediction is O(n·d) unless you use an index (which is exactly what vector databases are, Chapter 16), it needs scaled features, and it suffers from the curse of dimensionality (in high dimensions, everything is nearly equidistant). Don't confuse KNN with k-means: KNN is supervised prediction, k-means is unsupervised clustering.</p>
+ <h3>PCA: the most informative shadow</h3>
+ <div class="eq">Σ = XᵀX / (n − 1) (X centred),   Σvᵢ = λᵢvᵢ,   explained variance = λᵢ / Σⱼ λⱼ<span class="n">The principal components are the eigenvectors of the covariance matrix, ordered by eigenvalue. Equivalently X = UΣVᵀ (SVD), components are the rows of Vᵀ. Project onto the top k to keep most of the variance in k dimensions.</span></div>
+ <figure class="viz"><figcaption>Correlate two rating factors and watch one principal component take over</figcaption>
+  <div class="ctrl"><label for="pcaRho">Correlation ρ <input type="range" id="pcaRho" min="0" max="98" value="80"><output id="pcaRhoOut"></output></label>
+   <label for="pcaRot">Rotation <input type="range" id="pcaRot" min="0" max="180" value="30"><output id="pcaRotOut"></output></label></div>
+  <div class="fig"><svg id="pcaSvg" role="img" aria-label="Point cloud with principal component arrows"></svg></div>
+  <div class="read-out"><span><span style="color:var(--pink)">■</span> PC1 explains <b id="pcaEV1"></b></span><span><span style="color:var(--teal)">■</span> PC2 explains <b id="pcaEV2"></b></span></div>
+  <div class="verdict" id="pcaVerdict"></div>
+ </figure>
+ <p><b>Practical applications:</b> compressing embeddings (384 → 20 dimensions below, with 95% of the variance kept), visualising high-dimensional data, denoising, de-correlating features before regression, and speeding up KNN. <b>Caveats:</b> PCA is linear, scale-sensitive (standardise first), its components are hard to interpret, and it's unsupervised, so it can discard a low-variance direction that happens to be the most predictive one.</p>
+ <h3>The code</h3>
+ @@CODE:c27_classical@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>Classical models are fast, explainable baselines and often good enough. A Poisson or Gamma GLM is what actuaries and regulators already trust for severity. PCA is the cheapest way to cut vector storage.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>OLS on skewed money targets.</li><li>Unscaled features in SVM, KNN or PCA.</li><li>Kernel SVMs on millions of rows.</li><li>KNN in high dimensions without an index.</li><li>PCA throwing away the predictive signal.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Residual plots by segment.</li><li>Validation curves over C, γ and k.</li><li>Explained-variance drift when the PCA is refitted on new data.</li><li>Downstream recall after compression.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"PCA finds orthogonal directions of maximum variance, the eigenvectors of the covariance matrix, and projects data onto the top few, so you keep most of the information in fewer dimensions. I use it to compress embeddings, visualise, denoise and de-correlate features. Its limits: linear, scale-sensitive, unsupervised. For regression I choose by target and goal: OLS as a baseline, ridge or lasso for correlated or many features, GLMs with a log link for counts and skewed amounts like claim severity, Huber or quantile for outliers and percentiles, trees for interactions. SVM maximises the margin with a hinge loss, and kernels give curved boundaries. It's great for high-dimensional text, but scales poorly and isn't calibrated. KNN predicts from the nearest labelled neighbours, with no training but costly lookups, needs scaling, and suffers in high dimensions. k trades bias for variance."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>MLE versus MAP?</dt><dd>MLE maximises the likelihood. MAP adds a prior. L2 regularisation is MAP with a Gaussian prior on the weights, and L1 is a Laplace prior.</dd>
+  <dt>K-means versus KNN?</dt><dd>K-means: unsupervised, finds k cluster centres. KNN: supervised, predicts from k labelled neighbours. They share only the letter k and a distance metric.</dd>
+  <dt>PCA versus t-SNE or UMAP?</dt><dd>PCA is linear, deterministic and good for compression. t-SNE and UMAP are non-linear and good for 2-D pictures of clusters, but distances between clusters aren't meaningful.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="classical"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 4 TREES -->
+<section class="band ch" id="trees"><div class="wrap"><div class="read">
+ <p class="no">Chapter 5</p>
+ <h2>Three forests walk into a claims table</h2>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q4</span><span class="tag apple">Apple · R1 · Q4</span></div>
+ <blockquote class="q">How do Random Forest, XGBoost, and LightGBM differ? When would you choose one over the others?</blockquote>
+ <blockquote class="q">How do you approach feature selection and model optimization for large datasets?</blockquote>
+ <p>Claims data is tabular: amounts, dates, perils, counts. On tabular data, tree ensembles still beat deep learning more often than not. So we held a bake-off, and the interesting part wasn't who won. It was <em>why</em> each one behaves as it does.</p>
+ <h3>The maths</h3>
+ <p><b>Random forest (Breiman, 2001)</b> is bagging. It grows many deep trees on bootstrap samples, each split considering a random subset of features, then averages them. The averaging is pure variance reduction. For B trees with variance σ² and pairwise correlation ρ:</p>
+ <div class="eq">Var(average) = ρσ² + (1 − ρ)σ² / B<span class="n">More trees kill the second term. Random feature subsets lower ρ, which shrinks the first.</span></div>
+ <p><b>Gradient boosting</b> adds shallow trees one after another, each fitted to the current errors: F<sub>m</sub>(x) = F<sub>m−1</sub>(x) + η f<sub>m</sub>(x). That reduces bias. <b>XGBoost (Chen &amp; Guestrin, 2016)</b> uses a second-order Taylor expansion of the loss, with gradients gᵢ and Hessians hᵢ, plus explicit regularisation:</p>
+ <div class="eq">Obj ≈ Σ [gᵢ f(xᵢ) + ½ hᵢ f(xᵢ)²] + γT + ½λ Σ wⱼ²   ⇒   wⱼ* = −Gⱼ / (Hⱼ + λ)</div>
+ <div class="eq">Gain = ½ [G<sub>L</sub>²/(H<sub>L</sub>+λ) + G<sub>R</sub>²/(H<sub>R</sub>+λ) − (G<sub>L</sub>+G<sub>R</sub>)²/(H<sub>L</sub>+H<sub>R</sub>+λ)] − γ<span class="n">A split is kept only if it pays for its complexity, γ.</span></div>
+ <p><b>LightGBM (Ke et al., Microsoft, 2017)</b> optimises the same kind of objective, but engineered for speed. It buckets features into histograms, grows trees <em>leaf-wise</em> (always splitting the leaf with the biggest gain, where XGBoost defaults to level by level), samples rows by gradient size (GOSS: keep the large-gradient rows, sample the small ones), and bundles mutually exclusive sparse features (EFB).</p>
+ <table class="stack" style="margin-top:8px"><thead><tr><th></th><th>Random forest</th><th>XGBoost</th><th>LightGBM</th></tr></thead><tbody>
+  <tr><td>Ensembling</td><td>Bagging, parallel</td><td>Boosting, sequential</td><td>Boosting, sequential</td></tr>
+  <tr><td>Mainly reduces</td><td>Variance</td><td>Bias</td><td>Bias</td></tr>
+  <tr><td>Tree growth</td><td>Deep, unpruned</td><td>Level-wise (default)</td><td>Leaf-wise</td></tr>
+  <tr><td>Tuning effort</td><td>Low</td><td>Medium</td><td>Medium, watch num_leaves</td></tr>
+  <tr><td>Speed at scale</td><td>Slow on large data</td><td>Fast with hist</td><td>Usually fastest</td></tr>
+  <tr><td>Pick it when</td><td>You want a robust baseline with little tuning and an out-of-bag estimate</td><td>You want a mature all-rounder with monotonic constraints and wide tooling</td><td>The data is large and wide and you need speed. Careful on small data.</td></tr>
+ </tbody></table>
+ <h3>The code: the bake-off</h3>
+ @@CODE:c04_trees@@
+ <p class="note">100,000 synthetic rows with 3% positives, on a two-core machine. Your numbers will differ. The pattern is the point: boosting beat bagging on PR-AUC, and was far faster here.</p>
+ <h3>Feature selection and model optimisation on large datasets</h3>
+ <ul class="tight">
+  <li><b>Filter</b> (fast, model-free, on a sample): mutual information, correlation, missing-rate and variance screens. Drop leaky features first.</li>
+  <li><b>Embedded:</b> L1 penalties, tree importance. But impurity importance favours high-cardinality features, so confirm with <b>permutation importance on held-out data</b> or SHAP.</li>
+  <li><b>Wrapper</b> (expensive): recursive feature elimination. Use it on a shortlist only.</li>
+  <li><b>Hyperparameters:</b> random search beats grid search. Bayesian optimisation (Optuna) and successive halving or Hyperband give many configurations little data and promote the survivors. Always use early stopping.</li>
+  <li><b>Scale:</b> tune on a stratified sample, train the final model on everything; LightGBM or XGBoost with histogram binning, distributed if needed. Cache feature matrices in Parquet.</li>
+ </ul>
+ @@CODE:c37_feature_selection@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>On tabular claims data, boosted trees give the best accuracy per hour of effort. I start with a random forest baseline and ship LightGBM or XGBoost.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Leaf-wise growth overfits small data, so cap num_leaves and raise min_child_samples.</li><li>Trees can't extrapolate beyond the training range.</li><li>Boosting chases label noise.</li><li>Raw text and images need other models.</li><li>High-cardinality categoricals: consider CatBoost.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The early-stopping round shifts sharply between retrains.</li><li>Feature importance or SHAP rankings reshuffle.</li><li>The gap between validation PR-AUC and next month's PR-AUC widens.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"Random forest is bagging. It averages many deep, decorrelated trees, so it cuts variance, needs little tuning and is hard to break. XGBoost and LightGBM are gradient boosting. They add shallow trees sequentially to fix the residual errors, so they cut bias. XGBoost uses a second-order expansion with explicit L2 and complexity penalties, so a leaf weight is minus G over H plus lambda. LightGBM adds histogram binning, leaf-wise growth, gradient-based sampling and feature bundling, which makes it the fastest on big, wide data. Leaf-wise growth overfits small data, though. So: forest for a quick robust baseline, XGBoost as the safe all-rounder with good constraints, LightGBM when data is big and speed matters. And I'd decide with a proper comparison, not by reputation."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>Why does boosting need a learning rate?</dt><dd>Shrinkage. Small η means each tree corrects only part of the error, so you need more trees but get better generalisation. Pair it with early stopping.</dd>
+  <dt>Can a random forest overfit?</dt><dd>Adding trees doesn't overfit. Fully deep trees on noisy data can, so use min_samples_leaf and max_features.</dd>
+  <dt>How do you handle imbalance in these libraries?</dt><dd>scale_pos_weight or class weights, evaluated with PR-AUC (Chapter 6) and an adjusted decision threshold.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="trees"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 5 IMBALANCE -->
+<section class="band ch" id="imbalance"><div class="wrap"><div class="read">
+ <p class="no">Chapter 6</p>
+ <h2>98.5% accurate, and it caught nobody</h2>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q5</span><span class="tag wipro">Wipro · Round 1 · Q6</span><span class="tag acn2">Accenture AI/ML · R2 · Q5</span><span class="tag apple">Apple · R1 · Q2</span></div>
+ <blockquote class="q">How would you evaluate an ML model with an imbalanced dataset? Explain precision, recall, F1-score, and PR-AUC.</blockquote>
+ <blockquote class="q">How do you evaluate an ML model? Precision, recall, F1, ROC-AUC.</blockquote>
+ <blockquote class="q">Which evaluation metrics would you use for an ML model?</blockquote>
+ <blockquote class="q">How do you handle class imbalance, and when would you prioritize precision over recall?</blockquote>
+ <p>The first dashboard proudly said 98.5% accuracy. The model predicted "legitimate" for every claim. With 1.5% positives, doing nothing scores 98.5%. Accuracy rewards you for agreeing with the majority, and on rare events the majority is the uninteresting class.</p>
+ <h3>The maths</h3>
+ <div class="eq">Precision = TP / (TP + FP)   Recall = TP / (TP + FN)<span class="n">Precision: of the claims we flagged, how many were real? Recall: of the real ones, how many did we catch?</span></div>
+ <div class="eq">F₁ = 2PR / (P + R) = 2TP / (2TP + FP + FN)<span class="n">A harmonic mean: it collapses if either side does. F_β weights recall β times as much as precision.</span></div>
+ <div class="eq">PR-AUC ≈ AP = Σₙ (Rₙ − Rₙ₋₁) · Pₙ<span class="n">The area under the precision–recall curve across all thresholds. A random model scores the prevalence, not 0.5.</span></div>
+ <div class="eq">TPR = TP / (TP + FN)   FPR = FP / (FP + TN)   ROC-AUC = P(s(pos) &gt; s(neg))<span class="n">The ROC curve plots TPR against FPR over all thresholds. Its area is the probability that a random positive outranks a random negative: 0.5 is a coin, 1 is perfect.</span></div>
+ <p>Note what F1 ignores: true negatives. That's exactly why it suits rare events. ROC-AUC uses the false-positive rate, FP / (FP + TN), and with a huge TN count, thousands of false alarms barely move it. That's why ROC-AUC can look rosy while precision is dreadful. In the figure below, move the prevalence: ROC-AUC doesn't budge, while PR-AUC collapses with the base rate. ROC-AUC measures ranking. PR-AUC measures how useful the top of the list is when positives are rare.</p>
+ <figure class="viz"><figcaption>Move the prevalence and the threshold. Watch accuracy lie and PR-AUC tell the truth.</figcaption>
+  <div class="ctrl"><label for="prPrev">Prevalence <input type="range" id="prPrev" min="0" max="6" value="1"><output id="prPrevOut"></output></label>
+   <label for="prThr">Threshold <input type="range" id="prThr" min="-100" max="400" value="150"><output id="prThrOut"></output></label></div>
+  <div class="two">
+   <div><div class="cm" id="prCM"></div><div class="bars" id="prBars" style="margin-top:14px"></div></div>
+   <div class="fig"><svg id="prSvg" role="img" aria-label="Precision-recall curve"></svg></div>
+  </div>
+  <p class="note" style="margin-top:8px">100,000 claims. Scores are normal: legitimate ~ N(0, 1), leakage ~ N(2, 1). The dashed line is a coin's PR-AUC, which equals the prevalence.</p>
+ </figure>
+ <h3>Metrics by task</h3>
+ <table class="stack"><thead><tr><th>Task</th><th>Metrics</th></tr></thead><tbody>
+  <tr><td>Classification</td><td>Precision, recall, F1/F_β, PR-AUC, ROC-AUC, log loss, calibration (Brier score, reliability curves), confusion matrix; macro versus micro averages for multi-class</td></tr>
+  <tr><td>Regression</td><td>MAE (robust, in pounds), RMSE = √(mean (y − ŷ)²) (punishes big misses), MAPE (unstable near zero), R², Poisson or Gamma deviance for GLMs</td></tr>
+  <tr><td>Ranking and retrieval</td><td>Precision@k, recall@k, MRR, NDCG (Chapters 15, 18 and 21)</td></tr>
+  <tr><td>Generation</td><td>Faithfulness, answer relevance, exact match or F1 for extraction, calibrated LLM judges; BLEU and ROUGE only for narrow tasks</td></tr>
+  <tr><td>Always</td><td>A business metric (losses prevented, review hit rate) and slices by segment</td></tr>
+ </tbody></table>
+ <h3>When precision beats recall, and vice versa</h3>
+ <p>Prioritise <b>precision</b> when a false alarm is expensive or harmful: blocking a genuine customer's payment, sending investigators on wild goose chases when their capacity is fixed, auto-denying a claim. Prioritise <b>recall</b> when a miss is catastrophic and alarms are cheap to check: sanctions screening, safety defects, early-stage fraud triage with a human reviewer behind it. Often you use both: high recall to flag for review, high precision to act automatically.</p>
+ <h3>The code</h3>
+ @@CODE:c05_imbalance@@
+ <p class="note">Notice that class_weight="balanced" moves the scores, so the default 0.5 threshold flags far too many claims. Always choose the threshold on validation data, against what the business can afford to review.</p>
+ <div class="trade">
+  <div><h4>Why this</h4><p>PR-AUC to compare models, and precision and recall at a chosen threshold to operate one. The threshold comes from costs or review capacity. Investigators can check 200 a month, so precision@200 is the number the director cares about.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>PR-AUC depends on prevalence, so you can't compare it across datasets with different base rates.</li><li>Oversampling (SMOTE) before splitting leaks data.</li><li>Resampling distorts calibrated probabilities.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Track precision@k weekly on newly labelled cases.</li><li>Track prevalence drift.</li><li>Track the share of flags above threshold, and calibration on a reliability diagram.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"With imbalance, accuracy is meaningless. Predicting the majority class gets 98.5% here. Before any metric, I start from the decision the model supports and what each kind of error costs. Precision is the share of flagged cases that are real. Recall is the share of real cases we catch. F1 is their harmonic mean, so it ignores true negatives, which is what you want for rare events. To compare models I use PR-AUC, or average precision, whose random baseline is the prevalence, rather than ROC-AUC. ROC-AUC is the probability that a random positive outranks a random negative. It's a fine ranking measure for balanced data, but the huge number of negatives flatters it. Then I pick an operating threshold on validation data from the business cost or capacity, say precision at 200 reviews a month. I keep splits stratified, apply any resampling to training data only, and check calibration."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>How do you choose the threshold from costs?</dt><dd>With calibrated probability p, flag when p · C<sub>FN</sub> &gt; (1 − p) · C<sub>FP</sub>, so the threshold is C<sub>FP</sub> / (C<sub>FP</sub> + C<sub>FN</sub>).</dd>
+  <dt>SMOTE or class weights?</dt><dd>Class weights first: simple, no synthetic points. SMOTE can help some models but can invent unrealistic examples, and it must happen inside the training fold only.</dd>
+  <dt>When is ROC-AUC still useful?</dt><dd>When classes are more balanced, or when you care about ranking quality across the whole population rather than the top of the list.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="imbalance"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 6 EXPERIMENTS -->
+<section class="band ch" id="experiments"><div class="wrap"><div class="read">
+ <p class="no">Chapter 7</p>
+ <h2>Is the new model better, or just luckier?</h2>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q7</span></div>
+ <blockquote class="q">How would you design an ML experiment to compare two different models? Explain hypothesis, metrics, validation, and statistical significance.</blockquote>
+ <p>LightGBM beat logistic regression by 0.004 PR-AUC on one split. The claims director asked the only question that matters: "Is that real?" In 1935 Ronald Fisher designed an experiment to test a lady who said she could tell whether milk was poured into the cup before the tea. The logic hasn't changed: decide the test before you look, and ask how surprising the result would be if nothing were going on.</p>
+ <h3>The design, in order</h3>
+ <ul class="tight">
+  <li><b>Hypothesis, written first.</b> H₀: the mean difference in PR-AUC between B and A is 0. H₁: B is better. State the minimum gain worth shipping (practical significance).</li>
+  <li><b>Metrics.</b> One primary metric (PR-AUC, or precision@200), plus guardrails: latency, calibration, fairness across segments.</li>
+  <li><b>Validation.</b> Both models on <em>identical</em> splits (paired), with repeated stratified k-fold, or rolling time-based folds if time matters. The same preprocessing inside each fold. A final held-out test used once.</li>
+  <li><b>Significance.</b> A paired test on the per-fold differences, with a confidence interval, not just a p-value.</li>
+  <li><b>Multiple comparisons.</b> Compared ten variants? Correct for it (Holm or Bonferroni), or you'll "discover" noise.</li>
+  <li><b>Online.</b> Finally an A/B test with a fixed sample size from a power calculation, the right randomisation unit, a sample-ratio-mismatch check, and no peeking.</li>
+ </ul>
+ <h3>The maths</h3>
+ <p>Cross-validation folds share training data, so the per-fold differences aren't independent and a naive t-test is overconfident. Nadeau and Bengio (2003) inflate the variance to correct for this:</p>
+ <div class="eq">t = d̄ / √( (1/k + n_test/n_train) · s_d² )   with k − 1 degrees of freedom</div>
+ <p>With a single shared test set, <b>McNemar's test (1947)</b> looks only at the disagreements: b cases A got right and B got wrong, and c cases the other way round.</p>
+ <div class="eq">χ² = (|b − c| − 1)² / (b + c)   with 1 degree of freedom</div>
+ <figure class="viz"><figcaption>McNemar's test: only the disagreements count</figcaption>
+  <div class="ctrl"><label for="mcB">b: A right, B wrong <input type="range" id="mcB" min="0" max="120" value="41"><output id="mcBOut"></output></label>
+   <label for="mcC">c: A wrong, B right <input type="range" id="mcC" min="0" max="120" value="19"><output id="mcCOut"></output></label></div>
+  <div class="read-out"><span>χ² <b id="mcChi"></b></span><span>p-value <b id="mcP"></b></span><span>Test used <b id="mcKind"></b></span></div>
+  <div class="verdict" id="mcVerdict"></div>
+  <p class="note" style="margin-top:8px">When b + c &lt; 25 the figure switches to the exact binomial test. The thousands of cases both models agree on carry no information about which one is better.</p>
+ </figure>
+ <h3>The code</h3>
+ @@CODE:c06_compare@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>Paired designs remove the variance that comes from which split you happened to draw. A corrected test and a bootstrap interval show both whether the gain is real and how big it is.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Repeated peeking inflates false positives.</li><li>Offline gains may not survive online, because of feedback loops and behaviour change.</li><li>Shuffled CV on time-dependent data is optimistic.</li><li>Statistical significance isn't business significance.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The winner's margin shrinks when you re-test on fresh months.</li><li>Online uplift is smaller than the offline gain.</li><li>Sample-ratio mismatch in the A/B split.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"I write the hypothesis and the minimum worthwhile effect before running anything: H-zero, the two models have equal PR-AUC. I choose one primary metric tied to the business, plus guardrails like latency and calibration. Both models get identical folds, repeated stratified k-fold or time-based if there's drift, so the comparison is paired. Folds overlap, so I use the Nadeau–Bengio corrected t-test and report a bootstrap confidence interval. On a single test set, I'd use McNemar's test on the disagreements. If I tried many variants, I correct for multiple comparisons. The final proof is an A/B test with a pre-computed sample size and no peeking."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>What's statistical power?</dt><dd>The probability of detecting a real effect of a given size. It sets your sample size before you start, and stops you running underpowered tests that "find nothing".</dd>
+  <dt>p = 0.03. Ship it?</dt><dd>Only if the effect size is worth its cost and complexity, the guardrails hold, and it wasn't one of twenty tries.</dd>
+  <dt>Why not compare on the test set many times?</dt><dd>Every look leaks information. You end up overfitting to the test set. Keep it sealed for the final decision.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="experiments"> I can teach this back without notes</label>
+</div></div></section>
+<!-- 8 FRAUD -->
+<section class="band ch" id="fraud"><div class="wrap"><div class="read">
+ <p class="no">Chapter 8</p>
+ <h2>Fraud that fights back: adversaries, late labels and graphs</h2>
+ <div class="tags"><span class="tag stripe">Stripe MLE role · implied</span><span class="tag bain">Bain · Round 4</span><span class="tag repo">AIMLInterviews · system design</span></div>
+ <blockquote class="q">Questions the Stripe Transaction Risk role implies: How do you build fraud models when labels are noisy, delayed and adversarial? How do you evaluate a model whose own decisions hide the labels? Where do graph signals, transformers over payment sequences and LLMs fit?</blockquote>
+ <blockquote class="q">Bain, Round 4: design an end-to-end solution for a real-world business scenario. Explain the architecture, components and data flow, and justify the design.</blockquote>
+ <p>Three months after launch, the triage model's precision slipped every week. Nothing was broken. The fraudsters had read our rejections and adapted: smaller claims, new email domains, fresh bank accounts. Most ML assumes the world ignores your model. Fraud is the case where the world studies it. Lewis Carroll's Red Queen put it best: here, you must run as fast as you can just to stay in the same place.</p>
+ <h3>A design formula for any business scenario</h3>
+ <p>The AIMLInterviews guide recommends a nine-step formula for ML system design. It's a strong spine for Bain's Round 4, and here it is applied to fraud:</p>
+ <table class="stack"><thead><tr><th>Step</th><th>Applied to fraud</th></tr></thead><tbody>
+  <tr><td>1. Problem formulation</td><td>Score each event (signup, trial, payment, claim) for fraud; decide allow, block or review. The business goal is losses prevented minus good customers blocked.</td></tr>
+  <tr><td>2. Metrics</td><td>Offline: PR-AUC, recall at a fixed false-positive rate. Online: fraud loss rate, block rate, false-decline rate, review hit rate.</td></tr>
+  <tr><td>3. Architecture (MVP)</td><td>Rules + one model + a review queue, then grow</td></tr>
+  <tr><td>4. Data</td><td>Events, chargebacks and disputes (labels, delayed), analyst decisions (noisy), network-wide signals</td></tr>
+  <tr><td>5. Features</td><td>Velocity counts over windows, device and IP fingerprints, graph features, sequence embeddings, merchant context</td></tr>
+  <tr><td>6. Model and offline evaluation</td><td>GBDT baseline; transformers over event sequences; graph models; time-split evaluation with matured labels only</td></tr>
+  <tr><td>7. Prediction service</td><td>Real-time scoring in tens of milliseconds, an online feature store, rules as a safety net</td></tr>
+  <tr><td>8. Online testing and deployment</td><td>Shadow, then canary, with a random holdout to keep unbiased labels</td></tr>
+  <tr><td>9. Scaling, monitoring and updates</td><td>Drift and attack detection, frequent retraining, per-customer thresholds and models</td></tr>
+ </tbody></table>
+ <h3>What makes fraud different</h3>
+ <ul class="tight">
+  <li><b>Delayed labels.</b> Chargebacks arrive weeks later, so last week looks falsely clean. Train and evaluate only on matured windows, and model the maturity curve.</li>
+  <li><b>Noisy labels.</b> "Friendly fraud", disputes lost for paperwork reasons, analyst disagreement. Use robust losses, label-quality weights, and audits.</li>
+  <li><b>Selective labels.</b> You never learn whether a <em>blocked</em> payment was fraud. Keep a small random exploration holdout and correct with inverse propensity weights, or the model trains only on what it already let through.</li>
+  <li><b>Adversarial drift.</b> Attackers probe and adapt, so concept drift is constant. Retrain often, favour signals that are expensive to fake (network-level behaviour), and red-team your own model.</li>
+  <li><b>Graph intelligence.</b> Fraud rings reuse cards, devices, IPs and addresses. Connected components, shared-entity counts and graph neural networks expose them where single-account features can't.</li>
+  <li><b>Sequences.</b> A transformer over a customer's event history (signup → trial → small test payments → big purchase) learns patterns no hand-written velocity feature captures.</li>
+  <li><b>LLMs and agents</b> help analysts summarise cases, explain decisions, and investigate emerging threats. Keep them out of the millisecond decision path.</li>
+  <li><b>Customisation.</b> Large customers have different risk appetites. Expose per-customer thresholds, rules and fine-tuned heads on a shared backbone.</li>
+ </ul>
+ <div class="eq">P(Y = 1 | X) observed only where decision = allow  ⇒  estimate with weights 1 / P(allow | x)<span class="n">Inverse propensity scoring: a 2% random holdout of would-be-blocked events, each weighted by 50, repairs the blind spot.</span></div>
+ <h3>The code</h3>
+ @@CODE:c31_fraud@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>The network sees attacks before any single customer does. Graph and sequence signals are costly for attackers to fake. Exploration holdouts are the price of honest labels.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Exploration lets some fraud through deliberately: budget it.</li><li>Graph features leak if built with future edges.</li><li>Sequence models are heavy at millisecond latency.</li><li>Per-customer models overfit small customers.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Precision at a fixed block rate on matured labels, weekly.</li><li>False-decline complaints.</li><li>New-pattern alerts: novel clusters in the graph, rising scores just under the threshold (probing).</li><li>Holdout fraud rate against the model's estimate.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"Fraud breaks three assumptions: labels are late, labels are noisy, and the world reacts to your model. So I train and evaluate only on matured windows, weight or audit noisy labels, and keep a small random holdout of would-be-blocked traffic, corrected with inverse propensity weights. Otherwise the model only ever learns from what it chose to allow. For signals I lean on what's expensive to fake: network-wide velocity, graph features like shared devices and cards and connected components, and sequence models over the event history. LLMs help analysts, not the 20-millisecond path. Then it's an arms race: frequent retraining, drift and probing detection, per-customer thresholds. I'd structure the whole design with the nine-step formula: problem, metrics, MVP, data, features, models, serving, online testing, monitoring."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>How do you pick the threshold?</dt><dd>From costs: fraud loss avoided against margin lost on false declines and review costs, per segment, revisited as attacks move.</dd>
+  <dt>How do you detect a new attack early?</dt><dd>Unsupervised signals on fresh traffic: new dense graph clusters, shifts in score distributions just under the threshold, spikes in rarely seen feature combinations, and analyst feedback loops.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="fraud"> I can teach this back without notes</label>
+</div></div></section>
+

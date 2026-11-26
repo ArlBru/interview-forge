@@ -1,0 +1,188 @@
+[← Chapter 9](09-transformers.md) · [Contents](../README.md#chapters) · [Chapter 11 →](11-llm.md)
+
+# Chapter 10 · BERT, GPT and the three ways to teach a model something
+
+*Asked in: Wipro · Round 1 · Q4 · Wipro · Round 1 · Q5 · Accenture GenAI · R1 · Q4 · Accenture AI/ML · R1 · Q2*
+
+> How does BERT work, and what are its limitations vs decoder-only LLMs?
+
+> Fine-tuning vs prompt engineering vs RAG: when to use each?
+
+> What are the different prompting techniques?
+
+The team split into camps. One wanted a fine-tuned BERT to classify adjuster notes. One wanted GPT-style prompts for everything. One wanted to fine-tune an LLM on the whole policy library. All three were right about something, and the trick is knowing which problem each one solves.
+
+![Sherlock Holmes and Scheherazade](../art/bert.svg)
+
+> **The muse: Sherlock Holmes and Scheherazade.** Sherlock Holmes reconstructs the missing fact from clues on *every* side of it: before the crime and after it. That's BERT, filling in a masked word using the whole sentence, and it's why it's so good at understanding. Scheherazade, in the *Thousand and One Nights*, survives by telling a story that can only go forward, one word, one night at a time, never revealing the ending. That's a decoder-only LLM.
+>
+> **The bridge.** The detective understands but doesn't narrate. The storyteller narrates but only ever sees the past. The same split decides when to fine-tune a small encoder (classify, extract, rank) and when to prompt a large decoder (write, explain, converse).
+
+### How BERT works
+
+BERT (Devlin et al., 2018) is a Transformer **encoder only**: every token attends to every other token, left and right, in every layer. BERT-base has 12 layers, hidden size 768, 12 heads and about 110M parameters. BERT-large has 24 layers, 1,024 hidden and about 340M. Text is split into WordPiece tokens, with a `[CLS]` token in front and `[SEP]` between segments, and the input is capped at 512 tokens. It's pre-trained on two tasks:
+
+    L_MLM = −Σ_{i ∈ masked} log p(xᵢ | x_unmasked)
+
+*Masked language modelling: choose 15% of tokens, replace 80% of those with \[MASK\], 10% with a random token, and leave 10% unchanged. Predict the originals.*
+
+The second task was next-sentence prediction, which RoBERTa later showed adds little. To use BERT, you put a small head on the `[CLS]` vector (or on each token, for named-entity recognition) and fine-tune the whole thing on labelled data. A decoder-only LLM instead learns by predicting every next token from the ones before it:
+
+    L_causal = −Σ_t log p(x_t | x_<t)
+
+*Every position is a training signal, and generation is the same operation as training.*
+
+|                    | BERT (encoder-only)                                                                                                                                         | Decoder-only LLM                                             |
+|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| Context per token  | Bidirectional                                                                                                                                               | Left-to-right (causal)                                       |
+| Good at            | Classification, NER, embeddings, rerankers. Cheap and fast.                                                                                                 | Generation, reasoning in text, few-shot via prompts          |
+| Adapting to a task | Needs labelled data and fine-tuning                                                                                                                         | Often just a prompt (in-context learning)                    |
+| Main limitations   | Can't generate fluently; 512-token limit; \[MASK\] appears in pre-training but never in real use; only ~15% of tokens give a training signal; smaller scale | Expensive, slower, can hallucinate, unidirectional per layer |
+
+### Prompt engineering, RAG or fine-tuning?
+
+| Approach           | Changes                 | Use it when                                                                                               | Don't when                                                                     |
+|--------------------|-------------------------|-----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| Prompt engineering | The instructions        | Always first: minutes to iterate, zero training cost, good baseline                                       | You need knowledge the model doesn't have, or rock-solid consistency at volume |
+| RAG                | What the model can read | Knowledge is private, changes often, or needs citations and permissions                                   | The gap is behaviour or style, not facts                                       |
+| Fine-tuning        | The weights             | Behaviour, format, tone, domain language, a narrow task at scale, or making a small model match a big one | The facts change weekly, or you have no labelled data or evaluation set        |
+
+Modern fine-tuning is usually parameter-efficient. LoRA (Hu et al., 2021) freezes W and learns a low-rank update:
+
+    W′ = W + (α / r) · B A,   B ∈ ℝ^{d×r}, A ∈ ℝ^{r×d}, r ≪ d
+
+*2dr trainable parameters instead of d². B starts at zero, so training begins exactly at the pretrained model.*
+
+### The code
+
+```python
+# BERT's masked-LM corruption, and LoRA: fine-tuning by learning a low-rank update
+import numpy as np
+rng = np.random.default_rng(22)
+MASK, VOCAB = 103, 30_522                       # bert-base-uncased: [MASK] id, vocab size
+
+def mlm_mask(ids, p=0.15):
+    """Pick 15% of positions to predict. Of those: 80% -> [MASK], 10% -> random, 10% unchanged."""
+    ids, labels = ids.copy(), np.full_like(ids, -100)        # -100 = ignored by the loss
+    chosen = rng.random(ids.shape) < p
+    labels[chosen] = ids[chosen]
+    r = rng.random(ids.shape)
+    ids[chosen & (r < 0.8)] = MASK
+    swap = chosen & (r >= 0.8) & (r < 0.9)
+    ids[swap] = rng.integers(1000, VOCAB, swap.sum())
+    return ids, labels
+
+tokens = rng.integers(1000, VOCAB, size=(64, 128))           # 64 sequences of 128 tokens
+x, y = mlm_mask(tokens)
+print(f"positions that carry a training signal: {np.mean(y != -100):.1%}  (causal LM: 100%)")
+
+# LoRA: W' = W + (alpha / r) * B @ A, only A and B are trained
+d, r, alpha = 768, 8, 16
+W = rng.normal(0, 0.02, (d, d))                              # frozen pretrained weight
+A = rng.normal(0, 0.01, (r, d))                              # trainable
+B = np.zeros((d, r))                                         # trainable, zero-init
+h = rng.normal(size=(d,))
+out = W @ h + (alpha / r) * (B @ (A @ h))
+print("at init LoRA output == base output:", np.allclose(out, W @ h))
+print(f"trainable params per matrix: full {d*d:,} vs LoRA {2*d*r:,} ({2*d*r/(d*d):.1%})")
+```
+
+📄 [`code/10-bert/c22_bert_lora.py`](../code/10-bert/c22_bert_lora.py). Output when run:
+
+    positions that carry a training signal: 15.4%  (causal LM: 100%)
+    at init LoRA output == base output: True
+    trainable params per matrix: full 589,824 vs LoRA 12,288 (2.1%)
+
+### Prompting techniques
+
+| Technique                          | What it is                                                              | Use it for                                                    |
+|------------------------------------|-------------------------------------------------------------------------|---------------------------------------------------------------|
+| Zero-shot, with clear instructions | Role, task, constraints, delimiters around data, output format          | Always the starting point                                     |
+| Few-shot (in-context learning)     | A handful of input → output examples in the prompt                      | Formats, labels, edge cases                                   |
+| Structured output                  | A JSON schema or constrained decoding                                   | Anything parsed by code                                       |
+| Chain-of-thought                   | Ask for reasoning before the answer (Wei et al., 2022)                  | Multi-step problems. Reasoning models now do this internally. |
+| Self-consistency                   | Sample several reasoning paths, majority-vote the answers               | Accuracy, plus a confidence signal                            |
+| Decomposition and prompt chaining  | Split into steps (least-to-most), each its own prompt                   | Long workflows, easier debugging                              |
+| ReAct                              | Interleave reasoning with tool calls and observations                   | Agents (Chapter 24)                                           |
+| Self-critique, reflection          | Draft, critique, revise                                                 | Quality on open-ended writing                                 |
+| Retrieval-augmented                | Ground the prompt in retrieved sources                                  | Facts (Chapter 12)                                            |
+| Automatic optimisation             | Search over prompts and examples against an eval set (for example DSPy) | When prompts get brittle                                      |
+
+```python
+# Prompting techniques as code: few-shot + structured output, then self-consistency voting
+import json, random
+from collections import Counter
+
+EXAMPLES = [("Water came through the ceiling from the flat above.", "escape_of_water"),
+            ("Burglars forced the back door and took jewellery.", "theft"),
+            ("A chip pan caught light and the kitchen was gutted.", "fire")]
+
+def few_shot_prompt(note, cot=False):
+    parts = ["SYSTEM: You classify UK household claim notes. Reply as JSON: "
+             '{"peril": one of [escape_of_water, theft, fire, storm, other], "reason": short string}']
+    for text, label in EXAMPLES:                                   # few-shot: show, don't tell
+        parts.append(f"NOTE: {text}\nJSON: {json.dumps({'peril': label, 'reason': '...'})}")
+    if cot:                                                        # chain-of-thought instruction
+        parts.append("Think step by step about the cause before choosing.")
+    parts.append(f"NOTE: {note}\nJSON:")
+    return "\n\n".join(parts)
+
+def self_consistency(sample, prompt, n=7):
+    """Sample n reasoning paths at temperature > 0, majority-vote the final answers."""
+    votes = Counter(json.loads(sample(prompt))["peril"] for _ in range(n))
+    answer, count = votes.most_common(1)[0]
+    return answer, count / n, dict(votes)                         # agreement doubles as confidence
+
+random.seed(28)
+def fake_llm(prompt):                                              # stand-in for a T > 0 model call
+    return json.dumps({"peril": random.choices(["storm", "escape_of_water"], [0.7, 0.3])[0], "reason": "..."})
+
+p = few_shot_prompt("High winds lifted roof tiles and rain soaked the loft.", cot=True)
+print(p.splitlines()[0][:72] + " ...")
+print("prompt has", p.count("NOTE:"), "notes (3 examples + 1 query)")
+print("self-consistency:", self_consistency(fake_llm, p))
+```
+
+📄 [`code/10-bert/c28_prompting.py`](../code/10-bert/c28_prompting.py). Output when run:
+
+    SYSTEM: You classify UK household claim notes. Reply as JSON: {"peril":  ...
+    prompt has 4 notes (3 examples + 1 query)
+    self-consistency: ('storm', 1.0, {'storm': 7})
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+A ladder, in order: prompt, then RAG for knowledge, then fine-tune for behaviour. A fine-tuned BERT stays the right tool for high-volume classification, because it's a fraction of the cost and latency of an LLM.
+
+**Where it breaks**
+
+- Fine-tuning facts into weights: they go stale and can't be cited.
+- Prompts that grow into unmaintainable novels.
+- RAG can't teach a new output format.
+- BERT can't handle 50-page documents without chunking.
+
+**How you'd know it's getting worse**
+
+- The same evaluation set for all three approaches.
+- Cost and latency per 1,000 requests.
+- Prompt-change regressions caught in CI.
+- A fine-tuned model's accuracy decaying as the domain drifts.
+
+### 🎤 Say it in the room
+
+> "Definition: BERT is an encoder-only Transformer, bidirectional in every layer, pre-trained with masked language modelling, so it predicts hidden tokens from both sides. You adapt it with a small head on \[CLS\] and fine-tuning. How and why it differs: decoder-only LLMs are trained causally on every next token, so they generate and can learn from prompts. BERT can't generate, is capped at 512 tokens, only learns from about 15% of positions, and needs labelled data per task. But it's cheap and excellent for classification, NER, embeddings and reranking. Trade-off for adaptation: I prompt first because it's cheapest. I add RAG when the gap is knowledge, meaning private, changing or needing citations. I fine-tune, usually with LoRA, when the gap is behaviour, format or cost at scale. They combine, and I decide on one shared eval set."
+
+### Follow-ups they'll ask
+
+Why does BERT use the 80/10/10 trick?  
+\[MASK\] never appears at fine-tune time. Sometimes keeping or randomising the token forces the model to build good representations of every token, not just of masks.
+
+Can you fine-tune to add knowledge?  
+Partly, but it's unreliable to recall, can't be cited or permissioned, and goes stale. Use RAG for facts and fine-tuning for form.
+
+What's a cross-encoder?  
+A BERT-style model reading query and passage together and outputting a relevance score. That's the reranker in Chapter 17.
+
+---
+[← Chapter 9](09-transformers.md) · [Contents](../README.md#chapters) · [Chapter 11 →](11-llm.md)

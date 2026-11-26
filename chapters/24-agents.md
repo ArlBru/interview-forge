@@ -1,0 +1,270 @@
+[← Chapter 23](23-posttraining.md) · [Contents](../README.md#chapters) · [Chapter 25 →](25-memory.md)
+
+# Chapter 24 · An agent that knows when to stop and ask
+
+*Asked in: PwC · Stage 2 · Q1 · PwC · Stage 1 · Q4 · Accenture GenAI · R2 · Q13 · Accenture AI/ML · R1 · Q1 · Apple · R3 · Q1*
+
+> Explain an agentic AI architecture, why you used LangGraph or LangChain, and what alternatives you considered.
+
+> How would you add Human-in-the-Loop to LangGraph, including pausing and resuming agent execution?
+
+> Explain LangChain and its architecture. How would you build an AI agent using LangGraph?
+
+> Design a distributed multi-agent system processing 100K+ concurrent workflows, with idempotency, state consistency, fault recovery and exactly-once business effects despite retries and partial failures.
+
+The final piece: an assistant that takes a new claim, looks up the policy (RAG), scores it (the triage model), searches similar claims, drafts a recommendation, and, for anything over £50,000, *waits* for an adjuster to approve before anything happens. The waiting is the hard part. A human might answer in four minutes or four days, and the server may restart in between.
+
+![The Sorcerer's Apprentice](../art/agents.svg)
+
+> **The muse: The Sorcerer's Apprentice.** In Goethe's ballad (and, later, the animated film version), a sorcerer's apprentice enchants a broom to fetch water while his master is away. It works, then it won't stop. He splits the broom with an axe and gets two brooms. The flood is ended only when the master returns and speaks the word.
+>
+> **The bridge.** Every agent framework is an apprentice's spellbook. The essential parts are the step limit and the word that stops the brooms: an `interrupt()` before anything irreversible, with state checkpointed so the master can return days later and decide. Autonomy without a stop condition isn't intelligence. It's a flood.
+
+### Agentic architecture
+
+An agent is an LLM in a control loop: it reasons about state, chooses a tool, observes the result and repeats until done. Around that core sits the engineering that makes it shippable:
+
+- **State:** a typed object passed between steps (claim, retrieved clauses, scores, draft, decision).
+- **Tools:** retrieval, the triage model API, SQL, email, each with a schema and permissions.
+- **Control flow:** a single ReAct loop, a router, plan-and-execute, or a supervisor with specialist sub-agents. Prefer the *least* autonomy that does the job. A fixed workflow with one LLM decision point beats a free-roaming agent for auditability.
+- **Memory and persistence:** checkpointed state per thread, so runs survive restarts and can be resumed, replayed or audited.
+- **Guardrails and humans:** approval gates before side effects (Chapter 20), step limits, timeouts, and tracing (LangSmith, OpenTelemetry).
+
+#### The triage graph
+
+**assess**RAG + model score
+
+**human_review**interrupt() if risk \> 0.7
+
+**act**Pay or refer
+
+**END**
+
+### Why LangGraph, and what else I considered
+
+| Option                          | Strength                                                                                                            | Why or why not here                                                                                        |
+|---------------------------------|---------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| LangGraph                       | Explicit graph of nodes and edges with cycles, typed state, built-in checkpointing, interrupt and resume, streaming | **Chosen.** Human approval and durable pause/resume were requirements, and an explicit graph is auditable. |
+| LangChain (chains, LCEL)        | Integrations and quick linear pipelines                                                                             | Good for the RAG chain inside a node. Weak for long-running, branching, resumable flows.                   |
+| Plain Python + function calling | No framework lock-in, simplest to debug                                                                             | A strong option. You'd hand-build checkpointing and resume, which is exactly what LangGraph gives you.     |
+| LlamaIndex                      | Retrieval-centric: indexing, query engines                                                                          | Great for the RAG layer, less so for orchestration with humans.                                            |
+| CrewAI / AutoGen                | Multi-agent role-play and conversations                                                                             | More autonomy than this regulated process needs; harder to audit.                                          |
+| Temporal / Step Functions       | Industrial durable workflows                                                                                        | Excellent durability, but LLM-native features are DIY. Worth it at very high volume.                       |
+
+### Human-in-the-loop in LangGraph: how pause and resume actually work
+
+- **Compile with a checkpointer.** The graph saves state after every step (in memory for tests, Postgres or Redis in production).
+- **Call `interrupt(payload)` inside a node.** Execution stops, the state is persisted, and the payload is returned to the caller under `__interrupt__` for your review UI.
+- **Identify the run by `thread_id`** (one per claim). Any process can later inspect it with `get_state`.
+- **Resume with `Command(resume=value)`** on the same thread. The interrupted node *re-runs from its start*, and `interrupt()` now returns the human's value. So code before the interrupt must be idempotent: no side effects above it.
+- Alternatives: static breakpoints (`interrupt_before=["act"]`) for approve-before-node, and editing state before resuming for "fix the draft and continue".
+
+### The code
+
+```python
+# LangGraph: an agent that pauses for a human, survives the wait, then resumes
+from typing import TypedDict
+from langgraph.checkpoint.memory import InMemorySaver   # Postgres/Redis saver in production
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+class State(TypedDict):
+    claim_id: str
+    amount: float
+    risk: float
+    decision: str
+
+def assess(state: State):
+    risk = 0.9 if state["amount"] > 50_000 else 0.2          # the model / LLM call goes here
+    return {"risk": risk}
+
+def route(state: State):
+    return "human_review" if state["risk"] > 0.7 else "act"
+
+def human_review(state: State):
+    # Execution stops HERE. State is checkpointed; the payload goes to your review UI.
+    verdict = interrupt({"claim_id": state["claim_id"], "risk": state["risk"],
+                         "question": "Refer to investigations?"})
+    return {"decision": "refer" if verdict["approve"] else "pay"}
+
+def act(state: State):
+    return {"decision": state.get("decision") or "pay"}       # side effects AFTER approval
+
+g = StateGraph(State)
+g.add_node("assess", assess); g.add_node("human_review", human_review); g.add_node("act", act)
+g.add_edge(START, "assess")
+g.add_conditional_edges("assess", route, ["human_review", "act"])
+g.add_edge("human_review", "act"); g.add_edge("act", END)
+app = g.compile(checkpointer=InMemorySaver())
+
+cfg = {"configurable": {"thread_id": "CLM-00042"}}            # one thread per case
+paused = app.invoke({"claim_id": "CLM-00042", "amount": 82_000}, cfg)
+print("paused for:", paused["__interrupt__"][0].value)
+print("next node:", app.get_state(cfg).next)
+
+# ... hours later, from another process, after an adjuster clicks "Refer" ...
+done = app.invoke(Command(resume={"approve": True}), cfg)
+print("decision:", done["decision"])
+print("low-value claim:", app.invoke({"claim_id": "CLM-7", "amount": 900},
+                                      {"configurable": {"thread_id": "CLM-7"}})["decision"])
+```
+
+📄 [`code/24-agents/c19_langgraph_hitl.py`](../code/24-agents/c19_langgraph_hitl.py). Output when run:
+
+    paused for: {'claim_id': 'CLM-00042', 'risk': 0.9, 'question': 'Refer to investigations?'}
+    next node: ('human_review',)
+    decision: refer
+    low-value claim: pay
+
+### LangChain's architecture
+
+- **langchain-core:** the *Runnable* interface (invoke, batch, stream, async) and LCEL, the `|` operator that composes runnables; prompts, messages, output parsers.
+- **Integrations:** chat models, embedding models, vector stores, retrievers, document loaders, text splitters, tools, each behind a standard interface, so providers are swappable.
+- **Orchestration:** LangGraph for stateful, cyclic, durable agent graphs (this chapter).
+- **Observability and evaluation:** callbacks and tracing, with LangSmith as the hosted option.
+
+```python
+# LangChain's core idea: everything is a Runnable, composed with | (LCEL)
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnableLambda, RunnableParallel, RunnablePassthrough
+
+docs = {"seepage": "Clause 4.2(b): gradual seepage excluded unless notified within 14 days.",
+        "excess": "Clause 6.1: standard excess £350."}
+retriever = RunnableLambda(lambda q: [v for k, v in docs.items() if k in q.lower()])  # swap: vector store retriever
+
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Answer only from the context and cite the clause. Context:\n{context}"),
+    ("human", "{question}")])
+llm = FakeListChatModel(responses=["Excluded unless notified within 14 days [Clause 4.2(b)]."])  # swap: ChatOpenAI, ChatAnthropic...
+
+chain = (RunnableParallel(context=retriever | RunnableLambda("\n".join), question=RunnablePassthrough())
+         | prompt | llm | StrOutputParser())
+
+print(chain.invoke("Is seepage covered?"))
+print(type(chain).__name__, "->", [type(s).__name__ for s in chain.steps])
+# The same chain also supports .batch([...]), .stream(...), and async .ainvoke(...) for free.
+```
+
+📄 [`code/24-agents/c29_lcel.py`](../code/24-agents/c29_lcel.py). Output when run:
+
+    Excluded unless notified within 14 days [Clause 4.2(b)].
+    RunnableSequence -> ['RunnableParallel', 'ChatPromptTemplate', 'FakeListChatModel', 'StrOutputParser']
+
+### Function calling, and LlamaIndex
+
+**Function calling** is the mechanism under every agent. You describe tools as JSON schemas (name, description, typed parameters). The model replies with a structured tool call instead of text. *Your code* validates the arguments, executes the call and returns the result as a tool message. The model continues until it answers. The model never runs anything itself, which is why the gate in Chapter 20 sits exactly there. Planning patterns sit on top: ReAct (think, act, observe), plan-and-execute (plan the steps, then run them), and reflection (check the result, retry).
+
+**LlamaIndex** is the retrieval-first counterpart to LangChain: data connectors and readers, node parsers (chunking), indexes (vector, keyword, summary, knowledge graph), retrievers, query engines and chat engines (retrieve + synthesise), response synthesisers, and event-driven Workflows for agents. Choose LlamaIndex when the hard part is getting data in and retrieving it well, LangChain and LangGraph when the hard part is orchestration. Many teams use both, or neither, preferring plain Python with the provider SDK.
+
+### Context engineering, protocols and evaluating agents
+
+**Context engineering** is deciding what enters the model's window at each step: instructions, retrieved data, tool results, memory and history, in what order and how much. Most agent failures are context failures: missing, stale, noisy or overflowing. **MCP** standardises how agents reach tools and data; **A2A** standardises how independent agents delegate to each other. The **harness** (context manager, tool registry, state store, policies, tracing) is increasingly where reliability is won.
+
+**Evaluate agents in layers** (model, tool, memory, agent, orchestration, system, application) and **along dimensions** (task success, efficiency, cost, output quality, tool-use correctness, multi-agent coordination, user experience, human–AI collaboration, safety, business impact). Methods: automated metrics, LLM judges calibrated against human annotation, scenario suites with complexity gradients and stress tests, and full tracing (OpenTelemetry, LangSmith, Langfuse and similar). The catalogue of 20 agentic patterns is in Chapter 32.
+
+### At scale: 100K workflows, exactly-once effects
+
+Exactly-once *delivery* doesn't exist in distributed systems. What you can build is exactly-once *effects*: at-least-once delivery plus idempotent handling.
+
+- **Durable state:** every step checkpoints to a database (a Postgres checkpointer, or a workflow engine such as Temporal). Partition by workflow ID so one worker owns a workflow at a time. Optimistic concurrency (a version number) rejects stale writes.
+- **Idempotency keys:** each side effect is keyed by (workflow, step). The receiver dedupes, so a redelivered "pay" is a no-op.
+- **Transactional outbox:** the state change and the intent to call out are written in one database transaction, and a relay delivers the outbox at least once. You can never commit state without the message, or send the message without state.
+- **Sagas:** multi-service workflows get compensating actions (refund, release) instead of distributed transactions.
+- **Fault recovery:** leases or heartbeats re-queue work from dead workers, replay resumes from the last checkpoint, and poison workflows go to a dead-letter queue after N attempts.
+- **LLM-specific:** store model outputs in the checkpoint, so a replay doesn't re-sample a different decision.
+
+```python
+# Exactly-once EFFECTS from at-least-once delivery: idempotency keys + a transactional outbox
+import random, sqlite3
+random.seed(39)
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE steps    (workflow TEXT, step TEXT, result TEXT, PRIMARY KEY (workflow, step));
+CREATE TABLE outbox   (key TEXT PRIMARY KEY, payload TEXT, sent INTEGER DEFAULT 0);
+CREATE TABLE payments (key TEXT PRIMARY KEY, amount REAL);   -- the external system, dedupes on key
+""")
+
+class Crash(Exception): ...
+
+def run_step(wf, step, fn):
+    """Checkpointed step: if it already committed, replay the stored result, don't redo it."""
+    row = db.execute("SELECT result FROM steps WHERE workflow=? AND step=?", (wf, step)).fetchone()
+    if row: return row[0]
+    result = fn()
+    with db:                                                      # ONE transaction: state + intent
+        db.execute("INSERT INTO steps VALUES (?,?,?)", (wf, step, result))
+        if step == "decide" and result == "pay":
+            db.execute("INSERT OR IGNORE INTO outbox (key, payload) VALUES (?,?)", (f"{wf}:pay", "1200.00"))
+    return result
+
+SENDS = [0]
+def relay():
+    """Separate worker: delivers outbox rows at least once; the receiver dedupes by key."""
+    for key, payload in db.execute("SELECT key, payload FROM outbox WHERE sent=0").fetchall():
+        if random.random() < 0.3: raise Crash("relay died after sending, before marking")
+        SENDS[0] += 1
+        db.execute("INSERT OR IGNORE INTO payments VALUES (?,?)", (key, float(payload)))  # idempotent
+        if random.random() < 0.3: raise Crash("crash between send and mark")
+        with db: db.execute("UPDATE outbox SET sent=1 WHERE key=?", (key,))
+
+def workflow(wf):
+    run_step(wf, "assess", lambda: "low_risk")
+    if random.random() < 0.3: raise Crash("worker died mid-workflow")
+    run_step(wf, "decide", lambda: "pay")
+
+for wf in [f"CLM-{i}" for i in range(200)]:
+    for attempt in range(20):                                     # the queue redelivers until done
+        try: workflow(wf); break
+        except Crash: pass
+while db.execute("SELECT COUNT(*) FROM outbox WHERE sent=0").fetchone()[0]:  # relay restarts
+    try: relay()
+    except Crash: pass
+paid = db.execute("SELECT COUNT(*), COUNT(DISTINCT key) FROM payments").fetchone()
+print(f"payment messages sent {SENDS[0]} (redeliveries happen) ->", end=" ")
+print(f"workflows 200 | payments {paid[0]} | distinct {paid[1]} | duplicates {paid[0] - paid[1]}")
+print("outbox undelivered:", db.execute("SELECT COUNT(*) FROM outbox WHERE sent=0").fetchone()[0])
+```
+
+📄 [`code/24-agents/c39_exactly_once.py`](../code/24-agents/c39_exactly_once.py). Output when run:
+
+    payment messages sent 278 (redeliveries happen) -> workflows 200 | payments 200 | distinct 200 | duplicates 0
+    outbox undelivered: 0
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+The process needed durable pauses, auditable steps and approvals before money moves. LangGraph provides checkpointing and interrupt/resume natively, while keeping the control flow explicit rather than leaving it to the LLM.
+
+**Where it breaks**
+
+- Non-idempotent code before `interrupt()` runs twice on resume.
+- An in-memory checkpointer loses paused runs on restart.
+- Framework API churn.
+- Open-ended agents loop: add step limits.
+- Approval fatigue: humans rubber-stamp if asked too often.
+
+**How you'd know it's getting worse**
+
+- Task success rate on a scenario suite.
+- Steps and tool calls per task, and loop or timeout rate.
+- Human override rate: rising means the agent is worse, near zero may mean rubber-stamping.
+- Paused-thread age.
+- Cost per task.
+
+### 🎤 Say it in the room
+
+> "My agent is a graph, not a free-roaming loop. Typed state flows through nodes: assess, which calls RAG and the triage model, then a conditional edge to human review when risk is high, then act. I chose LangGraph over plain LangChain chains because I needed cycles, durable checkpointing and native pause and resume. I considered plain function calling, which is simpler but means hand-building persistence, CrewAI and AutoGen, which give more autonomy than a regulated process should have, and Temporal, which is great durability but with LLM features done by hand. For human-in-the-loop: compile with a Postgres checkpointer, call interrupt with a payload inside the review node, return it to the UI, and key each run by thread ID. Later, any process resumes it with Command(resume=...). The node re-runs from the top on resume, so everything before the interrupt must be idempotent, and side effects happen only after approval."
+
+### Follow-ups they'll ask
+
+Single agent or multi-agent?  
+Start single, with good tools. Split into a supervisor plus specialists only when the prompts and toolsets genuinely conflict. Each extra agent adds latency, cost and failure modes.
+
+How do you test an agent?  
+A scenario suite with expected tool calls and outcomes, run in CI with mocked tools. Plus trajectory evaluation (did it take sensible steps?) and tracing in production.
+
+---
+[← Chapter 23](23-posttraining.md) · [Contents](../README.md#chapters) · [Chapter 25 →](25-memory.md)

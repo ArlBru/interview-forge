@@ -1,0 +1,115 @@
+# Interview Forge · The Trade-off Course
+
+**One system, every question they'll ask.** An AI/ML engineering interview course told as a single story: you join *Bernoulli Re*, a fictional specialty reinsurer, as its first AI engineer, and build one system end to end. Every interview question shows up at the moment it would in the real build.
+
+> 🌐 **Read the interactive course:** [arlbru.github.io/interview-forge](https://arlbru.github.io/interview-forge/) (served from [`docs/index.html`](docs/index.html))
+> 📖 **Read it here on GitHub:** start at the [Prelude](chapters/00-prelude.md)
+> 🗺️ **Find your question:** [question map](questions/README.md) (105 interview questions → chapters)
+
+From [A(rl)I-math](#credits), taught by **Arli Bru**: the mathematics of ML through history, philosophy, art and code.
+
+---
+
+## What's inside
+
+Each chapter follows the same shape:
+
+| Part | What it gives you |
+|---|---|
+| 🏛️ **The muse** | A story from myth, philosophy, literature or art history, with an original chalk drawing ([`art/`](art)), so the idea has something to hang on to |
+| ∑ **The maths** | The equations that matter, explained in plain words |
+| 🐍 **The code** | Python that runs, with its real output ([`code/`](code)) |
+| ⚖️ **The trade-off card** | *Why this · Where it breaks · How you'd know it's getting worse*, the three things strong candidates always explain |
+| 🎤 **Say it in the room** | A 60–90 second spoken answer: definition → how and why → trade-off |
+| ❓ **Follow-ups** | The questions interviewers ask next |
+
+The [interactive site](docs/index.html) adds 9 live figures (bias–variance, loss gradients, precision–recall, McNemar, attention with tied weights, PCA, Top-K, value iteration, batching), a searchable design casebook, a flashcard deck with quiz mode, and "I can teach this back" progress tracking.
+
+## Interview loops covered
+
+AI engineering (general) · PwC AI Engineer · Wipro AI Engineer · Accenture GenAI Engineer · Accenture AI/ML Engineer · Bain AI/ML Engineer · Apple Senior AI/ML Engineer · the Stripe Transaction Risk MLE role (implied questions) · the [AIMLInterviews](https://github.com/alirezadir/AIMLInterviews) and [Agentic-AI-Systems](https://github.com/alirezadir/Agentic-AI-Systems) study guides · a 19-topic AI engineering study map.
+
+## Chapters
+
+| # | Chapter | Questions tagged | Code |
+|---|---|---|---|
+| | **Prelude** | | |
+| Prelude | [Before the first model: the map of machine learning](chapters/00-prelude.md) | 4 | [`code/00-prelude`](code/00-prelude) |
+| | **I · The triage model** | | |
+| 1 | [Same notebook, two analysts, two different answers](chapters/01-pipeline.md) | 1 | [`code/01-pipeline`](code/01-pipeline) |
+| 2 | [The model that aced the past and failed the future](chapters/02-bias.md) | 2 | [`code/02-bias`](code/02-bias) |
+| 3 | [Why the confidently wrong model stopped learning](chapters/03-loss.md) | 1 | [`code/03-loss`](code/03-loss) |
+| 4 | [The classical toolkit: regression, SVM, KNN and PCA](chapters/04-classical.md) | 3 | [`code/04-classical`](code/04-classical) |
+| 5 | [Three forests walk into a claims table](chapters/05-trees.md) | 2 | [`code/05-trees`](code/05-trees) |
+| 6 | [98.5% accurate, and it caught nobody](chapters/06-imbalance.md) | 4 | [`code/06-imbalance`](code/06-imbalance) |
+| 7 | [Is the new model better, or just luckier?](chapters/07-experiments.md) | 1 | [`code/07-experiments`](code/07-experiments) |
+| 8 | [Fraud that fights back: adversaries, late labels and graphs](chapters/08-fraud.md) | 3 | [`code/08-fraud`](code/08-fraud) |
+| | **II · The documents** | | |
+| 9 | [Reading the adjusters' notes: attention, and the matrices that must not match](chapters/09-transformers.md) | 4 | [`code/09-transformers`](code/09-transformers) |
+| 10 | [BERT, GPT and the three ways to teach a model something](chapters/10-bert.md) | 4 | [`code/10-bert`](code/10-bert) |
+| 11 | [Inside a modern LLM: tokens, caches, experts and the temperature dial](chapters/11-llm.md) | 1 | [`code/11-llm`](code/11-llm) |
+| 12 | [RAG end to end: the open-book exam](chapters/12-rag.md) | 5 | [`code/12-rag`](code/12-rag) |
+| 13 | [Messy PDFs: tables that cross pages and headers that lie](chapters/13-pdfs.md) | 1 | [`code/13-pdfs`](code/13-pdfs) |
+| 14 | [Seeing the damage: multimodal models](chapters/14-multimodal.md) | 1 | [`code/14-multimodal`](code/14-multimodal) |
+| 15 | [Chunking and embedding: where most RAG quality is won](chapters/15-chunking.md) | 7 | [`code/15-chunking`](code/15-chunking) |
+| 16 | [Choosing the embedding model and the vector database](chapters/16-embeddings.md) | 2 | – |
+| 17 | [Top-K: the dial between missing it and drowning in it](chapters/17-topk.md) | 2 | [`code/17-topk`](code/17-topk) |
+| 18 | ["Show me claims like this one": search and recommendation at scale](chapters/18-search.md) | 1 | [`code/18-search`](code/18-search) |
+| 19 | [A document intelligence system that cites its sources](chapters/19-docintel.md) | 5 | [`code/19-docintel`](code/19-docintel) |
+| 20 | [The PDF that told the AI to approve the claim](chapters/20-guardrails.md) | 5 | [`code/20-guardrails`](code/20-guardrails) |
+| 21 | [It worked last month: evaluating and debugging a RAG system](chapters/21-degradation.md) | 6 | [`code/21-degradation`](code/21-degradation) |
+| | **III · Decisions and agents** | | |
+| 22 | [Learning which claims to investigate: reinforcement learning](chapters/22-rl.md) | 1 | [`code/22-rl`](code/22-rl) |
+| 23 | [Post-training: from a text predictor to a helpful assistant](chapters/23-posttraining.md) | 1 | [`code/23-posttraining`](code/23-posttraining) |
+| 24 | [An agent that knows when to stop and ask](chapters/24-agents.md) | 5 | [`code/24-agents`](code/24-agents) |
+| 25 | [Conversational memory: an assistant that remembers what matters](chapters/25-memory.md) | 2 | [`code/25-memory`](code/25-memory) |
+| | **IV · Shipping** | | |
+| 26 | [Fast, small and ready for month-end](chapters/26-production.md) | 4 | [`code/26-production`](code/26-production) |
+| 27 | [Deploy it, watch it, and the Monday the accuracy fell](chapters/27-deploy.md) | 4 | [`code/27-deploy`](code/27-deploy) |
+| 28 | [When the API says 429: retries, latency and token limits](chapters/28-resilience.md) | 1 | [`code/28-resilience`](code/28-resilience) |
+| 29 | [Threads, processes or async: what are you waiting for?](chapters/29-concurrency.md) | 1 | [`code/29-concurrency`](code/29-concurrency) |
+| 30 | [The whiteboard round: think out loud, then code](chapters/30-dsa.md) | 4 | [`code/30-dsa`](code/30-dsa) |
+| | **V · The sprint** | | |
+| 31 | [The coding gym: write it cold, test it, explain it](chapters/31-gym.md) | 2 | [`code/31-gym`](code/31-gym) |
+| 32 | [The system design casebook: 46 designs, one method](chapters/32-casebook.md) | 3 | – |
+| 33 | [The breadth sprint: 48 quick answers](chapters/33-breadth.md) | 3 | – |
+| | **Finale** | | |
+| Finale | ["Walk me through a project": tell this one](chapters/99-finale.md) | 7 | [`code/99-finale`](code/99-finale) |
+
+## Run the code
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python code/02-bias/c02_bias_variance.py      # any chapter script runs on its own
+pytest -q                                     # runs every script and checks it exits cleanly
+```
+
+Every script uses synthetic or generated data, so nothing needs downloading. `code/13-pdfs/c13_pdf.py` takes a PDF path; generate the sample with `python code/_sample/make_pdf.py bordereaux.pdf`.
+
+## Repository layout
+
+```
+docs/index.html        the interactive course (GitHub Pages)
+chapters/              the course in Markdown, one file per chapter
+code/NN-chapter/       runnable Python for each chapter
+art/                   the 35 chalk-on-glass muse illustrations (SVG)
+questions/             question map: Markdown table + CSV
+build/                 sources to regenerate docs/index.html (python build/build.py)
+tests/                 pytest smoke tests for every script
+```
+
+## Publish the site
+
+Settings → Pages → *Deploy from a branch* → `main` / `docs`. Or use the included workflow in `.github/workflows/pages.yml`. The live site is https://arlbru.github.io/interview-forge/ once Pages is on.
+
+## Credits
+
+- Course, story, illustrations and code: **Arli Bruma**, [A(rl)I-math](https://arlbru.github.io/math-for-ml-course/).
+- Interview questions are as reported by candidates in public posts; the companies are not affiliated with this project and the questions may not reflect their current process.
+- Topic and problem lists in Part V draw on [AIMLInterviews](https://github.com/alirezadir/AIMLInterviews) and [Agentic-AI-Systems](https://github.com/alirezadir/Agentic-AI-Systems) by Alireza Dirafzoon (MIT licence). Highly recommended.
+- Bernoulli Re, its policies, people and data are fictional.
+
+## Licence
+
+Code (`code/`, `tests/`, `build/`): [MIT](LICENSE). Course text and illustrations (`chapters/`, `docs/`, `art/`): [CC BY-NC-SA 4.0](LICENSE-CONTENT.md).

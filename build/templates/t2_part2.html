@@ -1,0 +1,457 @@
+
+<section class="part"><div class="wrap"><p class="k">Part II</p><h2>The documents</h2><p class="s">Four hundred thousand PDFs, a question box and a legal team that wants a citation for every sentence. This is the generative half of the job.</p></div></section>
+
+<!-- 7 TRANSFORMERS -->
+<section class="band ch" id="transformers"><div class="wrap"><div class="read">
+ <p class="no">Chapter 9</p>
+ <h2>Reading the adjusters' notes: attention, and the matrices that must not match</h2>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q2</span><span class="tag wipro">Wipro · Round 1 · Q1</span><span class="tag acn">Accenture GenAI · R1 · Q3</span><span class="tag acn2">Accenture AI/ML · R2 · Q3</span></div>
+ <blockquote class="q">Explain the Transformer architecture. What happens if the query, key, and value weight matrices are identical?</blockquote>
+ <blockquote class="q">Explain the Transformer architecture. What happens when you change the number of encoder or decoder layers?</blockquote>
+ <blockquote class="q">How do Transformers work, and why is attention important?</blockquote>
+ <p>The best fraud signal wasn't in the table. It was in free text: "insured changed their account of events twice". To read it, every model we use from here on, embedders, rerankers and LLMs, is a Transformer (Vaswani et al., 2017, "Attention Is All You Need").</p>
+ <h3>The architecture</h3>
+ <ul class="tight">
+  <li><b>Tokens to vectors.</b> Token embeddings plus position information: sinusoidal or learned in the original, rotary (RoPE) in most modern LLMs.</li>
+  <li><b>A stack of identical blocks</b>, each with two sub-layers: multi-head self-attention (tokens exchange information), then a position-wise feed-forward network (each token is processed alone). Each sub-layer is wrapped in a residual connection and layer normalisation. Modern models normalise before the sub-layer (pre-norm) for stable deep training.</li>
+  <li><b>Three families.</b> Encoder-only (BERT; embedders and rerankers) sees the whole sequence. Decoder-only (GPT-style LLMs) uses a causal mask, so each token sees only the past. Encoder-decoder (the original, and T5) adds cross-attention, where decoder queries attend to encoder keys and values.</li>
+  <li><b>Output.</b> A linear layer and a softmax over the vocabulary, trained with cross-entropy (Chapter 3 again).</li>
+ </ul>
+ <h3>The maths</h3>
+ <div class="eq">Q = XW_Q,  K = XW_K,  V = XW_V    Attention = softmax(QKᵀ / √d_k) V<span class="n">Query: what am I looking for? Key: what do I offer? Value: what do I hand over if chosen?</span></div>
+ <p>Why divide by √d_k? If query and key entries have unit variance, their dot product has variance d_k. Large scores push the softmax into saturation, where gradients vanish, and the scaling keeps the variance near 1. <b>Multi-head</b> attention runs h of these in parallel on smaller subspaces and concatenates them through W_O, so different heads can track syntax, coreference or position. The cost is O(n² d) in sequence length, which is why long contexts are expensive and why FlashAttention-style kernels matter.</p>
+ <h3>Why attention matters</h3>
+ <ul class="tight">
+  <li><b>No bottleneck.</b> Recurrent networks squeeze a whole sentence into one fixed-size hidden state. Attention (introduced for translation by Bahdanau et al., 2014) lets every output look back at every input.</li>
+  <li><b>Short paths.</b> Any two tokens interact in one step, rather than through n recurrent steps where gradients vanish.</li>
+  <li><b>Parallel training.</b> All positions are computed at once on GPUs, which is what made training on internet-scale data feasible.</li>
+  <li><b>Dynamic, content-based weighting.</b> What a word attends to depends on the sentence. "Bank" attends differently near "river" than near "loan".</li>
+ </ul>
+ <h3>Changing the number of encoder or decoder layers</h3>
+ <div class="eq">params per layer ≈ 4d² (attention) + 8d² (FFN, 4d hidden) = 12d²<span class="n">Parameters, compute and memory grow linearly with depth. Each layer can build a more abstract representation from the one below.</span></div>
+ <ul class="tight">
+  <li><b>More layers:</b> more capacity and more levels of abstraction. Lower layers capture local and syntactic patterns, higher layers capture semantics and long-range relations. The costs: linear growth in latency and memory, needing more data (or overfitting), harder optimisation (pre-norm and learning-rate warm-up become essential), and diminishing returns. Scaling-law work (Kaplan et al., 2020; Hoffmann et al., 2022, "Chinchilla") says to grow parameters and training tokens together.</li>
+  <li><b>Fewer layers:</b> faster and cheaper, with less capacity. Distillation recovers much of the gap. DistilBERT halves BERT-base's 12 layers to 6 and keeps about 97% of its GLUE score while running about 60% faster.</li>
+  <li><b>Encoder versus decoder depth isn't symmetric.</b> The encoder runs once per input, in parallel. The decoder runs once per generated token. So decoder depth dominates generation latency, and "deep encoder, shallow decoder" (Kasai et al., 2021) keeps translation quality with much faster decoding. More encoder layers improve understanding of the input. More decoder layers improve the quality of what's generated.</li>
+ </ul>
+ <h3>The trick question: W_Q = W_K = W_V = W</h3>
+ <div class="eq">S = QKᵀ = (XW)(XW)ᵀ  ⇒  S = Sᵀ,  S ⪰ 0,  sᵢⱼ ≤ ‖qᵢ‖ ‖qⱼ‖<span class="n">A Gram matrix: symmetric and positive semi-definite, and bounded by Cauchy–Schwarz.</span></div>
+ <ul class="tight">
+  <li><b>Relevance becomes symmetric.</b> The raw score of i looking at j equals j looking at i. Language is directional: "their" should look for "insured", but "insured" has no reason to look back. (After the row-wise softmax the weights aren't exactly symmetric, but the underlying preference is.)</li>
+  <li><b>Tokens fall in love with themselves.</b> A token's self-score is ‖qᵢ‖², and Cauchy–Schwarz caps every other score at ‖qᵢ‖‖qⱼ‖. Unless a neighbour has a much larger norm, the diagonal wins, so attention collapses towards the identity and tokens stop gathering context.</li>
+  <li><b>Less expressive.</b> The general bilinear form W_Q W_Kᵀ can be any matrix of rank up to d_k. Tied weights force it to be WWᵀ, symmetric and positive semi-definite, so you can't express "attend away from things like me".</li>
+  <li><b>Value tied to matching.</b> What a token hands over is the same vector used to match it. The representations for "how to find me" and "what I carry" can't specialise.</li>
+  <li><b>It still trains.</b> Residuals, the feed-forward layers and several heads compensate partly, and you save parameters. But quality drops. Real precedent: Reformer (2020) shared Q and K to make hashing-based attention work, and had to stop tokens attending to themselves for exactly this reason.</li>
+ </ul>
+ <figure class="viz"><figcaption>Toggle tied weights and watch the diagonal take over</figcaption>
+  <div class="ctrl"><button id="attSep" aria-pressed="true">Separate W_Q, W_K, W_V</button><button id="attTie" aria-pressed="false">Tied: W_Q = W_K = W_V</button></div>
+  <div class="scroll"><table class="heat" id="attTable"></table></div>
+  <div class="read-out"><span>Raw scores symmetric <b id="attSym"></b></span><span>Tokens attending most to themselves <b id="attSelf"></b></span><span>Mean self-weight <b id="attDiag"></b></span></div>
+  <p class="note" style="margin-top:8px">Random 8-dimensional embeddings and weights, the same for both settings. Rows are queries and each row sums to 1.</p>
+ </figure>
+ <h3>The code</h3>
+ @@CODE:c07_attention@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>Separate projections let "what I'm looking for" differ from "what I advertise" and from "what I hand over". That asymmetry is what lets attention model directed relations.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Quadratic cost in sequence length.</li><li>Fixed context windows.</li><li>Positional schemes that don't extrapolate past training lengths.</li><li>Attention weights are not explanations.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Attention entropy collapsing, with every head attending to itself or to one sink token.</li><li>Loss plateaus.</li><li>Quality falling with input length on long-context evals.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"A Transformer embeds tokens, adds position, then stacks blocks of multi-head self-attention and a feed-forward network, each wrapped in a residual and layer norm. Attention is softmax of Q K-transpose over root d_k, times V. Queries ask, keys advertise, values carry the content, and root d_k stops the softmax saturating. Encoders see everything, decoders are causally masked, and encoder-decoders add cross-attention. Adding layers adds capacity and abstraction at linear cost in latency, memory and data needs. Decoder depth hurts most, because it runs once per generated token, so deep-encoder, shallow-decoder is a known trade. If W_Q, W_K and W_V are identical, the score matrix becomes a Gram matrix, XW times its transpose. It's symmetric and positive semi-definite, so relevance becomes mutual rather than directional. By Cauchy–Schwarz each token tends to attend mostly to itself, and the value can't differ from the matching representation. It still trains, but it's less expressive. Reformer shared Q and K and had to mask self-attention for exactly this reason."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>Why layer norm and residuals?</dt><dd>Residuals give gradients a direct path through deep stacks. Layer norm keeps activations at a stable scale. Pre-norm makes very deep training stable.</dd>
+  <dt>What's a KV cache?</dt><dd>During generation, keys and values of past tokens don't change, so you store them and compute attention only for the new token. It trades memory for speed (Chapter 26).</dd>
+  <dt>Why multiple heads?</dt><dd>Each head attends in its own subspace, so the model can track several relations at once for about the same cost as one big head.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="transformers"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 8 BERT / FINE-TUNE -->
+<section class="band ch" id="bert"><div class="wrap"><div class="read">
+ <p class="no">Chapter 10</p>
+ <h2>BERT, GPT and the three ways to teach a model something</h2>
+ <div class="tags"><span class="tag wipro">Wipro · Round 1 · Q4</span><span class="tag wipro">Wipro · Round 1 · Q5</span><span class="tag acn">Accenture GenAI · R1 · Q4</span><span class="tag acn2">Accenture AI/ML · R1 · Q2</span></div>
+ <blockquote class="q">How does BERT work, and what are its limitations vs decoder-only LLMs?</blockquote>
+ <blockquote class="q">Fine-tuning vs prompt engineering vs RAG: when to use each?</blockquote>
+ <blockquote class="q">What are the different prompting techniques?</blockquote>
+ <p>The team split into camps. One wanted a fine-tuned BERT to classify adjuster notes. One wanted GPT-style prompts for everything. One wanted to fine-tune an LLM on the whole policy library. All three were right about something, and the trick is knowing which problem each one solves.</p>
+ <h3>How BERT works</h3>
+ <p>BERT (Devlin et al., 2018) is a Transformer <b>encoder only</b>: every token attends to every other token, left and right, in every layer. BERT-base has 12 layers, hidden size 768, 12 heads and about 110M parameters. BERT-large has 24 layers, 1,024 hidden and about 340M. Text is split into WordPiece tokens, with a <code>[CLS]</code> token in front and <code>[SEP]</code> between segments, and the input is capped at 512 tokens. It's pre-trained on two tasks:</p>
+ <div class="eq">L_MLM = −Σ_{i ∈ masked} log p(xᵢ | x_unmasked)<span class="n">Masked language modelling: choose 15% of tokens, replace 80% of those with [MASK], 10% with a random token, and leave 10% unchanged. Predict the originals.</span></div>
+ <p>The second task was next-sentence prediction, which RoBERTa later showed adds little. To use BERT, you put a small head on the <code>[CLS]</code> vector (or on each token, for named-entity recognition) and fine-tune the whole thing on labelled data. A decoder-only LLM instead learns by predicting every next token from the ones before it:</p>
+ <div class="eq">L_causal = −Σ_t log p(x_t | x_&lt;t)<span class="n">Every position is a training signal, and generation is the same operation as training.</span></div>
+ <table class="stack"><thead><tr><th></th><th>BERT (encoder-only)</th><th>Decoder-only LLM</th></tr></thead><tbody>
+  <tr><td>Context per token</td><td>Bidirectional</td><td>Left-to-right (causal)</td></tr>
+  <tr><td>Good at</td><td>Classification, NER, embeddings, rerankers. Cheap and fast.</td><td>Generation, reasoning in text, few-shot via prompts</td></tr>
+  <tr><td>Adapting to a task</td><td>Needs labelled data and fine-tuning</td><td>Often just a prompt (in-context learning)</td></tr>
+  <tr><td>Main limitations</td><td>Can't generate fluently; 512-token limit; [MASK] appears in pre-training but never in real use; only ~15% of tokens give a training signal; smaller scale</td><td>Expensive, slower, can hallucinate, unidirectional per layer</td></tr>
+ </tbody></table>
+ <h3>Prompt engineering, RAG or fine-tuning?</h3>
+ <table class="stack" style="margin-top:4px"><thead><tr><th>Approach</th><th>Changes</th><th>Use it when</th><th>Don't when</th></tr></thead><tbody>
+  <tr><td>Prompt engineering</td><td>The instructions</td><td>Always first: minutes to iterate, zero training cost, good baseline</td><td>You need knowledge the model doesn't have, or rock-solid consistency at volume</td></tr>
+  <tr><td>RAG</td><td>What the model can read</td><td>Knowledge is private, changes often, or needs citations and permissions</td><td>The gap is behaviour or style, not facts</td></tr>
+  <tr><td>Fine-tuning</td><td>The weights</td><td>Behaviour, format, tone, domain language, a narrow task at scale, or making a small model match a big one</td><td>The facts change weekly, or you have no labelled data or evaluation set</td></tr>
+ </tbody></table>
+ <p style="margin-top:12px">Modern fine-tuning is usually parameter-efficient. LoRA (Hu et al., 2021) freezes W and learns a low-rank update:</p>
+ <div class="eq">W′ = W + (α / r) · B A,   B ∈ ℝ^{d×r}, A ∈ ℝ^{r×d}, r ≪ d<span class="n">2dr trainable parameters instead of d². B starts at zero, so training begins exactly at the pretrained model.</span></div>
+ <h3>The code</h3>
+ @@CODE:c22_bert_lora@@
+ <h3>Prompting techniques</h3>
+ <table class="stack"><thead><tr><th>Technique</th><th>What it is</th><th>Use it for</th></tr></thead><tbody>
+  <tr><td>Zero-shot, with clear instructions</td><td>Role, task, constraints, delimiters around data, output format</td><td>Always the starting point</td></tr>
+  <tr><td>Few-shot (in-context learning)</td><td>A handful of input → output examples in the prompt</td><td>Formats, labels, edge cases</td></tr>
+  <tr><td>Structured output</td><td>A JSON schema or constrained decoding</td><td>Anything parsed by code</td></tr>
+  <tr><td>Chain-of-thought</td><td>Ask for reasoning before the answer (Wei et al., 2022)</td><td>Multi-step problems. Reasoning models now do this internally.</td></tr>
+  <tr><td>Self-consistency</td><td>Sample several reasoning paths, majority-vote the answers</td><td>Accuracy, plus a confidence signal</td></tr>
+  <tr><td>Decomposition and prompt chaining</td><td>Split into steps (least-to-most), each its own prompt</td><td>Long workflows, easier debugging</td></tr>
+  <tr><td>ReAct</td><td>Interleave reasoning with tool calls and observations</td><td>Agents (Chapter 24)</td></tr>
+  <tr><td>Self-critique, reflection</td><td>Draft, critique, revise</td><td>Quality on open-ended writing</td></tr>
+  <tr><td>Retrieval-augmented</td><td>Ground the prompt in retrieved sources</td><td>Facts (Chapter 12)</td></tr>
+  <tr><td>Automatic optimisation</td><td>Search over prompts and examples against an eval set (for example DSPy)</td><td>When prompts get brittle</td></tr>
+ </tbody></table>
+ @@CODE:c28_prompting@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>A ladder, in order: prompt, then RAG for knowledge, then fine-tune for behaviour. A fine-tuned BERT stays the right tool for high-volume classification, because it's a fraction of the cost and latency of an LLM.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Fine-tuning facts into weights: they go stale and can't be cited.</li><li>Prompts that grow into unmaintainable novels.</li><li>RAG can't teach a new output format.</li><li>BERT can't handle 50-page documents without chunking.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The same evaluation set for all three approaches.</li><li>Cost and latency per 1,000 requests.</li><li>Prompt-change regressions caught in CI.</li><li>A fine-tuned model's accuracy decaying as the domain drifts.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"Definition: BERT is an encoder-only Transformer, bidirectional in every layer, pre-trained with masked language modelling, so it predicts hidden tokens from both sides. You adapt it with a small head on [CLS] and fine-tuning. How and why it differs: decoder-only LLMs are trained causally on every next token, so they generate and can learn from prompts. BERT can't generate, is capped at 512 tokens, only learns from about 15% of positions, and needs labelled data per task. But it's cheap and excellent for classification, NER, embeddings and reranking. Trade-off for adaptation: I prompt first because it's cheapest. I add RAG when the gap is knowledge, meaning private, changing or needing citations. I fine-tune, usually with LoRA, when the gap is behaviour, format or cost at scale. They combine, and I decide on one shared eval set."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>Why does BERT use the 80/10/10 trick?</dt><dd>[MASK] never appears at fine-tune time. Sometimes keeping or randomising the token forces the model to build good representations of every token, not just of masks.</dd>
+  <dt>Can you fine-tune to add knowledge?</dt><dd>Partly, but it's unreliable to recall, can't be cited or permissioned, and goes stale. Use RAG for facts and fine-tuning for form.</dd>
+  <dt>What's a cross-encoder?</dt><dd>A BERT-style model reading query and passage together and outputting a relevance score. That's the reranker in Chapter 17.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="bert"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 11 LLM INTERNALS -->
+<section class="band ch" id="llm"><div class="wrap"><div class="read">
+ <p class="no">Chapter 11</p>
+ <h2>Inside a modern LLM: tokens, caches, experts and the temperature dial</h2>
+ <div class="tags"><span class="tag repo">AIMLInterviews · LLM internals</span></div>
+ <blockquote class="q">From the AIMLInterviews 2026 question list: What is the KV cache and how does its memory scale? MHA vs MQA vs GQA? What is RoPE? Explain temperature, top-k and top-p. How does speculative decoding work? What is a Mixture-of-Experts model, and what's the difference between active and total parameters?</blockquote>
+ <p>Bernoulli's CFO looked at the inference bill and asked why answers cost more at 4 p.m. than at 4 a.m., and why the same question sometimes got different wording. Answering means opening the box: how text becomes tokens, how each new token is chosen, and where the memory goes.</p>
+ <h3>From text to tokens to text</h3>
+ <ul class="tight">
+  <li><b>Tokenisation:</b> byte-pair encoding (BPE) repeatedly merges the most frequent adjacent symbol pairs into a vocabulary (often 30k–200k tokens). Rare words split into pieces, and cost and context limits are counted in these pieces.</li>
+  <li><b>Positions:</b> RoPE rotates query and key vectors by an angle proportional to position, so attention scores depend on <em>relative</em> distance. It's the default in modern LLMs, and context can be stretched with interpolation tricks (for example YaRN).</li>
+  <li><b>Block internals:</b> pre-norm with RMSNorm, SwiGLU feed-forward layers, causal masking (each token sees only the past).</li>
+  <li><b>Attention variants:</b> multi-head (MHA) has separate K and V per head. Multi-query (MQA) shares one K and V across all heads. Grouped-query (GQA) shares K and V within groups, giving most of MHA's quality with a fraction of its KV cache, which is why Llama-family models adopted it.</li>
+ </ul>
+ <div class="eq">KV cache = 2 × layers × KV heads × head dim × sequence × batch × bytes<span class="n">For a 32-layer model at 8k tokens and batch 16 in fp16: about 69 GB with 32 KV heads, about 17 GB with GQA's 8. That memory, not compute, often caps concurrency.</span></div>
+ <h3>Choosing the next token</h3>
+ <div class="eq">p_i = exp(z_i / T) / Σ_j exp(z_j / T)<span class="n">Temperature T &lt; 1 sharpens towards the top token. T &gt; 1 flattens. Top-k keeps the k best. Top-p (nucleus) keeps the smallest set whose probability reaches p. Greedy (T → 0) is deterministic, and beam search keeps several candidate sequences.</span></div>
+ <p>That's why the same question can be worded differently: sampling at T &gt; 0. For extraction and classification use T near 0 and constrained decoding (a JSON schema). For drafting, use moderate T with top-p.</p>
+ <h3>Making it cheaper and faster</h3>
+ <ul class="tight">
+  <li><b>Mixture of Experts:</b> each layer has many feed-forward experts, and a router sends each token to a few. Total parameters are large, but <em>active</em> parameters per token (what you pay in compute) are much smaller. All experts still have to fit in memory.</li>
+  <li><b>Speculative decoding:</b> a small draft model proposes several tokens, and the big model verifies them in one parallel pass, accepting the agreeing prefix. Same output distribution, fewer slow steps.</li>
+  <li><b>Serving:</b> prefill (reading the prompt, compute-bound) versus decode (one token at a time, memory-bound); continuous batching and paged KV memory (vLLM); prefix caching; quantisation (INT8/INT4 via GPTQ or AWQ, FP8, KV-cache quantisation); tensor and pipeline parallelism (Chapter 26).</li>
+  <li><b>Scaling laws:</b> Chinchilla (2022) found compute-optimal training uses roughly 20 tokens per parameter, so many models were under-trained for their size.</li>
+ </ul>
+ <h3>The code</h3>
+ @@CODE:c32_llm_internals@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>Knowing where memory and latency go (KV cache, decode steps) tells you which lever matters: GQA and KV quantisation for concurrency, speculative decoding for latency, MoE for quality per unit of compute.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Low temperature doesn't make a model correct, only consistent.</li><li>MQA can cost quality.</li><li>MoE needs all experts in memory and balanced routing.</li><li>Speculative decoding gains little when the draft disagrees often.</li><li>Context-stretching degrades long-range recall.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Time-to-first-token (prefill) against tokens per second (decode).</li><li>KV-cache memory utilisation and evictions.</li><li>Draft acceptance rate.</li><li>Quality on long-context evals as context grows.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"Text becomes BPE tokens. Each decoder block applies causal self-attention with rotary position encoding, then a SwiGLU feed-forward, with RMSNorm pre-normalisation. Generation stores past keys and values in a KV cache, whose memory is two times layers times KV heads times head dimension times sequence times batch times bytes, which is why GQA, sharing K and V across head groups, matters so much for serving. The next token comes from a softmax over logits divided by temperature, optionally truncated with top-k or top-p. MoE routes each token to a few experts, so active parameters are a fraction of the total. Speculative decoding lets a small model draft and the big one verify in parallel. Each choice trades quality, memory and latency."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>Why does the KV cache make the second token faster than the first?</dt><dd>The first token needs a full prefill over the prompt. After that, each step computes attention only for the new token against cached keys and values.</dd>
+  <dt>What is FlashAttention?</dt><dd>An exact attention algorithm that tiles the computation to stay in fast on-chip memory, avoiding the n × n matrix in GPU main memory. Same result, much less memory traffic.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="llm"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 9 RAG -->
+<section class="band ch" id="rag"><div class="wrap"><div class="read">
+ <p class="no">Chapter 12</p>
+ <h2>RAG end to end: the open-book exam</h2>
+ <div class="tags"><span class="tag pwc">PwC · Stage 1 · Q1</span><span class="tag wipro">Wipro · Round 1 · Q2</span><span class="tag acn">Accenture GenAI · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · R1 · Q3</span><span class="tag acn2">Accenture AI/ML · R2 · Q10</span></div>
+ <blockquote class="q">Walk through a full RAG architecture: document loading, chunking, embeddings, indexing, retrieval, and generation.</blockquote>
+ <blockquote class="q">How does RAG work end-to-end, and why do we need a vector database?</blockquote>
+ <blockquote class="q">Explain the complete lifecycle of a RAG pipeline.</blockquote>
+ <blockquote class="q">Why use an LLM in RAG instead of simply retrieving documents?</blockquote>
+ <p>Adjusters asked: "Is gradual seepage covered under the 2026 wording?" An LLM on its own will answer fluently and possibly wrongly. Retrieval-augmented generation (Lewis et al., 2020) turns a closed-book exam into an open-book one. Find the right pages first, then answer only from them, and show your working.</p>
+ <div class="flow">
+  <div class="lane"><h4>Offline: ingestion</h4><div class="steps">
+   <div><b>Load</b><small>SharePoint, S3, email, plus ACLs</small></div><div><b>Parse</b><small>Layout, tables, OCR</small></div><div><b>Clean</b><small>Boilerplate, duplicates, versions</small></div><div><b>Chunk</b><small>Structure-aware, with metadata</small></div><div><b>Embed</b><small>Versioned model</small></div><div><b>Index</b><small>Vector + BM25 + filters</small></div></div></div>
+  <div class="lane"><h4>Online: a question</h4><div class="steps">
+   <div><b>Query</b><small>Auth, rewrite, filters</small></div><div><b>Retrieve</b><small>Hybrid, top 30–50</small></div><div><b>Rerank</b><small>Cross-encoder, top 3–8</small></div><div><b>Prompt</b><small>Numbered sources</small></div><div><b>Generate</b><small>Cite or abstain</small></div><div><b>Verify</b><small>Citations, guardrails, logs</small></div></div></div>
+ </div>
+ <h3>Stage by stage</h3>
+ <ul class="tight">
+  <li><b>Document loading.</b> Connectors for each source, carrying permissions (ACLs) and metadata (version, date, owner) along with the text. Incremental: hash each file and re-process only what changed.</li>
+  <li><b>Parsing.</b> The hard part, covered in Chapter 13: reading order, tables, scans, charts.</li>
+  <li><b>Chunking.</b> Units small enough to be precise and big enough to make sense alone, typically 200–500 tokens, split on structure, each carrying doc, page, section and version (Chapter 15).</li>
+  <li><b>Embeddings.</b> A bi-encoder maps each chunk and each query into the same vector space. Similar meaning means a high cosine similarity (Chapter 16).</li>
+  <li><b>Indexing.</b> An approximate nearest-neighbour index (HNSW) for vectors, an inverted index for BM25 keywords, and metadata fields for filtering.</li>
+  <li><b>Retrieval.</b> Optional query rewriting, then hybrid search (dense + BM25, fused), filtered by the user's permissions and by version. Retrieve wide for recall.</li>
+  <li><b>Reranking.</b> A cross-encoder reads query and chunk <em>together</em> and rescores the shortlist. It's slower but far more precise, so keep only the best few (Chapter 17).</li>
+  <li><b>Generation.</b> A prompt with numbered sources, the rule "answer only from sources and cite them", and a way out: "Not found". Low temperature.</li>
+  <li><b>Post-processing.</b> Check every citation exists and supports its sentence, apply guardrails (Chapter 20), and log everything for evaluation (Chapter 21).</li>
+ </ul>
+ <h3>The maths</h3>
+ <div class="eq">sim(q, d) = (e_q · e_d) / (‖e_q‖ ‖e_d‖)<span class="n">Retrieval: rank chunks by cosine similarity of their embeddings.</span></div>
+ <div class="eq">p(y | q) ≈ Σ_{d ∈ top-k} p(d | q) · p(y | q, d)<span class="n">The RAG view: the answer is the generator's output marginalised over the retrieved documents. If the right d isn't in the top k, no generator can save you.</span></div>
+ <h3>Why use an LLM at all, instead of just returning documents?</h3>
+ <p>Retrieval returns <em>documents</em>. People asked a <em>question</em>. The LLM does what search can't: it synthesises across several chunks (a definition on page 3 and an exclusion on page 12), extracts the exact value, adapts to follow-ups, reasons about conditions ("covered unless notified within 14 days, and you notified on day 20"), and formats the answer for the reader. The trade-offs are cost, latency and the risk of hallucination, which is why the answer must cite. Plain search is still better for navigation ("open the 2026 wording"), exhaustive lists, and when users need to read the source themselves. Many products show both: an answer with citations above, the ranked documents below.</p>
+ <h3>The lifecycle, beyond the first deploy</h3>
+ <p>Build (ingest, parse, chunk, embed, index) → serve (retrieve, rerank, generate, verify) → evaluate (golden set, per-stage metrics) → monitor (drift, feedback, cost) → maintain (incremental re-indexing, re-embedding on model upgrades, retiring superseded documents, refreshing the golden set) → improve (retrieval, prompts, models), and round again. Most of a RAG system's life is in the last four boxes.</p>
+ <h3>If RAG is on your CV, be ready to defend it</h3>
+ <table class="stack"><thead><tr><th>They'll ask</th><th>Your evidence</th></tr></thead><tbody>
+  <tr><td>Your chunking strategy</td><td>Size and overlap chosen by recall@k experiments (Chapter 15)</td></tr>
+  <tr><td>Your embedding model</td><td>Golden-set bake-off within governance limits (Chapter 16)</td></tr>
+  <tr><td>Your vector database</td><td>Scale, filters, ACLs, operability (Chapter 16)</td></tr>
+  <tr><td>Retrieval quality</td><td>Hybrid + rerank, recall@k and MRR numbers (Chapters 15 and 17)</td></tr>
+  <tr><td>Evaluation metrics</td><td>Per-stage metrics plus faithfulness, run in CI (Chapter 21)</td></tr>
+  <tr><td>Hallucinations</td><td>Grounding, citations, abstention, verification (Chapter 20)</td></tr>
+ </tbody></table>
+ <h3>Why we need a vector database</h3>
+ <p>Strictly, you don't. A NumPy matrix of embeddings and one dot product is exact search, and it's fine for a few thousand chunks. Exact search costs O(N·d) per query, though. At 2 million chunks of 1,024 dimensions that's about 2 billion multiply-adds per question, with the whole matrix in memory, no persistence, no filtering and no updates. A vector database adds:</p>
+ <ul class="tight"><li><b>Approximate nearest-neighbour indexes</b> (HNSW, IVF, DiskANN): roughly logarithmic search time, in exchange for a little recall that you tune (ef_search, nprobe).</li><li><b>Metadata filtering during search</b>: ACLs, document version, date, line of business.</li><li><b>CRUD at scale</b>: upserts, deletes, re-indexing without downtime.</li><li><b>Operations</b>: persistence, replication, sharding, backups and access control.</li><li><b>Hybrid search</b> in many engines, combining BM25 and vectors in one query.</li></ul>
+ <h3>The code: the generation end</h3>
+ @@CODE:c15_rag@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>RAG keeps knowledge in documents you can update, permission and cite, rather than in model weights. It's cheaper than fine-tuning and auditable, which is what an enterprise needs.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Questions that need aggregation over everything ("total flood claims in Q3"): route those to SQL instead.</li><li>Answers spread across many documents.</li><li>Bad parsing.</li><li>Conflicting document versions.</li><li>The model ignores the context it's given.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Recall@k on a golden set.</li><li>Faithfulness score.</li><li>Rate of "Not found" answers.</li><li>Rising citation failures.</li><li>Shifting top-1 similarity distribution (Chapter 21).</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"Two pipelines. Offline: load documents with their permissions and metadata, parse with layout-aware tools for tables and scans, clean out boilerplate and old versions, chunk on structure at a few hundred tokens with metadata, embed with a versioned model, and index into both an ANN vector index and a BM25 index. Online: authenticate, optionally rewrite the query, run hybrid retrieval filtered by ACL and version, take about 30 candidates, rerank with a cross-encoder down to about 5, then generate from numbered sources with an instruction to cite or say not found. Finally verify citations, apply guardrails, and log for evaluation. Why a vector database? Exact search is O(N times d) per query, so at millions of chunks you need ANN indexes, filtering by permissions, live updates and persistence. That's what the database provides. And remember, the weakest link sets the ceiling. If retrieval misses the chunk, the best LLM in the world can't answer."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>RAG or fine-tuning?</dt><dd>RAG for knowledge that changes, needs citations or has permissions. Fine-tuning for behaviour, format or domain style. They combine well.</dd>
+  <dt>What's query rewriting?</dt><dd>Turning a chatty follow-up ("and for fire?") into a standalone query using the conversation, or generating several variants (multi-query) or a hypothetical answer to embed (HyDE).</dd>
+  <dt>Long-context models make RAG obsolete?</dt><dd>Not for enterprise. Cost and latency scale with tokens, models still miss facts buried mid-context, and you still need permissions and citations.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="rag"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 9 PDFS -->
+<section class="band ch" id="pdfs"><div class="wrap"><div class="read">
+ <p class="no">Chapter 13</p>
+ <h2>Messy PDFs: tables that cross pages and headers that lie</h2>
+ <div class="tags"><span class="tag pwc">PwC · Stage 1 · Q8</span></div>
+ <blockquote class="q">How would you extract useful information from messy PDFs with tables, charts, and multi-page dependencies, then make it searchable through RAG?</blockquote>
+ <p>The quarterly bordereaux was a 40-page PDF. The claims table ran across nine pages, the running header "CONFIDENTIAL" appeared 40 times, and a chart of losses by peril existed only as pixels. Naive text extraction produced soup: rows separated from their column names, and the header showing up as the most "relevant" sentence in the corpus.</p>
+ <h3>A PDF is not a document, it's a drawing</h3>
+ <p>A PDF stores glyphs at coordinates, not paragraphs and tables. Reconstructing structure is the job, and garbage in at parse time is garbage out of retrieval, however good your embedder.</p>
+ <table class="stack"><thead><tr><th>Problem</th><th>Approach</th></tr></thead><tbody>
+  <tr><td>Reading order, multi-column layouts</td><td>Layout-aware parsers: PyMuPDF and pdfplumber for digital PDFs; layout models and services (Azure AI Document Intelligence, AWS Textract, Google Document AI, Docling, Unstructured) for complex ones</td></tr>
+  <tr><td>Scanned pages with no text layer</td><td>Detect empty text, then OCR. Keep the OCR confidence as metadata.</td></tr>
+  <tr><td>Tables</td><td>Extract as structured rows. Store them as Markdown for the LLM, as row-sentences for retrieval ("CLM-00007: Fire, paid £56,433"), and in SQL for totals and filters.</td></tr>
+  <tr><td>Tables spanning pages</td><td>Stitch: same column count, starts at the top of the next page, repeated header dropped.</td></tr>
+  <tr><td>Charts and images</td><td>Crop the region and send it to a vision-language model for a caption plus the underlying numbers, stored as a "figure" chunk with its page. Flag it as derived.</td></tr>
+  <tr><td>Running headers, footers, page numbers</td><td>Remove lines that repeat on most pages. Otherwise they dominate similarity.</td></tr>
+  <tr><td>Multi-page dependencies ("see Schedule 2", definitions)</td><td>Keep the section hierarchy as a breadcrumb on every chunk. Link cross-references as metadata and pull the referenced chunk at query time. Use parent–child retrieval: match small chunks, read the larger parent section.</td></tr>
+ </tbody></table>
+ <h3>The code: stitched tables, stripped boilerplate, page provenance</h3>
+ @@CODE:c13_pdf@@
+ <p class="note">Run on a three-page test PDF I generated: a 70-row table that spans pages 1–2 with a repeated header, plus running headers and footers on every page. The stitched table keeps all 70 rows and the boilerplate is gone.</p>
+ <div class="trade">
+  <div><h4>Why this</h4><p>Typed blocks (text, table, figure), each with page provenance, are what make citations and table questions possible. Rule-based parsers are cheap and deterministic. Escalate to layout models or VLMs only for the pages that need them.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Borderless or merged-cell tables.</li><li>Rotated pages.</li><li>Handwriting.</li><li>Values read off chart images are approximate.</li><li>VLM extraction can hallucinate numbers, so validate it (Chapter 19).</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Per-document parse metrics: characters per page, share of empty pages, table count, OCR confidence.</li><li>An alert when a new template's stats break the norm.</li><li>A small golden set of tables checked cell by cell.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"I treat parsing as the foundation, because retrieval can't recover what parsing lost. I route documents. Digital PDFs go through a layout-aware parser. Pages with no text layer go to OCR. Complex layouts go to a document-AI service or a vision model. I emit typed blocks with page numbers: text, tables and figures. Tables get stitched across pages and stored three ways: Markdown for the LLM, row-sentences for retrieval, and SQL for aggregation. Charts get a VLM caption plus extracted numbers, flagged as derived. I strip repeating headers and footers, and keep section breadcrumbs and cross-reference links so multi-page context survives chunking. Then I monitor parse quality per document, because a new template silently breaking is the most common failure."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>How would you answer "total paid for flood in Q3"?</dt><dd>Not with vector search. Route aggregation questions to the structured table copy (text-to-SQL or a tool), and cite the source table.</dd>
+  <dt>Vision model on every page?</dt><dd>It's expensive and slower, and it can hallucinate. Use it where cheaper parsers fail (low text density, figures, complex tables) and validate its output.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="pdfs"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 14 MULTIMODAL -->
+<section class="band ch" id="multimodal"><div class="wrap"><div class="read">
+ <p class="no">Chapter 14</p>
+ <h2>Seeing the damage: multimodal models</h2>
+ <div class="tags"><span class="tag repo">AIMLInterviews · multimodal &amp; physical AI</span></div>
+ <blockquote class="q">From the AIMLInterviews 2026 question list: How does a VLM combine a vision encoder with an LLM? What is a VLA model? How do diffusion and autoregressive generation differ? What is classifier-free guidance?</blockquote>
+ <p>Claimants upload photos: a ceiling stain, a scorched kitchen, a smashed window. Adjusters wanted the photos checked against the written claim ("does this look like storm damage?"), and the charts in loss reports read without retyping. Text-only models were half-blind. Multimodal models put images and words in the same space.</p>
+ <h3>How vision meets language</h3>
+ <ul class="tight">
+  <li><b>Contrastive dual encoders (CLIP, SigLIP):</b> an image encoder and a text encoder trained so matching pairs land close together. That enables zero-shot classification ("a photo of fire damage") and image–text search.</li>
+  <li><b>Vision-language models (VLMs):</b> vision encoder → projector → LLM. Image patches become "visual tokens" the LLM reads alongside text (LLaVA-style). They're trained by image–text pre-training, then visual instruction tuning. Tasks: VQA, captioning, OCR and document understanding, charts and UIs, grounding.</li>
+  <li><b>Other fusion styles:</b> cross-attention into a frozen LLM (Flamingo-style), early versus late fusion, and native "omni" models trained on all modalities together.</li>
+  <li><b>Vision-language-action (VLA) models:</b> the same idea, but the output is robot actions, either as discrete action tokens or through a continuous diffusion or flow-matching head. This is the "physical AI" frontier: manipulation and general-purpose robot policies.</li>
+ </ul>
+ <div class="eq">L = ½ [ CE(softmax(S/τ), I) + CE(softmax(Sᵀ/τ), I) ],   S = image · textᵀ<span class="n">CLIP's symmetric contrastive loss: in a batch of B pairs, the B matching pairs sit on the diagonal, and every other pairing is a negative.</span></div>
+ <h3>Generating images: diffusion versus autoregressive</h3>
+ <table class="stack"><thead><tr><th></th><th>Diffusion / flow matching</th><th>Autoregressive</th></tr></thead><tbody>
+  <tr><td>How</td><td>Learn to remove noise step by step (or learn a velocity field from noise to data)</td><td>Tokenise the image (VQ), predict the tokens in order</td></tr>
+  <tr><td>Strengths</td><td>Image and video quality; parallel refinement</td><td>Unifies with LLMs; exact likelihood</td></tr>
+  <tr><td>Weaknesses</td><td>Many steps (distillation and consistency models reduce them)</td><td>Slow token-by-token generation; tokeniser artefacts</td></tr>
+ </tbody></table>
+ <div class="eq">ε̂ = ε(x_t, ∅) + w · (ε(x_t, c) − ε(x_t, ∅))<span class="n">Classifier-free guidance: run the denoiser with and without the prompt c, and push further in the direction the prompt suggests. Larger w gives more faithful but less diverse images.</span></div>
+ <h3>The code</h3>
+ @@CODE:c34_multimodal@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>One embedding space for photos and text makes zero-shot checks and cross-modal search cheap. A VLM reads charts and scanned forms that text parsers miss (Chapter 13).</p></div>
+  <div><h4>Where it breaks</h4><ul><li>VLMs hallucinate details in images and misread numbers in charts: validate against text.</li><li>Photos can be manipulated or AI-generated, so add provenance and forensics checks.</li><li>Images are token-expensive.</li><li>Domain shift (insurance photos aren't web photos).</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Accuracy on a labelled photo set per peril.</li><li>Agreement between VLM-extracted numbers and the source tables.</li><li>The rate of suspected synthetic images.</li><li>Token cost per claim.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"Multimodal models map different modalities into a shared representation. CLIP-style dual encoders are trained with a symmetric contrastive loss, so matching image–text pairs are close, which gives zero-shot classification and cross-modal search. A VLM adds a vision encoder whose patch embeddings are projected into the LLM's token space, trained on image–text pairs and then visual instructions, so it can answer questions about images, documents and charts. VLAs output actions for robots instead of text. For generation, diffusion learns to denoise and leads on image quality, while autoregressive models tokenise images and unify with LLMs. Classifier-free guidance mixes conditional and unconditional predictions to trade diversity for prompt-faithfulness."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>How many tokens is an image?</dt><dd>It depends on resolution and patch size, often hundreds to a few thousand visual tokens. Tiling high-resolution pages multiplies it, so downscale or crop to the regions that matter.</dd>
+  <dt>How would you detect a doctored claim photo?</dt><dd>Metadata and provenance checks (content credentials where present), reverse-image search against past claims, forensic classifiers, and consistency with the written description and weather data.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="multimodal"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 10 CHUNKING -->
+<section class="band ch" id="chunking"><div class="wrap"><div class="read">
+ <p class="no">Chapter 15</p>
+ <h2>Chunking and embedding: where most RAG quality is won</h2>
+ <div class="tags"><span class="tag pwc">PwC · Stage 2 · Q3</span><span class="tag wipro">Wipro · Round 1 · Q3</span><span class="tag acn">Accenture GenAI · R1 · Q6</span><span class="tag acn">Accenture GenAI · R2 · Q9</span><span class="tag acn2">Accenture AI/ML · R1 · Q4</span><span class="tag acn2">Accenture AI/ML · R1 · Q7</span><span class="tag apple">Apple · R2 · Q2</span></div>
+ <blockquote class="q">Write Python for a document chunking and embedding pipeline, then justify the chunking strategy and retrieval approach.</blockquote>
+ <blockquote class="q">How do you decide chunk size and chunk overlap in a RAG pipeline?</blockquote>
+ <blockquote class="q">Vector search vs keyword search vs hybrid search? What are the different retrieval strategies?</blockquote>
+ <blockquote class="q">How would you improve retrieval accuracy? Why choose hybrid (BM25 + FAISS) over pure vector search?</blockquote>
+ <p>Our first chunker cut every 1,000 characters. One chunk ended with "Gradual seepage is excluded" and the next began "unless notified within 14 days". The retriever found the first half, and the LLM confidently told an adjuster the claim wasn't covered. Chunk boundaries are meaning boundaries, so choose them on purpose.</p>
+ <h3>The strategy, and why</h3>
+ <ul class="tight">
+  <li><b>Structure first.</b> Split on headings, then paragraphs, then sentences, never mid-sentence. Documents already tell you where ideas end.</li>
+  <li><b>Size: about 200–400 tokens</b>, tuned on a golden set. Smaller is more precise to retrieve but loses context. Larger has more context but blurs the embedding and wastes prompt tokens.</li>
+  <li><b>Overlap of about 10–15%</b>, plus the section title carried into each piece, so a condition split across a boundary appears in both halves.</li>
+  <li><b>Tables split by rows</b>, with the header repeated in every piece. A row without its column names is noise.</li>
+  <li><b>Rich metadata</b>: doc, pages, section, version, date and ACL. That's what makes filtering and citations possible.</li>
+  <li><b>Deterministic IDs</b> from content and position, so re-ingestion upserts instead of duplicating.</li>
+ </ul>
+ <h3>Deciding size and overlap: an experiment, not a convention</h3>
+ <ul class="tight">
+  <li><b>Start from the question type.</b> Factoid lookups ("what's the excess?") favour small chunks (128–256 tokens). Explanatory or multi-clause questions favour larger ones (512 or more), or parent–child retrieval.</li>
+  <li><b>Respect the limits.</b> Chunk size must fit the embedder's maximum input (often 512 tokens), and context k × chunk size must fit the LLM's token budget.</li>
+  <li><b>Overlap</b> insures against splitting a fact across a boundary. Too little and conditions get orphaned. Too much and you get duplicate hits filling the top k, plus more storage and embedding cost. 10–20% is the usual range, and it matters less if you split on sentence boundaries.</li>
+  <li><b>Then measure.</b> Grid-search size {256, 384, 512} × overlap {0, 10%, 20%} on the golden set. Pick by recall@k and answer faithfulness, then by cost.</li>
+ </ul>
+ <h3>The retrieval, and why</h3>
+ <p>Insurance text has two kinds of query. "Is seepage covered?" is a paraphrase problem, which dense embeddings handle. "BRN-12345678" or "Clause 4.2(b)" is an exact-match problem, which dense embeddings handle badly and BM25 handles well. So use both and fuse by <em>rank</em>, because their scores aren't on comparable scales:</p>
+ <div class="eq">BM25(q, d) = Σ_t IDF(t) · f(t,d)(k₁+1) / (f(t,d) + k₁(1 − b + b·|d|/avgdl))</div>
+ <div class="eq">RRF(d) = Σ_{r ∈ retrievers} 1 / (k + rank_r(d)),   k = 60<span class="n">Reciprocal Rank Fusion (Cormack et al., 2009): robust, needs no score calibration.</span></div>
+ <h3>Vector versus keyword versus hybrid search</h3>
+ <table class="stack"><thead><tr><th></th><th>Keyword (BM25)</th><th>Vector (dense)</th><th>Hybrid</th></tr></thead><tbody>
+  <tr><td>Matches</td><td>Exact terms, weighted by rarity</td><td>Meaning, paraphrase, other languages</td><td>Both, fused by rank</td></tr>
+  <tr><td>Wins on</td><td>IDs, codes, names, clause numbers, rare jargon</td><td>Natural-language questions, synonyms</td><td>Mixed enterprise queries</td></tr>
+  <tr><td>Fails on</td><td>Synonyms ("leak" vs "escape of water")</td><td>Exact identifiers, negation, numbers</td><td>Costs two indexes and fusion tuning</td></tr>
+ </tbody></table>
+ <h3>Retrieval strategies</h3>
+ <ul class="tight">
+  <li><b>Query side:</b> rewriting and condensing follow-ups (Chapter 25), multi-query (several phrasings, results unioned), HyDE (embed a hypothetical answer), self-query (the LLM extracts metadata filters: "2026 household policies"), routing by query type.</li>
+  <li><b>Index side:</b> hybrid BM25 + dense, metadata filtering, parent–child (retrieve small, return the parent section), sentence-window, multi-vector (summaries or questions per chunk), graph-based retrieval (GraphRAG: entities and relations for multi-hop questions).</li>
+  <li><b>Result side:</b> cross-encoder reranking (Chapter 17), MMR for diversity, contextual compression (keep only the relevant sentences), deduplication.</li>
+ </ul>
+ <h3>Improving retrieval accuracy, in order of bang for buck</h3>
+ <ul class="tight">
+  <li>Measure first: a golden set with recall@k and MRR, so every change is a number, not a feeling.</li>
+  <li>Fix parsing and chunking (Chapters 13 and 15): most "retrieval" failures start there.</li>
+  <li>Add BM25 to make it hybrid, then a cross-encoder reranker.</li>
+  <li>Add metadata (version, date, product) and filter on it.</li>
+  <li>Rewrite queries: condense follow-ups, multi-query or HyDE for vague questions.</li>
+  <li>Try a better or domain-fine-tuned embedder (train on your own query–passage pairs with hard negatives).</li>
+  <li>Tune the ANN parameters (ef_search, nprobe) against exact search.</li>
+ </ul>
+ <h3>Embedding generation in production</h3>
+ <p>Batch the texts (hundreds per call), count tokens and truncate to the model's limit, normalise vectors if using cosine, cache by content hash so unchanged chunks are never re-embedded, store the model name and version with every vector, use async calls with rate limiting for APIs or GPU batching for self-hosted models, and backfill in idempotent jobs.</p>
+ <h3>The code</h3>
+ @@CODE:c14_chunk_embed@@
+ <p class="note">The embedder here is a hashing stand-in so the file runs anywhere. Swap in a real model (sentence-transformers, or an embeddings API) behind the same <code>embed(texts)</code> function. At scale, the brute-force matrix product becomes an ANN index (Chapter 16).</p>
+ <div class="trade">
+  <div><h4>Why this</h4><p>Structure-aware chunks keep each claim of meaning intact. Hybrid retrieval with RRF covers both paraphrase and exact identifiers without having to calibrate two scoring systems against each other.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Documents with no structure, like transcripts: use semantic or sliding-window chunking.</li><li>Answers that need a whole section: use parent–child retrieval.</li><li>Heading regexes are template-specific.</li><li>Token counts are approximate until you use the model's own tokenizer.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Recall@k on a golden set whenever chunk size, overlap or parser changes.</li><li>Chunk length distribution.</li><li>Share of chunks under 20 tokens, which signals parse problems.</li><li>Duplicate chunk IDs.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"I chunk on structure: headings, then paragraphs, then sentences, at about 300 tokens with 10–15% overlap and the section title carried along. Tables are split by rows with the header repeated. Every chunk carries doc, page, section, version and ACL metadata, and a deterministic ID so re-ingestion is idempotent. I chose that size by measuring recall@k on a golden set, not by convention. For retrieval I use hybrid search. Dense embeddings handle paraphrase, BM25 handles policy numbers and clause references, and I fuse them with reciprocal rank fusion because their scores aren't comparable. Then a cross-encoder reranks the top 30 down to the few that go into the prompt."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>Semantic chunking?</dt><dd>It splits where consecutive sentence embeddings diverge. It can help unstructured text, but it costs embedding calls and the gains vary. I'd A/B it on the golden set rather than assume.</dd>
+  <dt>Why not one huge chunk per section?</dt><dd>The embedding averages many ideas and matches nothing sharply, and you pay for irrelevant tokens. Retrieve small, read big (parent–child) gets both.</dd>
+  <dt>How do you handle updates?</dt><dd>File hash → re-parse → deterministic chunk IDs → upsert changed chunks, delete orphans, and mark superseded versions so they can be filtered out.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="chunking"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 11 EMBEDDINGS + VECTOR DB -->
+<section class="band ch" id="embeddings"><div class="wrap"><div class="read">
+ <p class="no">Chapter 16</p>
+ <h2>Choosing the embedding model and the vector database</h2>
+ <div class="tags"><span class="tag pwc">PwC · Stage 1 · Q2</span><span class="tag acn2">Accenture AI/ML · R1 · Q6</span></div>
+ <blockquote class="q">How would you choose the right embedding model and vector database for an enterprise RAG system?</blockquote>
+ <blockquote class="q">How do embeddings and vector databases work?</blockquote>
+ <p>Procurement wanted a name: "Which is the best vector database?" The honest answer was "best for what?" An enterprise choice is mostly about constraints: data residency, permissions, existing platforms, operations staff. Benchmark scores come second.</p>
+ <h3>The embedding model: criteria, in priority order</h3>
+ <ul class="tight">
+  <li><b>Retrieval quality on your data.</b> Public leaderboards (MTEB retrieval tasks) give you a shortlist. Your own golden set of 100–300 real questions with labelled source chunks gives the decision. Measure recall@k and nDCG.</li>
+  <li><b>Data governance.</b> Can the text leave your tenancy? If not: an open model you host (the bge, e5 and gte families) or a managed model in your own cloud region.</li>
+  <li><b>Languages and domain.</b> Multilingual policy wordings need a multilingual model. Legal and insurance jargon may justify fine-tuning on your own pairs.</li>
+  <li><b>Max input length</b> versus your chunk size, and <b>dimension</b> versus storage and latency. Matryoshka-trained models can be truncated to fewer dimensions with little loss.</li>
+  <li><b>Cost and throughput</b> for the initial backfill and for re-embedding. Changing model means re-embedding everything, so store the model version on every vector.</li>
+ </ul>
+ <div class="eq">memory ≈ N_chunks × dim × bytes   e.g. 2M × 1,024 × 4 B ≈ 8.2 GB (float32) · 4.1 GB (fp16) · 2 GB (int8)<span class="n">Before HNSW graph overhead. Quantised vectors trade a little recall for a lot of memory.</span></div>
+ <h3>How embeddings and vector databases actually work</h3>
+ <div class="eq">L = −log [ exp(sim(q, p⁺)/τ) / Σⱼ exp(sim(q, pⱼ)/τ) ]<span class="n">Embedding models are trained contrastively (InfoNCE): pull a query towards its matching passage, push it away from the others in the batch. Meaning becomes geometry, and similar texts become nearby vectors.</span></div>
+ <ul class="tight">
+  <li><b>HNSW</b> (the most common index): a multi-layer "small world" graph. Search starts on a sparse top layer, greedily hops towards the query, then descends to denser layers. ef_search sets how many candidates it keeps (recall against latency).</li>
+  <li><b>IVF:</b> cluster vectors into cells around centroids, then search only the nprobe nearest cells.</li>
+  <li><b>PQ (product quantisation):</b> compress each vector into short codes, so far more fit in memory, with approximate distances.</li>
+  <li>A vector <b>database</b> wraps these indexes with metadata filtering, CRUD, persistence, replication and access control.</li>
+ </ul>
+ <h3>The vector store: the shortlist and the trade-offs</h3>
+ <table class="stack"><thead><tr><th>Option</th><th>Good when</th><th>Watch out for</th></tr></thead><tbody>
+  <tr><td>pgvector (Postgres)</td><td>You already run Postgres, have up to tens of millions of vectors, and need ACL joins and transactions</td><td>Tuning at large scale; hybrid search is DIY</td></tr>
+  <tr><td>Enterprise search (Azure AI Search, Elasticsearch, OpenSearch)</td><td>You need hybrid search, filters, security integration (SSO, private networking) and existing ops skills</td><td>Cost tiers; vector features vary by version</td></tr>
+  <tr><td>Purpose-built (Qdrant, Weaviate, Milvus, Pinecone)</td><td>Very large scale, fast filtered ANN, multi-tenancy</td><td>One more system to secure and operate; managed SaaS raises data-residency questions</td></tr>
+  <tr><td>A library (FAISS, hnswlib)</td><td>Prototypes, or an embedded read-only index</td><td>No persistence, filtering, updates or access control on its own</td></tr>
+ </tbody></table>
+ <p style="margin-top:12px">The decision criteria: scale and p99 latency at your filter selectivity, hybrid search, <b>pre-filtering by ACL</b> without hurting recall, updates and deletes (right-to-be-forgotten), backups and disaster recovery, network isolation and encryption, and whether your team can run it at 3 a.m. Index type: HNSW for high recall in memory, IVF-PQ or DiskANN when memory is the constraint.</p>
+ <div class="trade">
+  <div><h4>Why this</h4><p>Decide on a golden-set bake-off inside the governance limits, and default to the store your platform team already secures, unless measured scale or latency rules it out.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Leaderboard winners can underperform on insurance jargon.</li><li>Heavy metadata filters can wreck ANN recall.</li><li>A model upgrade means a full re-embed and a dual-index migration.</li><li>Vendor lock-in.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Recall@k on the golden set per model version.</li><li>ANN recall versus exact search on a sample.</li><li>p99 latency as the index grows.</li><li>Mixed embedding versions in one index (Chapter 21).</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"For the embedder I start from constraints: can data leave the tenancy, which languages, what chunk length. That gives a shortlist, using MTEB retrieval scores as a hint. Then I decide on our own golden set of real questions with labelled sources, measuring recall@k and nDCG, and I weigh dimension against storage, latency and cost, because 2 million 1,024-dimension vectors is about 8 GB in float32. I version the model on every vector, since changing it means re-embedding. For the store, I prefer what the platform team already runs and secures, pgvector or an enterprise search service with hybrid search and ACL filtering, unless benchmarks at our scale and filter selectivity say otherwise. Then purpose-built options like Qdrant or Milvus. The deciding factors are filtered-search recall, p99 latency, security integration and operability, not raw speed on a benchmark."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>How do you migrate to a new embedding model?</dt><dd>Build a second index in parallel, backfill, compare on the golden set, shadow traffic, switch with an alias, keep the old one for rollback. Never mix versions in one index.</dd>
+  <dt>Why does filtering hurt ANN?</dt><dd>Post-filtering a top-k list can leave too few results. Pre-filtering can break graph navigation. Good engines do filtered traversal. Test at your real selectivity.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="embeddings"> I can teach this back without notes</label>
+</div></div></section>
+
+<!-- 12 TOPK -->
+<section class="band ch" id="topk"><div class="wrap"><div class="read">
+ <p class="no">Chapter 17</p>
+ <h2>Top-K: the dial between missing it and drowning in it</h2>
+ <div class="tags"><span class="tag pwc">PwC · Stage 1 · Q3</span><span class="tag apple">Apple · R2 · Q3</span></div>
+ <blockquote class="q">How do you choose Top-K in retrieval, and what gets worse when that number is too high or too low?</blockquote>
+ <blockquote class="q">How does cross-encoder reranking improve retrieval quality, and what are its latency trade-offs?</blockquote>
+ <p>Someone set k = 3 "to save tokens". Answers that needed the definition <em>and</em> the exclusion clause got half the story. Someone else set k = 40 "to be safe". Costs tripled, latency doubled, and the LLM started quoting the wrong year's wording. Neither number was chosen. Both were guessed.</p>
+ <h3>The maths</h3>
+ <div class="eq">recall@k = (1/|Q|) Σ_q 1[rank of gold chunk ≤ k]   ·   precision@k = relevant in top k / k<span class="n">Recall rises with k and then plateaus. Precision falls roughly as 1/k. Tokens and cost grow linearly.</span></div>
+ <ul class="tight">
+  <li><b>Too low:</b> missing evidence leads to "not found" answers, partial answers, and hallucination to fill the gap. Multi-part questions suffer most.</li>
+  <li><b>Too high:</b> distractors and conflicting versions in the context, higher cost and latency, context-window pressure, and the "lost in the middle" effect (Liu et al., 2023): models use information at the start and end of a long context better than in the middle.</li>
+  <li><b>The fix is two dials, not one:</b> a high <em>retrieval</em> k (30–50) for recall, then a reranker and a small <em>context</em> k (3–8) for precision. Better still, a relevance-score cut-off, so easy questions get fewer chunks.</li>
+ </ul>
+ <figure class="viz"><figcaption>Choose k: recall against tokens and distractors</figcaption>
+  <div class="ctrl"><label for="tkK">Context k <input type="range" id="tkK" min="1" max="40" value="8"><output id="tkKOut"></output></label>
+   <label for="tkQ">Retriever quality <input type="range" id="tkQ" min="15" max="60" value="35"><output id="tkQOut"></output></label></div>
+  <div class="two"><div class="fig"><svg id="tkSvg" role="img" aria-label="Recall at k curve"></svg></div><div><div class="bars" id="tkBars"></div><div class="verdict" id="tkVerdict"></div></div></div>
+  <p class="note" style="margin-top:8px">An illustrative model: recall@k = 0.92 · (1 − (1 − q)^k), 350 tokens per chunk, an 8,000-token context budget. The dot marks the smallest k reaching 95% of the plateau.</p>
+ </figure>
+ <h3>Cross-encoder reranking: precision at a price</h3>
+ <ul class="tight">
+  <li><b>Bi-encoder</b> (retrieval): query and document are embedded <em>separately</em>, so document vectors are precomputed and search is one dot product per candidate. Fast, but the two never "read" each other.</li>
+  <li><b>Cross-encoder</b> (reranking): query and document go through the Transformer <em>together</em>, so every query token attends to every document token. Much more precise relevance, but one full forward pass per (query, document) pair, computed at query time.</li>
+  <li><b>Latency:</b> roughly k × the per-pair cost. Fifty pairs of 300 tokens on a GPU is tens of milliseconds batched, and seconds on a CPU one at a time. Mitigate by reranking only the top 20–50, batching pairs on a GPU, using a small or distilled reranker, caching frequent queries, or a middle ground like ColBERT's late interaction (precomputed token vectors, cheap token-level matching).</li>
+ </ul>
+ <h3>The code: choose k from your golden set</h3>
+ @@CODE:c16_topk@@
+ <div class="trade">
+  <div><h4>Why this</h4><p>k is chosen from data: the smallest k that reaches about 95% of achievable recall within the token budget, after a reranker has made the top of the list trustworthy.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>One fixed k for every query type. Lookups need 2, comparisons need 10, so adapt by query class or score threshold.</li><li>k tuned before new documents arrived (Chapter 21).</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Recall@k trend on the golden set.</li><li>Average rank of the cited chunk creeping up.</li><li>Token cost per answer.</li><li>Rising "Not found" or conflicting-answer rates.</li></ul></div>
+ </div>
+ <div class="say"><h4>Say it in the room</h4><p>"I separate two k's. Retrieval k is high, 30 to 50, because recall is cheap there. Context k, after a cross-encoder rerank, is small, typically 3 to 8, because that's what the LLM pays for. I pick it with a golden set: plot recall@k and take the smallest k that gets about 95% of the plateau within the token budget. Too low and you miss evidence, especially for multi-part questions, so you get not-found or hallucinated filler. Too high and you add distractors and conflicting versions, cost and latency, and the lost-in-the-middle effect. Even better than a fixed k is a rerank score threshold, so k adapts to the question."</p></div>
+ <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
+  <dt>What's MMR?</dt><dd>Maximal Marginal Relevance picks chunks that are relevant <em>and</em> different from those already chosen. It's a good cure when near-duplicates hog the top k.</dd>
+  <dt>Where do you put the best chunk in the prompt?</dt><dd>At the start (or the end). Avoid burying it mid-context.</dd>
+ </dl></details>
+ <label class="gate"><input type="checkbox" data-ch="topk"> I can teach this back without notes</label>
+</div></div></section>

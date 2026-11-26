@@ -1,0 +1,303 @@
+[← Chapter 30](30-dsa.md) · [Contents](../README.md#chapters) · [Chapter 32 →](32-casebook.md)
+
+# Chapter 31 · The coding gym: write it cold, test it, explain it
+
+*Asked in: AIMLInterviews · ML coding (41 problems) · AIMLInterviews · DSA patterns*
+
+> Implement the classics from scratch: linear and logistic regression with gradient descent, a decision-tree split, 2-D convolution, perceptron, linear SVM, Naive Bayes, matrix factorisation, a boosting step, leakage-free preprocessing, macro metrics; TF-IDF, BPE, positional encodings, a KV cache, padding masks; and the agent plumbing (argument validation, permissions, a bounded tool loop).
+
+The AIMLInterviews guide lists 41 ML-coding problems. Between this chapter and earlier ones, the course now implements nearly all of them, each with tests. The rule of the gym: say the maths first, write the smallest correct version, test an edge case out loud, then state time and space. Earlier chapters already cover: stable softmax and cross-entropy, k-means++, reservoir sampling and ROC-AUC (Chapter 30); attention (Chapter 9); sampling and causal masks (Chapter 11); LoRA (Chapter 10); contrastive loss and classifier-free guidance (Chapter 14); DPO (Chapter 23); cosine top-k retrieval (Chapter 18); sliding-window memory (Chapter 25); retries with idempotency (Chapters 24 and 28).
+
+![Milo of Croton and the calf](../art/gym.svg)
+
+> **The muse: Milo of Croton and the calf.** Ancient writers tell of Milo of Croton, the six-time Olympic wrestler, who as a boy lifted a newborn calf onto his shoulders, then lifted it again every day as it grew, until he could carry a full-grown bull. The tale is probably legend, but it gave strength training its oldest principle: progressive overload.
+>
+> **The bridge.** Coding rounds are won the same way. Don't cram 350 problems the week before. Lift one calf a day: implement it from scratch, test it, re-lift the ones that beat you 48 hours later. By interview day the bull doesn't feel heavy.
+
+### Classic ML, from scratch
+
+    GD: w ← w − η∇L   ·   Gini = 1 − Σ pₖ²   ·   hinge = max(0, 1 − y·f(x))   ·   NB: argmax_c log P(c) + Σ log P(wᵢ | c)
+
+```python
+# ML coding gym, classic ML: each one short enough to write in an interview, each one tested
+import numpy as np
+from collections import Counter
+rng = np.random.default_rng(44)
+
+def linreg_gd(X, y, lr=0.1, steps=500):
+    Xb = np.c_[np.ones(len(X)), X]; w = np.zeros(Xb.shape[1])
+    for _ in range(steps): w -= lr * 2 / len(y) * Xb.T @ (Xb @ w - y)     # ∇MSE
+    return w
+
+def logreg_gd(X, y, lr=0.5, steps=2000):
+    Xb = np.c_[np.ones(len(X)), X]; w = np.zeros(Xb.shape[1])
+    for _ in range(steps): w -= lr * Xb.T @ (1 / (1 + np.exp(-Xb @ w)) - y) / len(y)   # ∇CE = Xᵀ(p − y)
+    return w
+
+def best_split(x, y):
+    """Gini impurity split on one feature: try midpoints between sorted unique values."""
+    gini = lambda t: 1 - sum((c / len(t)) ** 2 for c in Counter(t).values()) if len(t) else 0
+    best = (np.inf, None)
+    for thr in (np.unique(x)[:-1] + np.unique(x)[1:]) / 2:
+        l, r = y[x <= thr], y[x > thr]
+        best = min(best, ((len(l) * gini(l) + len(r) * gini(r)) / len(y), thr))
+    return best
+
+def conv2d(img, k):
+    """Valid cross-correlation (what deep-learning 'convolution' means)."""
+    H, W = img.shape[0] - k.shape[0] + 1, img.shape[1] - k.shape[1] + 1
+    return np.array([[np.sum(img[i:i + k.shape[0], j:j + k.shape[1]] * k) for j in range(W)] for i in range(H)])
+
+def perceptron(X, y, epochs=20):                  # y in {-1, +1}
+    w, b = np.zeros(X.shape[1]), 0.0
+    for _ in range(epochs):
+        for xi, yi in zip(X, y):
+            if yi * (xi @ w + b) <= 0: w += yi * xi; b += yi   # update only on mistakes
+    return w, b
+
+def linear_svm(X, y, lam=0.01, lr=0.01, epochs=200):      # hinge loss + L2, sub-gradient descent
+    w, b = np.zeros(X.shape[1]), 0.0
+    for _ in range(epochs):
+        m = y * (X @ w + b) < 1                            # points inside the margin
+        w -= lr * (lam * w - (y[m, None] * X[m]).sum(0) / len(y)); b -= lr * (-y[m].sum() / len(y))
+    return w, b
+
+def multinomial_nb(docs, labels, query, alpha=1.0):
+    vocab = sorted({w for d in docs for w in d.split()}); cls = sorted(set(labels)); scores = {}
+    for c in cls:
+        words = Counter(w for d, l in zip(docs, labels) if l == c for w in d.split())
+        total = sum(words.values())
+        scores[c] = np.log(labels.count(c) / len(labels)) + sum(          # log prior + log likelihoods
+            np.log((words[w] + alpha) / (total + alpha * len(vocab))) for w in query.split() if w in vocab)
+    return max(scores, key=scores.get)
+
+def matrix_factorisation(R, k=2, lr=0.02, reg=0.02, epochs=500):
+    U, V = rng.normal(0, 0.1, (R.shape[0], k)), rng.normal(0, 0.1, (R.shape[1], k))
+    obs = np.argwhere(~np.isnan(R))
+    for _ in range(epochs):
+        for i, j in obs:
+            e = R[i, j] - U[i] @ V[j]
+            U[i], V[j] = U[i] + lr * (e * V[j] - reg * U[i]), V[j] + lr * (e * U[i] - reg * V[j])
+    return U @ V.T
+
+def boosting_step(y, F, fit_stump, eta=0.1):
+    """One gradient-boosting step for squared error: fit the residual, take a small step."""
+    residual = y - F                               # = −∂L/∂F for L = ½(y − F)²
+    return F + eta * fit_stump(residual)
+
+def standardise(train, test):
+    mu, sd = train.mean(0), train.std(0) + 1e-12   # statistics from TRAIN only
+    return (train - mu) / sd, (test - mu) / sd
+
+def stratified_split(y, test_frac=0.2):
+    test = np.concatenate([rng.permutation(np.where(y == c)[0])[: int(round(test_frac * np.sum(y == c)))] for c in np.unique(y)])
+    return np.setdiff1d(np.arange(len(y)), test), test
+
+def macro_f1(y, p):
+    f1s = []
+    for c in np.unique(y):
+        tp = np.sum((p == c) & (y == c)); fp = np.sum((p == c) & (y != c)); fn = np.sum((p != c) & (y == c))
+        f1s.append(2 * tp / (2 * tp + fp + fn) if tp else 0.0)
+    return float(np.mean(f1s))                    # every class counts equally, however rare
+
+# ---- tests
+X = rng.normal(size=(200, 2)); y_lin = 3 + 2 * X[:, 0] - X[:, 1] + rng.normal(0, 0.1, 200)
+assert np.allclose(linreg_gd(X, y_lin), [3, 2, -1], atol=0.05)
+y_bin = (X[:, 0] + X[:, 1] > 0).astype(float); w = logreg_gd(X, y_bin)
+assert np.mean(((np.c_[np.ones(200), X] @ w) > 0) == y_bin) > 0.95
+assert abs(best_split(np.array([1, 2, 3, 10, 11, 12.]), np.array([0, 0, 0, 1, 1, 1]))[1] - 6.5) < 1e-9
+assert conv2d(np.arange(16.).reshape(4, 4), np.array([[1, 0], [0, -1]])).tolist() == [[-5.0] * 3] * 3
+ys = np.where(y_bin > 0, 1, -1); w, b = perceptron(X, ys); assert np.mean(np.sign(X @ w + b) == ys) > 0.95
+w, b = linear_svm(X, ys); assert np.mean(np.sign(X @ w + b) == ys) > 0.95
+assert multinomial_nb(["water leak ceiling", "burst pipe water", "kitchen fire smoke", "fire alarm smoke"],
+                      ["water", "water", "fire", "fire"], "smoke in kitchen") == "fire"
+R = np.array([[5, 4, np.nan], [4, np.nan, 1], [np.nan, 1, 5.]]); P = matrix_factorisation(R)
+assert np.nanmax(np.abs(P - R)) < 0.5
+F = boosting_step(np.array([1., 2, 3]), np.zeros(3), lambda r: r); assert np.allclose(F, [0.1, 0.2, 0.3])
+a, b2 = standardise(np.array([[1.], [3.]]), np.array([[5.]])); assert np.isclose(b2[0, 0], 3.0)
+tr, te = stratified_split(np.array([0] * 90 + [1] * 10)); assert np.sum(np.isin(te, range(90, 100))) == 2
+assert abs(macro_f1(np.array([0, 0, 0, 1]), np.array([0, 0, 0, 0])) - 3 / 7) < 1e-9
+print("classic gym: 13 implementations, all tests pass")
+```
+
+📄 [`code/31-gym/c44_classic_gym.py`](../code/31-gym/c44_classic_gym.py). Output when run:
+
+    classic gym: 13 implementations, all tests pass
+
+### Language-model pieces
+
+    PE(pos, 2i) = sin(pos / 10000^{2i/d}),  PE(pos, 2i+1) = cos(…)   ·   tf-idf = tf · log((1+N)/(1+df)) + 1
+
+```python
+# ML coding gym, language models: the small pieces inside every LLM stack
+import math
+from collections import Counter
+import numpy as np
+
+def tf_idf(docs):
+    toks = [d.lower().split() for d in docs]; vocab = sorted({w for t in toks for w in t})
+    df = Counter(w for t in toks for w in set(t)); N = len(docs)
+    M = np.array([[Counter(t)[w] / len(t) * math.log((1 + N) / (1 + df[w]) + 1) for w in vocab] for t in toks])
+    return M / np.linalg.norm(M, axis=1, keepdims=True), vocab
+
+def bpe_learn(words, merges):
+    """Byte-pair encoding: repeatedly merge the most frequent adjacent pair."""
+    corpus = Counter(tuple(w) + ("</w>",) for w in words); rules = []
+    for _ in range(merges):
+        pairs = Counter()
+        for sym, f in corpus.items():
+            for a, b in zip(sym, sym[1:]): pairs[a, b] += f
+        if not pairs: break
+        best = max(pairs, key=pairs.get); rules.append(best); new = Counter()
+        for sym, f in corpus.items():
+            out, i = [], 0
+            while i < len(sym):
+                if i < len(sym) - 1 and (sym[i], sym[i + 1]) == best: out.append(sym[i] + sym[i + 1]); i += 2
+                else: out.append(sym[i]); i += 1
+            new[tuple(out)] += f
+        corpus = new
+    return rules, corpus
+
+def sinusoidal_pe(n_pos, d):
+    pos, i = np.arange(n_pos)[:, None], np.arange(d // 2)[None]
+    ang = pos / 10_000 ** (2 * i / d)
+    pe = np.zeros((n_pos, d)); pe[:, 0::2], pe[:, 1::2] = np.sin(ang), np.cos(ang)
+    return pe
+
+class KVCache:
+    """Append-only per layer: each new token adds one K and one V row, nothing is recomputed."""
+    def __init__(self): self.K, self.V = [], []
+    def step(self, q, k, v):
+        self.K.append(k); self.V.append(v); K, V = np.array(self.K), np.array(self.V)
+        s = K @ q / math.sqrt(len(q)); w = np.exp(s - s.max()); w /= w.sum()
+        return w @ V                              # attention of the newest token over all cached ones
+
+def pad_batch(seqs, pad_id=0):
+    L = max(map(len, seqs))
+    ids = np.array([s + [pad_id] * (L - len(s)) for s in seqs])
+    mask = np.array([[1] * len(s) + [0] * (L - len(s)) for s in seqs])   # 0 = ignore in attention and loss
+    return ids, mask
+
+M, vocab = tf_idf(["flood damage to kitchen", "fire damage to kitchen", "flood in basement"])
+assert M[0] @ M[2] > 0 and np.isclose(M[0] @ M[0], 1.0)
+rules, corpus = bpe_learn(["low", "lower", "lowest", "low", "newest", "widest"], 4)
+print("BPE merges:", rules)
+pe = sinusoidal_pe(50, 16); assert pe.shape == (50, 16) and np.allclose(pe[0, 1::2], 1)
+cache, rng = KVCache(), np.random.default_rng(45)
+for t in range(5): out = cache.step(*rng.normal(size=(3, 8)))
+assert len(cache.K) == 5 and out.shape == (8,)
+ids, mask = pad_batch([[5, 6, 7], [8]]); assert ids.tolist() == [[5, 6, 7], [8, 0, 0]] and mask.sum() == 4
+print("language-model gym: 5 implementations, all tests pass")
+```
+
+📄 [`code/31-gym/c45_lm_gym.py`](../code/31-gym/c45_lm_gym.py). Output when run:
+
+    BPE merges: [('l', 'o'), ('lo', 'w'), ('e', 's'), ('es', 't')]
+    language-model gym: 5 implementations, all tests pass
+
+### Agent plumbing
+
+Agentic coding rounds test the deterministic code around the model: validate every argument, check permissions, cap the steps, never repeat a side effect, and feed errors back so the model can recover.
+
+```python
+# ML coding gym, agentic: the control code around the model is where agents succeed or fail
+import json
+
+TOOLS = {
+    "search_claims": {"schema": {"query": str, "k": int}, "roles": {"adjuster", "investigator"}, "side_effect": False},
+    "refer_claim":   {"schema": {"claim_id": str, "reason": str}, "roles": {"adjuster"}, "side_effect": True},
+}
+
+def validate_args(tool, raw_json):
+    """Never trust model JSON: parse, check required keys, types, and no extras."""
+    try: args = json.loads(raw_json)
+    except json.JSONDecodeError as e: return None, f"invalid JSON: {e.msg}"
+    schema = TOOLS[tool]["schema"]
+    if set(args) != set(schema): return None, f"expected keys {sorted(schema)}"
+    bad = [k for k, t in schema.items() if not isinstance(args[k], t)]
+    return (args, None) if not bad else (None, f"wrong types: {bad}")
+
+def authorise(tool, role):                       # permission-aware registry
+    return tool in TOOLS and role in TOOLS[tool]["roles"]
+
+def run_agent(goal, policy, role, max_steps=5):
+    """Bounded loop: plan -> act -> observe, with a step budget, validation, permissions and dedupe."""
+    trace, done_effects = [], set()
+    for step in range(max_steps):
+        action = policy(goal, trace)              # the planner (an LLM in real life)
+        if action["type"] == "final": return action["text"], trace
+        tool = action["tool"]
+        if not authorise(tool, role): trace.append(("denied", tool)); continue
+        args, err = validate_args(tool, action["args"])
+        if err: trace.append(("invalid", err)); continue          # feed the error back, let it retry
+        key = (tool, json.dumps(args, sort_keys=True))
+        if TOOLS[tool]["side_effect"] and key in done_effects: trace.append(("duplicate-skipped", tool)); continue
+        done_effects.add(key); trace.append(("ok", tool, args))   # the executor (real tool call here)
+    return "stopped: step budget exhausted", trace
+
+script = iter([{"type": "tool", "tool": "search_claims", "args": '{"query": "seepage", "k": "5"}'},
+               {"type": "tool", "tool": "search_claims", "args": '{"query": "seepage", "k": 5}'},
+               {"type": "tool", "tool": "refer_claim", "args": '{"claim_id": "CLM-7", "reason": "pattern"}'},
+               {"type": "tool", "tool": "refer_claim", "args": '{"claim_id": "CLM-7", "reason": "pattern"}'},
+               {"type": "final", "text": "Referred CLM-7 to investigations."}])
+answer, trace = run_agent("triage CLM-7", lambda g, t: next(script), role="adjuster")
+for t in trace: print(" ", t)
+print("answer:", answer)
+loop_forever = lambda g, t: {"type": "tool", "tool": "search_claims", "args": '{"query": "x", "k": 1}'}
+print("runaway agent ->", run_agent("x", loop_forever, "investigator")[0])
+assert not authorise("refer_claim", "investigator")
+```
+
+📄 [`code/31-gym/c46_agent_gym.py`](../code/31-gym/c46_agent_gym.py). Output when run:
+
+      ('invalid', "wrong types: ['k']")
+      ('ok', 'search_claims', {'query': 'seepage', 'k': 5})
+      ('ok', 'refer_claim', {'claim_id': 'CLM-7', 'reason': 'pattern'})
+      ('duplicate-skipped', 'refer_claim')
+    answer: Referred CLM-7 to investigations.
+    runaway agent -> stopped: step budget exhausted
+
+### The DSA patterns to drill
+
+The guide's advice for the general coding round: about 350 problems (roughly 35% easy, 55% medium, 15% hard), mixed so the pattern isn't revealed, 15–20 minute time boxes, and a re-attempt within 48 hours of anything you missed. The 14 patterns, with the signal that gives each away:
+
+| Pattern                       | Signal in the question                                                            |
+|-------------------------------|-----------------------------------------------------------------------------------|
+| Arrays, strings, hashing      | "Have we seen this before?", counting, grouping                                   |
+| Two pointers, sliding window  | Sorted input, contiguous subarray or substring, "longest/shortest with condition" |
+| Stack, monotonic stack        | Matching brackets, "next greater element", spans                                  |
+| Binary search                 | Sorted data, or "minimum value that satisfies…" (search the answer)               |
+| Linked lists                  | In-place reversal, cycle detection (fast and slow pointers)                       |
+| Intervals                     | Overlaps, merging, meeting rooms: sort by start                                   |
+| Trees (BFS, DFS, BST)         | Hierarchies, level order, validity, lowest common ancestor                        |
+| Tries, heaps, priority queues | Prefixes (typeahead), top-k, streaming medians, scheduling                        |
+| Backtracking                  | "All combinations / permutations / valid arrangements"                            |
+| Graphs                        | Connectivity, shortest path (BFS, Dijkstra), topological order                    |
+| Advanced graphs, greedy       | Minimum spanning trees, union-find (Chapter 8's fraud rings), interval scheduling |
+| 1-D dynamic programming       | "Number of ways", "max/min up to i" with overlapping subproblems                  |
+| 2-D dynamic programming       | Two sequences (edit distance, LCS), grids                                         |
+| Maths, geometry, bits         | Modulo, primes, XOR tricks, coordinates                                           |
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+Writing the classics from scratch proves you understand them; tests prove the code works; the pattern table turns 350 problems into 14 ideas.
+
+**Where it breaks**
+
+- Memorised code without the maths collapses at the first follow-up.
+- Forgetting numerical stability, edge cases, or train-only statistics.
+- Grinding volume without re-attempting misses.
+
+**How you'd know it's getting worse**
+
+- A miss log by pattern and by error type (pattern, implementation, complexity, communication, testing).
+- Time to a correct first version, tracked weekly.
+
+### 🎤 Say it in the room
+
+> "Before I write it, here's the maths: for logistic regression the gradient of cross-entropy is X transpose times p minus y, over n. I'll vectorise it, initialise weights at zero, run gradient descent, and test on a separable toy set where accuracy should exceed 95%. Edge cases: an all-one-class input, overflow in the exponential, so I'd clip or use a stable sigmoid. Time is O(steps × n × d), space O(d)."
+
+---
+[← Chapter 30](30-dsa.md) · [Contents](../README.md#chapters) · [Chapter 32 →](32-casebook.md)

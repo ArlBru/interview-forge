@@ -1,0 +1,30 @@
+# k8s/triage.yaml: the triage API on Kubernetes (illustrative, not applied here)
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: triage}
+spec:
+  replicas: 3
+  selector: {matchLabels: {app: triage}}
+  strategy: {rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  template:
+    metadata: {labels: {app: triage}}
+    spec:
+      containers:
+      - name: api
+        image: registry.example.com/triage:2026-11-01
+        ports: [{containerPort: 8000}]
+        resources:
+          requests: {cpu: "500m", memory: "1Gi"}
+          limits:   {cpu: "2",    memory: "2Gi"}
+        readinessProbe: {httpGet: {path: /health, port: 8000}, initialDelaySeconds: 10}
+        livenessProbe:  {httpGet: {path: /health, port: 8000}, periodSeconds: 15}
+        envFrom: [{configMapRef: {name: triage-config}}, {secretRef: {name: triage-secrets}}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: triage}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: triage}
+  minReplicas: 3
+  maxReplicas: 30
+  metrics: [{type: Resource, resource: {name: cpu, target: {type: Utilization, averageUtilization: 65}}}]

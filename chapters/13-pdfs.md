@@ -1,0 +1,123 @@
+[← Chapter 12](12-rag.md) · [Contents](../README.md#chapters) · [Chapter 14 →](14-multimodal.md)
+
+# Chapter 13 · Messy PDFs: tables that cross pages and headers that lie
+
+*Asked in: PwC · Stage 1 · Q8*
+
+> How would you extract useful information from messy PDFs with tables, charts, and multi-page dependencies, then make it searchable through RAG?
+
+The quarterly bordereaux was a 40-page PDF. The claims table ran across nine pages, the running header "CONFIDENTIAL" appeared 40 times, and a chart of losses by peril existed only as pixels. Naive text extraction produced soup: rows separated from their column names, and the header showing up as the most "relevant" sentence in the corpus.
+
+![The Archimedes Palimpsest](../art/pdfs.svg)
+
+> **The muse: The Archimedes Palimpsest.** In the 13th century a scribe needed parchment, so he scraped a book clean and wrote a prayer book over it. The erased book held works by Archimedes, including *The Method*, found nowhere else. Around the turn of the 21st century, conservators used multispectral imaging and X-rays to read the geometry still lying beneath the prayers.
+>
+> **The bridge.** Every messy PDF is a palimpsest. The meaning (tables, reading order, which header belongs to which row) lies under a surface of glyphs at coordinates. Parsing is the imaging: layout analysis, OCR and table detection reveal the structure the surface hides. Read only the surface and you index the prayers, not Archimedes.
+
+### A PDF is not a document, it's a drawing
+
+A PDF stores glyphs at coordinates, not paragraphs and tables. Reconstructing structure is the job, and garbage in at parse time is garbage out of retrieval, however good your embedder.
+
+| Problem                                                 | Approach                                                                                                                                                                                                                  |
+|---------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Reading order, multi-column layouts                     | Layout-aware parsers: PyMuPDF and pdfplumber for digital PDFs; layout models and services (Azure AI Document Intelligence, AWS Textract, Google Document AI, Docling, Unstructured) for complex ones                      |
+| Scanned pages with no text layer                        | Detect empty text, then OCR. Keep the OCR confidence as metadata.                                                                                                                                                         |
+| Tables                                                  | Extract as structured rows. Store them as Markdown for the LLM, as row-sentences for retrieval ("CLM-00007: Fire, paid £56,433"), and in SQL for totals and filters.                                                      |
+| Tables spanning pages                                   | Stitch: same column count, starts at the top of the next page, repeated header dropped.                                                                                                                                   |
+| Charts and images                                       | Crop the region and send it to a vision-language model for a caption plus the underlying numbers, stored as a "figure" chunk with its page. Flag it as derived.                                                           |
+| Running headers, footers, page numbers                  | Remove lines that repeat on most pages. Otherwise they dominate similarity.                                                                                                                                               |
+| Multi-page dependencies ("see Schedule 2", definitions) | Keep the section hierarchy as a breadcrumb on every chunk. Link cross-references as metadata and pull the referenced chunk at query time. Use parent–child retrieval: match small chunks, read the larger parent section. |
+
+### The code: stitched tables, stripped boilerplate, page provenance
+
+```python
+# Messy PDFs: text, tables that span pages, running headers, page-level provenance
+import re
+import sys
+from collections import Counter
+import pdfplumber
+
+def to_markdown(rows):
+    rows = [[(c or "").replace("\n", " ").strip() for c in r] for r in rows]
+    md = ["| " + " | ".join(rows[0]) + " |", "|" + " --- |" * len(rows[0])]
+    return "\n".join(md + ["| " + " | ".join(r) + " |" for r in rows[1:]])
+
+def extract(path):
+    pages, tables = [], []
+    with pdfplumber.open(path) as pdf:
+        for pno, page in enumerate(pdf.pages, start=1):
+            found = page.find_tables()   # borderless? table_settings={"vertical_strategy": "text"}
+            boxes = [t.bbox for t in found]
+            inside = lambda o: any(b[0] <= o["x0"] and o["x1"] <= b[2] and
+                                   b[1] <= o["top"] and o["bottom"] <= b[3] for b in boxes)
+            text = page.filter(lambda o: not inside(o)).extract_text() or ""
+            pages.append((pno, text.splitlines()))       # no text layer? -> OCR this page
+            for t in found:
+                rows, prev = t.extract(), tables[-1] if tables else None
+                continues = (prev and prev["end"] == pno - 1 and len(rows[0]) == len(prev["rows"][0])
+                             and t.bbox[1] < 0.2 * page.height)   # starts at the top of the page
+                if continues:
+                    if rows[0] == prev["rows"][0]:
+                        rows = rows[1:]                  # repeated header row
+                    prev["rows"] += rows; prev["end"] = pno
+                else:
+                    tables.append({"rows": rows, "start": pno, "end": pno})
+    # Running headers/footers repeat on most pages: drop them, they poison retrieval
+    seen = Counter(line for _, lines in pages for line in set(lines))
+    boiler = {l for l, c in seen.items() if c >= max(2, 0.6 * len(pages))}
+    keep = lambda l: l not in boiler and not re.fullmatch(r"Page \d+ of \d+", l)
+    blocks = [{"type": "text", "pages": [pno], "content": "\n".join(filter(keep, lines))}
+              for pno, lines in pages if any(map(keep, lines))]
+    blocks += [{"type": "table", "pages": list(range(t["start"], t["end"] + 1)),
+                "content": to_markdown(t["rows"])} for t in tables]
+    # Charts: render the region (page.to_image) and ask a vision model for a caption
+    # plus the underlying numbers; store that as a "figure" block with its page.
+    return blocks
+
+for b in extract(sys.argv[1] if len(sys.argv) > 1 else "bordereaux.pdf"):
+    rows = b["content"].count("\n") - 1 if b["type"] == "table" else None
+    print(b["type"], "pages", b["pages"], f"{rows} data rows" if rows else repr(b["content"][:70]))
+```
+
+📄 [`code/13-pdfs/c13_pdf.py`](../code/13-pdfs/c13_pdf.py). Output when run:
+
+    text pages [1] 'Section 4. Claims notified in the quarter\nThe table below lists all cl'
+    text pages [3] 'Section 5. Exclusions\nLosses caused by gradual seepage are excluded un'
+    table pages [1, 2] 70 data rows
+
+Run on a three-page test PDF I generated: a 70-row table that spans pages 1–2 with a repeated header, plus running headers and footers on every page. The stitched table keeps all 70 rows and the boilerplate is gone.
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+Typed blocks (text, table, figure), each with page provenance, are what make citations and table questions possible. Rule-based parsers are cheap and deterministic. Escalate to layout models or VLMs only for the pages that need them.
+
+**Where it breaks**
+
+- Borderless or merged-cell tables.
+- Rotated pages.
+- Handwriting.
+- Values read off chart images are approximate.
+- VLM extraction can hallucinate numbers, so validate it (Chapter 19).
+
+**How you'd know it's getting worse**
+
+- Per-document parse metrics: characters per page, share of empty pages, table count, OCR confidence.
+- An alert when a new template's stats break the norm.
+- A small golden set of tables checked cell by cell.
+
+### 🎤 Say it in the room
+
+> "I treat parsing as the foundation, because retrieval can't recover what parsing lost. I route documents. Digital PDFs go through a layout-aware parser. Pages with no text layer go to OCR. Complex layouts go to a document-AI service or a vision model. I emit typed blocks with page numbers: text, tables and figures. Tables get stitched across pages and stored three ways: Markdown for the LLM, row-sentences for retrieval, and SQL for aggregation. Charts get a VLM caption plus extracted numbers, flagged as derived. I strip repeating headers and footers, and keep section breadcrumbs and cross-reference links so multi-page context survives chunking. Then I monitor parse quality per document, because a new template silently breaking is the most common failure."
+
+### Follow-ups they'll ask
+
+How would you answer "total paid for flood in Q3"?  
+Not with vector search. Route aggregation questions to the structured table copy (text-to-SQL or a tool), and cite the source table.
+
+Vision model on every page?  
+It's expensive and slower, and it can hallucinate. Use it where cheaper parsers fail (low text density, figures, complex tables) and validate its output.
+
+---
+[← Chapter 12](12-rag.md) · [Contents](../README.md#chapters) · [Chapter 14 →](14-multimodal.md)

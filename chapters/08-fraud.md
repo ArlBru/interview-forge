@@ -1,0 +1,139 @@
+[← Chapter 7](07-experiments.md) · [Contents](../README.md#chapters) · [Chapter 9 →](09-transformers.md)
+
+# Chapter 8 · Fraud that fights back: adversaries, late labels and graphs
+
+*Asked in: Stripe MLE role · implied · Bain · Round 4 · AIMLInterviews · system design*
+
+> Questions the Stripe Transaction Risk role implies: How do you build fraud models when labels are noisy, delayed and adversarial? How do you evaluate a model whose own decisions hide the labels? Where do graph signals, transformers over payment sequences and LLMs fit?
+
+> Bain, Round 4: design an end-to-end solution for a real-world business scenario. Explain the architecture, components and data flow, and justify the design.
+
+Three months after launch, the triage model's precision slipped every week. Nothing was broken. The fraudsters had read our rejections and adapted: smaller claims, new email domains, fresh bank accounts. Most ML assumes the world ignores your model. Fraud is the case where the world studies it. Lewis Carroll's Red Queen put it best: here, you must run as fast as you can just to stay in the same place.
+
+![The Red Queen's race](../art/fraud.svg)
+
+> **The muse: The Red Queen's race.** In Lewis Carroll's *Through the Looking-Glass* (1871), Alice runs hand in hand with the Red Queen as fast as she can, and finds they haven't moved. In this country, the Queen explains, it takes all the running you can do to keep in the same place. Evolutionary biologists borrowed the image for predators and prey locked in an arms race.
+>
+> **The bridge.** Fraud models live in the Red Queen's country. Every model you ship teaches attackers what it sees, and they adapt. A fraud system that stops retraining, stops exploring and stops measuring on fresh labels isn't standing still. It's falling behind.
+
+### A design formula for any business scenario
+
+The AIMLInterviews guide recommends a nine-step formula for ML system design. It's a strong spine for Bain's Round 4, and here it is applied to fraud:
+
+| Step                                | Applied to fraud                                                                                                                                               |
+|-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1\. Problem formulation             | Score each event (signup, trial, payment, claim) for fraud; decide allow, block or review. The business goal is losses prevented minus good customers blocked. |
+| 2\. Metrics                         | Offline: PR-AUC, recall at a fixed false-positive rate. Online: fraud loss rate, block rate, false-decline rate, review hit rate.                              |
+| 3\. Architecture (MVP)              | Rules + one model + a review queue, then grow                                                                                                                  |
+| 4\. Data                            | Events, chargebacks and disputes (labels, delayed), analyst decisions (noisy), network-wide signals                                                            |
+| 5\. Features                        | Velocity counts over windows, device and IP fingerprints, graph features, sequence embeddings, merchant context                                                |
+| 6\. Model and offline evaluation    | GBDT baseline; transformers over event sequences; graph models; time-split evaluation with matured labels only                                                 |
+| 7\. Prediction service              | Real-time scoring in tens of milliseconds, an online feature store, rules as a safety net                                                                      |
+| 8\. Online testing and deployment   | Shadow, then canary, with a random holdout to keep unbiased labels                                                                                             |
+| 9\. Scaling, monitoring and updates | Drift and attack detection, frequent retraining, per-customer thresholds and models                                                                            |
+
+### What makes fraud different
+
+- **Delayed labels.** Chargebacks arrive weeks later, so last week looks falsely clean. Train and evaluate only on matured windows, and model the maturity curve.
+- **Noisy labels.** "Friendly fraud", disputes lost for paperwork reasons, analyst disagreement. Use robust losses, label-quality weights, and audits.
+- **Selective labels.** You never learn whether a *blocked* payment was fraud. Keep a small random exploration holdout and correct with inverse propensity weights, or the model trains only on what it already let through.
+- **Adversarial drift.** Attackers probe and adapt, so concept drift is constant. Retrain often, favour signals that are expensive to fake (network-level behaviour), and red-team your own model.
+- **Graph intelligence.** Fraud rings reuse cards, devices, IPs and addresses. Connected components, shared-entity counts and graph neural networks expose them where single-account features can't.
+- **Sequences.** A transformer over a customer's event history (signup → trial → small test payments → big purchase) learns patterns no hand-written velocity feature captures.
+- **LLMs and agents** help analysts summarise cases, explain decisions, and investigate emerging threats. Keep them out of the millisecond decision path.
+- **Customisation.** Large customers have different risk appetites. Expose per-customer thresholds, rules and fine-tuned heads on a shared backbone.
+
+&nbsp;
+
+    P(Y = 1 | X) observed only where decision = allow  ⇒  estimate with weights 1 / P(allow | x)
+
+*Inverse propensity scoring: a 2% random holdout of would-be-blocked events, each weighted by 50, repairs the blind spot.*
+
+### The code
+
+```python
+# Fraud that fights back: graph signals, label delay, and evaluating a model that hides its own labels
+import numpy as np
+rng = np.random.default_rng(31)
+
+# 1. GRAPH: accounts linked by shared cards/devices/IPs. Fraud rings share infrastructure.
+def components(n, edges):
+    parent = list(range(n))
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]; x = parent[x]       # path halving
+        return x
+    for a, b in edges:
+        parent[find(a)] = find(b)                              # union
+    return np.array([find(i) for i in range(n)])
+
+n = 10_000
+edges = [(rng.integers(n), rng.integers(n)) for _ in range(3_000)]          # ordinary sharing
+ring = rng.choice(n, 40, replace=False)
+edges += [(ring[i], ring[(i + 1) % 40]) for i in range(40)]                 # a ring chained through shared devices
+comp = components(n, edges)
+size = np.bincount(comp)[comp]                                              # feature: cluster size
+print(f"ring members' cluster size {np.median(size[ring]):.0f} vs typical {np.median(size):.0f}")
+
+# 2. LABEL DELAY: chargebacks arrive weeks later. Recent data looks falsely clean.
+true_rate = 0.01
+days_since = np.arange(0, 120)
+matured = 1 - np.exp(-days_since / 30)                                      # share of fraud reported by now
+for d in (7, 30, 90):
+    print(f"day {d:>2}: observed fraud rate {true_rate * matured[d]:.3%} (true {true_rate:.1%})")
+
+# 3. SELECTIVE LABELS: blocked payments never get a label. Keep a small random holdout.
+N = 200_000
+score = rng.beta(1, 30, N)
+fraud = rng.random(N) < score * 2                                           # truth (unknown in practice)
+block = score > 0.12
+explore = rng.random(N) < 0.02                                              # 2%: let through regardless
+labelled = ~block | explore
+w = np.where(block & explore, 1 / 0.02, 1.0)                               # inverse propensity weight
+naive = fraud[labelled & ~block].mean()
+ipw = np.sum(w[labelled] * fraud[labelled]) / np.sum(w[labelled])
+print(f"fraud rate: naive on allowed {naive:.3%} | IPS-corrected {ipw:.3%} | truth {fraud.mean():.3%}")
+```
+
+📄 [`code/08-fraud/c31_fraud.py`](../code/08-fraud/c31_fraud.py). Output when run:
+
+    ring members' cluster size 126 vs typical 1
+    day  7: observed fraud rate 0.208% (true 1.0%)
+    day 30: observed fraud rate 0.632% (true 1.0%)
+    day 90: observed fraud rate 0.950% (true 1.0%)
+    fraud rate: naive on allowed 5.941% | IPS-corrected 6.682% | truth 6.492%
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+The network sees attacks before any single customer does. Graph and sequence signals are costly for attackers to fake. Exploration holdouts are the price of honest labels.
+
+**Where it breaks**
+
+- Exploration lets some fraud through deliberately: budget it.
+- Graph features leak if built with future edges.
+- Sequence models are heavy at millisecond latency.
+- Per-customer models overfit small customers.
+
+**How you'd know it's getting worse**
+
+- Precision at a fixed block rate on matured labels, weekly.
+- False-decline complaints.
+- New-pattern alerts: novel clusters in the graph, rising scores just under the threshold (probing).
+- Holdout fraud rate against the model's estimate.
+
+### 🎤 Say it in the room
+
+> "Fraud breaks three assumptions: labels are late, labels are noisy, and the world reacts to your model. So I train and evaluate only on matured windows, weight or audit noisy labels, and keep a small random holdout of would-be-blocked traffic, corrected with inverse propensity weights. Otherwise the model only ever learns from what it chose to allow. For signals I lean on what's expensive to fake: network-wide velocity, graph features like shared devices and cards and connected components, and sequence models over the event history. LLMs help analysts, not the 20-millisecond path. Then it's an arms race: frequent retraining, drift and probing detection, per-customer thresholds. I'd structure the whole design with the nine-step formula: problem, metrics, MVP, data, features, models, serving, online testing, monitoring."
+
+### Follow-ups they'll ask
+
+How do you pick the threshold?  
+From costs: fraud loss avoided against margin lost on false declines and review costs, per segment, revisited as attacks move.
+
+How do you detect a new attack early?  
+Unsupervised signals on fresh traffic: new dense graph clusters, shifts in score distributions just under the threshold, spikes in rarely seen feature combinations, and analyst feedback loops.
+
+---
+[← Chapter 7](07-experiments.md) · [Contents](../README.md#chapters) · [Chapter 9 →](09-transformers.md)

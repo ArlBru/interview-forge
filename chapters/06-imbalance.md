@@ -1,0 +1,135 @@
+[← Chapter 5](05-trees.md) · [Contents](../README.md#chapters) · [Chapter 7 →](07-experiments.md)
+
+# Chapter 6 · 98.5% accurate, and it caught nobody
+
+*Asked in: AI Eng · Round 1 · Q5 · Wipro · Round 1 · Q6 · Accenture AI/ML · R2 · Q5 · Apple · R1 · Q2*
+
+> How would you evaluate an ML model with an imbalanced dataset? Explain precision, recall, F1-score, and PR-AUC.
+
+> How do you evaluate an ML model? Precision, recall, F1, ROC-AUC.
+
+> Which evaluation metrics would you use for an ML model?
+
+> How do you handle class imbalance, and when would you prioritize precision over recall?
+
+The first dashboard proudly said 98.5% accuracy. The model predicted "legitimate" for every claim. With 1.5% positives, doing nothing scores 98.5%. Accuracy rewards you for agreeing with the majority, and on rare events the majority is the uninteresting class.
+
+![The boy who cried wolf](../art/imbalance.svg)
+
+> **The muse: The boy who cried wolf.** Aesop's shepherd boy cried "Wolf!" so often for nothing that when the wolf really came, nobody listened. His problem wasn't recall: he never missed a wolf. His problem was **precision**. Each false alarm spent the village's trust, until the alarm was worthless.
+>
+> **The bridge.** Accuracy can't see this, because thirty-nine quiet sheep make anyone look right. A fraud model is a shepherd talking to investigators: precision is whether they still come running, recall is whether wolves get past. The threshold sets how often to shout.
+
+### The maths
+
+    Precision = TP / (TP + FP)   Recall = TP / (TP + FN)
+
+*Precision: of the claims we flagged, how many were real? Recall: of the real ones, how many did we catch?*
+
+    F₁ = 2PR / (P + R) = 2TP / (2TP + FP + FN)
+
+*A harmonic mean: it collapses if either side does. F_β weights recall β times as much as precision.*
+
+    PR-AUC ≈ AP = Σₙ (Rₙ − Rₙ₋₁) · Pₙ
+
+*The area under the precision–recall curve across all thresholds. A random model scores the prevalence, not 0.5.*
+
+    TPR = TP / (TP + FN)   FPR = FP / (FP + TN)   ROC-AUC = P(s(pos) > s(neg))
+
+*The ROC curve plots TPR against FPR over all thresholds. Its area is the probability that a random positive outranks a random negative: 0.5 is a coin, 1 is perfect.*
+
+Note what F1 ignores: true negatives. That's exactly why it suits rare events. ROC-AUC uses the false-positive rate, FP / (FP + TN), and with a huge TN count, thousands of false alarms barely move it. That's why ROC-AUC can look rosy while precision is dreadful. In the figure below, move the prevalence: ROC-AUC doesn't budge, while PR-AUC collapses with the base rate. ROC-AUC measures ranking. PR-AUC measures how useful the top of the list is when positives are rare.
+
+> 🎛️ **Interactive figure:** Move the prevalence and the threshold. Watch accuracy lie and PR-AUC tell the truth.. Open it on the [course site](https://arlbru.github.io/interview-forge/#imbalance).
+
+### Metrics by task
+
+| Task                  | Metrics                                                                                                                                                            |
+|-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Classification        | Precision, recall, F1/F_β, PR-AUC, ROC-AUC, log loss, calibration (Brier score, reliability curves), confusion matrix; macro versus micro averages for multi-class |
+| Regression            | MAE (robust, in pounds), RMSE = √(mean (y − ŷ)²) (punishes big misses), MAPE (unstable near zero), R², Poisson or Gamma deviance for GLMs                          |
+| Ranking and retrieval | Precision@k, recall@k, MRR, NDCG (Chapters 15, 18 and 21)                                                                                                          |
+| Generation            | Faithfulness, answer relevance, exact match or F1 for extraction, calibrated LLM judges; BLEU and ROUGE only for narrow tasks                                      |
+| Always                | A business metric (losses prevented, review hit rate) and slices by segment                                                                                        |
+
+### When precision beats recall, and vice versa
+
+Prioritise **precision** when a false alarm is expensive or harmful: blocking a genuine customer's payment, sending investigators on wild goose chases when their capacity is fixed, auto-denying a claim. Prioritise **recall** when a miss is catastrophic and alarms are cheap to check: sanctions screening, safety defects, early-stage fraud triage with a human reviewer behind it. Often you use both: high recall to flag for review, high precision to act automatically.
+
+### The code
+
+```python
+# Chapter 5: evaluating with 1% positives
+import numpy as np
+from sklearn.datasets import make_classification
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (accuracy_score, average_precision_score, f1_score,
+                             precision_recall_curve, precision_score, recall_score,
+                             roc_auc_score)
+from sklearn.model_selection import train_test_split
+
+X, y = make_classification(n_samples=50_000, n_features=20, weights=[0.99],
+                           class_sep=0.8, random_state=1)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, stratify=y, random_state=1)
+
+print(f"'always legit' accuracy: {accuracy_score(y_te, np.zeros_like(y_te)):.3f}  <- the trap")
+
+clf = LogisticRegression(class_weight="balanced", max_iter=1000).fit(X_tr, y_tr)
+scores = clf.predict_proba(X_te)[:, 1]
+pred = scores >= 0.5
+print(f"precision {precision_score(y_te, pred):.3f}  recall {recall_score(y_te, pred):.3f}"
+      f"  F1 {f1_score(y_te, pred):.3f}")
+print(f"ROC-AUC {roc_auc_score(y_te, scores):.3f}   PR-AUC {average_precision_score(y_te, scores):.3f}"
+      f"   PR-AUC of a coin {y_te.mean():.3f}")
+
+# Pick the threshold the business can afford: best recall with precision >= 0.30
+prec, rec, thr = precision_recall_curve(y_te, scores)
+ok = np.where(prec[:-1] >= 0.30)[0]
+best = ok[np.argmax(rec[ok])]
+print(f"threshold {thr[best]:.3f} -> precision {prec[best]:.3f}, recall {rec[best]:.3f}")
+```
+
+📄 [`code/06-imbalance/c05_imbalance.py`](../code/06-imbalance/c05_imbalance.py). Output when run:
+
+    'always legit' accuracy: 0.985  <- the trap
+    precision 0.036  recall 0.670  F1 0.069
+    ROC-AUC 0.766   PR-AUC 0.155   PR-AUC of a coin 0.015
+    threshold 0.861 -> precision 0.300, recall 0.130
+
+Notice that class_weight="balanced" moves the scores, so the default 0.5 threshold flags far too many claims. Always choose the threshold on validation data, against what the business can afford to review.
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+PR-AUC to compare models, and precision and recall at a chosen threshold to operate one. The threshold comes from costs or review capacity. Investigators can check 200 a month, so precision@200 is the number the director cares about.
+
+**Where it breaks**
+
+- PR-AUC depends on prevalence, so you can't compare it across datasets with different base rates.
+- Oversampling (SMOTE) before splitting leaks data.
+- Resampling distorts calibrated probabilities.
+
+**How you'd know it's getting worse**
+
+- Track precision@k weekly on newly labelled cases.
+- Track prevalence drift.
+- Track the share of flags above threshold, and calibration on a reliability diagram.
+
+### 🎤 Say it in the room
+
+> "With imbalance, accuracy is meaningless. Predicting the majority class gets 98.5% here. Before any metric, I start from the decision the model supports and what each kind of error costs. Precision is the share of flagged cases that are real. Recall is the share of real cases we catch. F1 is their harmonic mean, so it ignores true negatives, which is what you want for rare events. To compare models I use PR-AUC, or average precision, whose random baseline is the prevalence, rather than ROC-AUC. ROC-AUC is the probability that a random positive outranks a random negative. It's a fine ranking measure for balanced data, but the huge number of negatives flatters it. Then I pick an operating threshold on validation data from the business cost or capacity, say precision at 200 reviews a month. I keep splits stratified, apply any resampling to training data only, and check calibration."
+
+### Follow-ups they'll ask
+
+How do you choose the threshold from costs?  
+With calibrated probability p, flag when p · C_(FN) \> (1 − p) · C_(FP), so the threshold is C_(FP) / (C_(FP) + C_(FN)).
+
+SMOTE or class weights?  
+Class weights first: simple, no synthetic points. SMOTE can help some models but can invent unrealistic examples, and it must happen inside the training fold only.
+
+When is ROC-AUC still useful?  
+When classes are more balanced, or when you care about ranking quality across the whole population rather than the top of the list.
+
+---
+[← Chapter 5](05-trees.md) · [Contents](../README.md#chapters) · [Chapter 7 →](07-experiments.md)

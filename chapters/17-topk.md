@@ -1,0 +1,104 @@
+[← Chapter 16](16-embeddings.md) · [Contents](../README.md#chapters) · [Chapter 18 →](18-search.md)
+
+# Chapter 17 · Top-K: the dial between missing it and drowning in it
+
+*Asked in: PwC · Stage 1 · Q3 · Apple · R2 · Q3*
+
+> How do you choose Top-K in retrieval, and what gets worse when that number is too high or too low?
+
+> How does cross-encoder reranking improve retrieval quality, and what are its latency trade-offs?
+
+Someone set k = 3 "to save tokens". Answers that needed the definition *and* the exclusion clause got half the story. Someone else set k = 40 "to be safe". Costs tripled, latency doubled, and the LLM started quoting the wrong year's wording. Neither number was chosen. Both were guessed.
+
+![Goldilocks and the three bowls](../art/topk.svg)
+
+> **The muse: Goldilocks and the three bowls.** Goldilocks tried three bowls of porridge: too hot, too cold, just right. Top-K is the same fairy tale with tokens. Too few chunks and the answer is missing a spoonful of evidence. Too many and it's scalding with distractors, conflicting versions and cost.
+>
+> **The bridge.** The story leaves out one thing: Goldilocks *tasted* each bowl. Your golden set is the tasting. Plot recall@k, find where the curve flattens, and stop there, with a reranker making sure the spoonfuls you keep are the good ones.
+
+### The maths
+
+    recall@k = (1/|Q|) Σ_q 1[rank of gold chunk ≤ k]   ·   precision@k = relevant in top k / k
+
+*Recall rises with k and then plateaus. Precision falls roughly as 1/k. Tokens and cost grow linearly.*
+
+- **Too low:** missing evidence leads to "not found" answers, partial answers, and hallucination to fill the gap. Multi-part questions suffer most.
+- **Too high:** distractors and conflicting versions in the context, higher cost and latency, context-window pressure, and the "lost in the middle" effect (Liu et al., 2023): models use information at the start and end of a long context better than in the middle.
+- **The fix is two dials, not one:** a high *retrieval* k (30–50) for recall, then a reranker and a small *context* k (3–8) for precision. Better still, a relevance-score cut-off, so easy questions get fewer chunks.
+
+> 🎛️ **Interactive figure:** Choose k: recall against tokens and distractors. Open it on the [course site](https://arlbru.github.io/interview-forge/#topk).
+
+### Cross-encoder reranking: precision at a price
+
+- **Bi-encoder** (retrieval): query and document are embedded *separately*, so document vectors are precomputed and search is one dot product per candidate. Fast, but the two never "read" each other.
+- **Cross-encoder** (reranking): query and document go through the Transformer *together*, so every query token attends to every document token. Much more precise relevance, but one full forward pass per (query, document) pair, computed at query time.
+- **Latency:** roughly k × the per-pair cost. Fifty pairs of 300 tokens on a GPU is tens of milliseconds batched, and seconds on a CPU one at a time. Mitigate by reranking only the top 20–50, batching pairs on a GPU, using a small or distilled reranker, caching frequent queries, or a middle ground like ColBERT's late interaction (precomputed token vectors, cheap token-level matching).
+
+### The code: choose k from your golden set
+
+```python
+# Choosing Top-K from data: recall@k on a golden set, priced in tokens
+import numpy as np
+rng = np.random.default_rng(16)
+
+# Rank of the correct chunk for 500 labelled questions (from your eval harness).
+# Here: most land early, a long tail land late, some never retrieved (rank = inf).
+ranks = np.where(rng.random(500) < 0.92, rng.geometric(0.35, 500), np.inf)
+
+tokens_per_chunk, budget = 350, 6_000
+print("  k   recall@k   context tokens   precision proxy (1/k)")
+for k in [1, 3, 5, 8, 10, 15, 20, 30]:
+    print(f"{k:3d}   {np.mean(ranks <= k):7.1%}   {k * tokens_per_chunk:14,}   {1 / k:8.2f}")
+
+# Rule: smallest k reaching 95% of the best achievable recall, within the token budget
+best = np.mean(ranks <= 30)
+k_star = next(k for k in range(1, 31) if np.mean(ranks <= k) >= 0.95 * best)
+print(f"k* = {k_star}  ({k_star * tokens_per_chunk:,} tokens, budget {budget:,})")
+# Common pattern: retrieve 30-50 cheaply, rerank, pass k* to the LLM.
+```
+
+📄 [`code/17-topk/c16_topk.py`](../code/17-topk/c16_topk.py). Output when run:
+
+      k   recall@k   context tokens   precision proxy (1/k)
+      1     32.6%              350       1.00
+      3     63.6%            1,050       0.33
+      5     78.8%            1,750       0.20
+      8     89.0%            2,800       0.12
+     10     89.6%            3,500       0.10
+     15     91.0%            5,250       0.07
+     20     91.0%            7,000       0.05
+     30     91.0%           10,500       0.03
+    k* = 8  (2,800 tokens, budget 6,000)
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+k is chosen from data: the smallest k that reaches about 95% of achievable recall within the token budget, after a reranker has made the top of the list trustworthy.
+
+**Where it breaks**
+
+- One fixed k for every query type. Lookups need 2, comparisons need 10, so adapt by query class or score threshold.
+- k tuned before new documents arrived (Chapter 21).
+
+**How you'd know it's getting worse**
+
+- Recall@k trend on the golden set.
+- Average rank of the cited chunk creeping up.
+- Token cost per answer.
+- Rising "Not found" or conflicting-answer rates.
+
+### 🎤 Say it in the room
+
+> "I separate two k's. Retrieval k is high, 30 to 50, because recall is cheap there. Context k, after a cross-encoder rerank, is small, typically 3 to 8, because that's what the LLM pays for. I pick it with a golden set: plot recall@k and take the smallest k that gets about 95% of the plateau within the token budget. Too low and you miss evidence, especially for multi-part questions, so you get not-found or hallucinated filler. Too high and you add distractors and conflicting versions, cost and latency, and the lost-in-the-middle effect. Even better than a fixed k is a rerank score threshold, so k adapts to the question."
+
+### Follow-ups they'll ask
+
+What's MMR?  
+Maximal Marginal Relevance picks chunks that are relevant *and* different from those already chosen. It's a good cure when near-duplicates hog the top k.
+
+Where do you put the best chunk in the prompt?  
+At the start (or the end). Avoid burying it mid-context.
+
+---
+[← Chapter 16](16-embeddings.md) · [Contents](../README.md#chapters) · [Chapter 18 →](18-search.md)

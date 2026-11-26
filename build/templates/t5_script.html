@@ -1,0 +1,414 @@
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y;}
+const Phi = z => 0.5*(1+erf(z/Math.SQRT2));
+const fmt = (v,d=3) => Number.isFinite(v) ? v.toFixed(d) : '–';
+const pct = (v,d=1) => (100*v).toFixed(d)+'%';
+
+/* ---------- question map ---------- */
+const Q = [
+ ['AI Eng · R1 · Q1','Bias-variance trade-off; over- and underfitting','bias',2],
+ ['AI Eng · R1 · Q2','Transformer architecture; identical W_Q, W_K, W_V','transformers',9],
+ ['AI Eng · R1 · Q3','Cross-entropy vs MSE; MSE for classification','loss',3],
+ ['AI Eng · R1 · Q4','Random Forest vs XGBoost vs LightGBM','trees',5],
+ ['AI Eng · R1 · Q5','Imbalanced evaluation: precision, recall, F1, PR-AUC','imbalance',6],
+ ['AI Eng · R1 · Q6','RL components: agent, environment, reward, policy','rl',22],
+ ['AI Eng · R1 · Q7','Designing an experiment to compare two models','experiments',7],
+ ['AI Eng · R1 · Q8','Optimising latency, throughput, memory, scalability','production',26],
+ ['AI Eng · R2 · Q1','Walk through an ML project','walkthrough','Finale'],
+ ['AI Eng · R2 · Q2','Design a scalable recommendation or search system','search',18],
+ ['AI Eng · R2 · Q3','Reproducible pipeline for millions of records','pipeline',1],
+ ['AI Eng · R2 · Q4','A medium DSA problem with complexity','dsa',30],
+ ['PwC · S1 · Q1','Full RAG architecture walkthrough','rag',12],
+ ['PwC · S1 · Q2','Choosing the embedding model and vector database','embeddings',16],
+ ['PwC · S1 · Q3','Choosing Top-K; too high vs too low','topk',17],
+ ['PwC · S1 · Q4','Human-in-the-loop in LangGraph: pause and resume','agents',24],
+ ['PwC · S1 · Q5','Threading vs multiprocessing vs async I/O','concurrency',29],
+ ['PwC · S1 · Q6','Hallucinations, prompt injection, security','guardrails',20],
+ ['PwC · S1 · Q7','Evaluating RAG and spotting degradation','degradation',21],
+ ['PwC · S1 · Q8','Messy PDFs: tables, charts, multi-page','pdfs',13],
+ ['PwC · S2 · Q1','Agentic architecture; why LangGraph; alternatives','agents',24],
+ ['PwC · S2 · Q2','Enterprise document intelligence with citations','docintel',19],
+ ['PwC · S2 · Q3','Python chunking + embedding pipeline, justified','chunking',15],
+ ['PwC · S2 · Q4','Debug a RAG drop after new documents','degradation',21],
+ ['Wipro · R1 · Q1','Transformer; changing encoder or decoder layers','transformers',9],
+ ['Wipro · R1 · Q2','RAG end to end; why a vector database','rag',12],
+ ['Wipro · R1 · Q3','Deciding chunk size and overlap','chunking',15],
+ ['Wipro · R1 · Q4','How BERT works; limits vs decoder-only LLMs','bert',10],
+ ['Wipro · R1 · Q5','Fine-tuning vs prompt engineering vs RAG','bert',10],
+ ['Wipro · R1 · Q6','Evaluating a model: precision, recall, F1, ROC-AUC','imbalance',6],
+ ['Wipro · R1 · Q7','Deploying with FastAPI and Docker; monitoring','deploy',27],
+ ['Wipro · R1 · Q8','Reducing hallucinations; LLM reliability','guardrails',20],
+ ['Wipro · R2 · Q1','Walk through an AI/ML project','walkthrough','Finale'],
+ ['Wipro · R2 · Q2','Production RAG for thousands of documents','docintel',19],
+ ['Wipro · R2 · Q3','Second-largest element; complexity','dsa',30],
+ ['Wipro · R2 · Q4','Accuracy suddenly drops: investigate and fix','deploy',27],
+ ['Accenture GenAI · R1 · Q1','Traditional ML vs deep learning','foundations','Prelude'],
+ ['Accenture GenAI · R1 · Q2','Types of machine learning algorithms','foundations','Prelude'],
+ ['Accenture GenAI · R1 · Q3','How Transformers work; why attention matters','transformers',9],
+ ['Accenture GenAI · R1 · Q4','Fine-tuning vs RAG','bert',10],
+ ['Accenture GenAI · R1 · Q5','Lifecycle of a RAG pipeline','rag',12],
+ ['Accenture GenAI · R1 · Q6','Chunking and embedding generation','chunking',15],
+ ['Accenture GenAI · R1 · Q7','A GenAI project end to end','walkthrough','Finale'],
+ ['Accenture GenAI · R2 · Q8','Enterprise-grade RAG design','docintel',19],
+ ['Accenture GenAI · R2 · Q9','Vector vs keyword vs hybrid search','chunking',15],
+ ['Accenture GenAI · R2 · Q10','Evaluating RAG performance','degradation',21],
+ ['Accenture GenAI · R2 · Q11','Causes of hallucination and fixes','guardrails',20],
+ ['Accenture GenAI · R2 · Q12','Conversational memory','memory',25],
+ ['Accenture GenAI · R2 · Q13','Building an agent with LangGraph','agents',24],
+ ['Accenture GenAI · R2 · Q14','API failures, retries, latency, token limits','resilience',28],
+ ['Accenture GenAI · R2 · Q15','Protecting against prompt injection','guardrails',20],
+ ['Accenture AI/ML · R1 · Q1','LangChain and its architecture','agents',24],
+ ['Accenture AI/ML · R1 · Q2','Prompting techniques','bert',10],
+ ['Accenture AI/ML · R1 · Q3','RAG architecture and how it works','rag',12],
+ ['Accenture AI/ML · R1 · Q4','Retrieval strategies','chunking',15],
+ ['Accenture AI/ML · R1 · Q5','Recent AI/ML project end to end','walkthrough','Finale'],
+ ['Accenture AI/ML · R1 · Q6','How embeddings and vector databases work','embeddings',16],
+ ['Accenture AI/ML · R1 · Q7','Improving retrieval accuracy','chunking',15],
+ ['Accenture AI/ML · R2 · Q1','Architecture for a GenAI application','docintel',19],
+ ['Accenture AI/ML · R2 · Q2','PCA and its applications','classical',4],
+ ['Accenture AI/ML · R2 · Q3','Transformer architecture','transformers',9],
+ ['Accenture AI/ML · R2 · Q4','Regression techniques','classical',4],
+ ['Accenture AI/ML · R2 · Q5','Evaluation metrics for ML models','imbalance',6],
+ ['Accenture AI/ML · R2 · Q6','Evaluating a RAG application','degradation',21],
+ ['Accenture AI/ML · R2 · Q7','Graph databases in RAG evaluation','degradation',21],
+ ['Accenture AI/ML · R2 · Q8','Machine learning vs deep learning','foundations','Prelude'],
+ ['Accenture AI/ML · R2 · Q9','SVM and KNN','classical',4],
+ ['Accenture AI/ML · R2 · Q10','Why an LLM in RAG, not just retrieval','rag',12],
+ ['Accenture AI/ML · Deploy','Containerising; Docker and Kubernetes; production inference','deploy',27],
+ ['Accenture AI/ML · Deploy','A challenging project issue and its solution','walkthrough','Finale'],
+ ['Bain · R1','Your ML projects and the technical decisions behind them','walkthrough','Finale'],
+ ['Bain · R1 · Q3','Core ML concepts and practical applications','foundations','Prelude'],
+ ['Bain · R2','A GitHub project end to end; why you built it; justify decisions','walkthrough','Finale'],
+ ['Bain · R2 · Q2, Q4','Order-book architecture; use in high-frequency trading','dsa',30],
+ ['Bain · R3','Workflow of an ML project; draw the end-to-end pipeline','walkthrough','Finale'],
+ ['Bain · R3','Pipeline components and data flow','pipeline',1],
+ ['Bain · R4','Design an end-to-end solution for a business scenario','fraud',8],
+ ['Apple · R1 · Q1','Cut inference latency without losing accuracy','production',26],
+ ['Apple · R1 · Q2','Class imbalance; precision vs recall priority','imbalance',6],
+ ['Apple · R1 · Q3','Identify and fix overfitting in production','bias',2],
+ ['Apple · R1 · Q4','Feature selection and optimisation at scale','trees',5],
+ ['Apple · R1 · Q5','Good in training, poor in production','deploy',27],
+ ['Apple · R2 · Q1','Scalable enterprise RAG, thousands of concurrent queries','docintel',19],
+ ['Apple · R2 · Q2','Hybrid BM25 + FAISS vs pure vector','chunking',15],
+ ['Apple · R2 · Q3','Cross-encoder reranking and its latency','topk',17],
+ ['Apple · R2 · Q4','Cut LLM cost by 70%','production',26],
+ ['Apple · R2 · Q5','Evaluation pipeline for hallucinations and retrieval failures','degradation',21],
+ ['Apple · R3 · Q1','100K-workflow multi-agent system, exactly-once effects','agents',24],
+ ['Apple · R3 · Q2','Injection-proof tool calls without LLM guardrails','guardrails',20],
+ ['Apple · R3 · Q3','Small/frontier model routing under P99 and cost SLAs','production',26],
+ ['Apple · R3 · Q4','Long-term memory for millions of sessions','memory',25],
+ ['Stripe MLE role · implied','Noisy, delayed, adversarial labels; graph and sequence models','fraud',8],
+ ['AIMLInterviews','The 9-step ML system design formula','fraud',8],
+ ['AIMLInterviews','KV cache, GQA, RoPE, decoding, MoE, speculative decoding','llm',11],
+ ['AIMLInterviews','VLMs, VLAs, diffusion vs autoregressive, CFG','multimodal',14],
+ ['AIMLInterviews','SFT vs DPO vs GRPO/RLVR; LoRA and QLoRA','posttraining',23],
+ ['AIMLInterviews','ML coding: softmax/CE, k-means, reservoir sampling, ROC-AUC','dsa',30],
+ ['AIMLInterviews','ML coding: the remaining classic, LM and agentic problems','gym',31],
+ ['AIMLInterviews','DSA patterns and practice plan','gym',31],
+ ['AIMLInterviews','System design: 35 named problems (recs, search, ranking, NLP, CV, AV, other, GenAI, agentic)','casebook',32],
+ ['Agentic-AI-Systems','GenAI and agentic design question bank, templates, checklists','casebook',32],
+ ['Agentic-AI-Systems','Agentic design patterns; context engineering; MCP/A2A; agent evaluation','agents',24],
+ ['AIMLInterviews','Remaining breadth: classic ML, DL, LLM and agent topics','breadth',33],
+ ['AIMLInterviews','Behavioural: STAR, eight common questions','walkthrough','Finale'],
+ ['Bain · R1 · Q4','Describe your internships and previous project experience','walkthrough','Finale']];
+{const b=document.getElementById('qCount');if(b)b.textContent=Q.length;}
+$('mapBody').innerHTML = Q.map(([i,q,id,c])=>`<tr><td>${i}</td><td>${q}</td><td><a href="#${id}">${typeof c==='number'?'Chapter '+c:c}</a></td></tr>`).join('');
+
+/* ---------- code: highlight + copy ---------- */
+const KW = new Set('def class return for in if elif else import from as with while not and or None True False lambda yield try except raise pass break continue is async await global assert'.split(' '));
+function hl(src){
+  const re=/(#[^\n]*)|("""[\s\S]*?"""|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\b([A-Za-z_]\w*)\b(?=\s*\()|\b([A-Za-z_]\w*)\b|(\b\d[\d_]*\.?\d*(?:e-?\d+)?\b)/g;
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let out='',last=0,m;
+  while((m=re.exec(src))){
+    out+=esc(src.slice(last,m.index)); last=re.lastIndex;
+    if(m[1]) out+=`<span class="c">${esc(m[1])}</span>`;
+    else if(m[2]) out+=`<span class="s">${esc(m[2])}</span>`;
+    else if(m[3]) out+= KW.has(m[3])?`<span class="k">${m[3]}</span>`:`<span class="f">${m[3]}</span>`;
+    else if(m[4]) out+= KW.has(m[4])?`<span class="k">${m[4]}</span>`:m[4];
+    else if(m[5]) out+=`<span class="n">${m[5]}</span>`;
+  }
+  return out+esc(src.slice(last));
+}
+document.querySelectorAll('pre code.py').forEach(c=>{c.innerHTML=hl(c.textContent);});
+document.querySelectorAll('.code .copy').forEach(b=>b.addEventListener('click',async()=>{
+  const t=b.parentElement.querySelector('code').textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied';}catch(e){b.textContent='Select and copy';}
+  setTimeout(()=>b.textContent='Copy',1600);
+}));
+
+/* ---------- Feynman gates ---------- */
+let saved={}; try{saved=JSON.parse(localStorage.getItem('tradeoffGates')||'{}');}catch(e){}
+const gates=[...document.querySelectorAll('.gate input')];
+function syncGates(){
+  let n=0;
+  gates.forEach(g=>{const on=!!saved[g.dataset.ch];g.checked=on;n+=on;
+    const a=document.querySelector(`#navScroll a[href="#${g.dataset.ch}"]`); if(a)a.classList.toggle('done',on);});
+  $('prog').textContent=`${n} / ${gates.length} taught back`;
+}
+gates.forEach(g=>g.addEventListener('change',()=>{saved[g.dataset.ch]=g.checked;try{localStorage.setItem('tradeoffGates',JSON.stringify(saved));}catch(e){}syncGates();}));
+syncGates();
+
+/* ---------- tiny SVG chart ---------- */
+function chart(svg,o){
+  const W=svg.clientWidth||400,H=svg.clientHeight||280,small=W<520;
+  const m={l:small?38:48,r:14,t:14,b:38};
+  const X=v=>m.l+(v-o.xmin)/(o.xmax-o.xmin)*(W-m.l-m.r);
+  const Y=v=>H-m.b-(v-o.ymin)/(o.ymax-o.ymin)*(H-m.t-m.b);
+  let s=`<defs><clipPath id="clip-${svg.id}"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath></defs>`;
+  const xt=o.xticks||[], yt=o.yticks||[];
+  yt.forEach(([v,l])=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${l}</text>`;});
+  xt.filter((_,i)=>!small||i%2===0).forEach(([v,l])=>{s+=`<text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${l}</text>`;});
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" style="stroke:var(--muted)"/>`;
+  if(o.xlabel)s+=`<text x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle">${o.xlabel}</text>`;
+  if(o.ylabel&&!small)s+=`<text transform="translate(12 ${(H-m.b+m.t)/2}) rotate(-90)" text-anchor="middle">${o.ylabel}</text>`;
+  s+=`<g clip-path="url(#clip-${svg.id})">`;
+  (o.lines||[]).forEach(L=>{s+=`<polyline fill="none" points="${L.pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" style="stroke:${L.color};stroke-width:${L.w||2.5};${L.dash?'stroke-dasharray:6 5;':''}"/>`;});
+  s+='</g>';
+  (o.dots||[]).forEach(d=>{s+=`<circle cx="${X(d.x)}" cy="${Y(Math.max(o.ymin,Math.min(o.ymax,d.y)))}" r="${d.r||4}" style="fill:${d.color};stroke:var(--bg);stroke-width:1.5"/>`;});
+  (o.labels||[]).forEach(t=>{s+=`<text x="${X(t.x)+(t.dx||0)}" y="${Y(t.y)+(t.dy||0)}" text-anchor="${t.a||'start'}" style="fill:${t.color};font-weight:600">${t.t}</text>`;});
+  svg.innerHTML=s;
+}
+const redraw=[]; const ro=new ResizeObserver(()=>redraw.forEach(f=>f()));
+
+/* ---------- 1. bias-variance ---------- */
+{
+ const r=rng(11),f=x=>Math.sin(2*Math.PI*x);
+ const tr=Array.from({length:14},()=>r()).sort((a,b)=>a-b).map(x=>[x,f(x)+0.25*gauss(r)]);
+ const te=Array.from({length:400},()=>{const x=r();return[x,f(x)+0.25*gauss(r)];});
+ function fit(deg){
+  const n=deg+1,A=Array.from({length:n},()=>Array(n+1).fill(0));
+  tr.forEach(([x,y])=>{const t=2*x-1,p=[];for(let i=0;i<n;i++)p.push(t**i);for(let i=0;i<n;i++){for(let j=0;j<n;j++)A[i][j]+=p[i]*p[j];A[i][n]+=p[i]*y;}});
+  for(let i=0;i<n;i++)A[i][i]+=1e-9;
+  for(let c=0;c<n;c++){let piv=c;for(let r2=c+1;r2<n;r2++)if(Math.abs(A[r2][c])>Math.abs(A[piv][c]))piv=r2;[A[c],A[piv]]=[A[piv],A[c]];
+   for(let r2=0;r2<n;r2++){if(r2===c)continue;const k=A[r2][c]/A[c][c];for(let j=c;j<=n;j++)A[r2][j]-=k*A[c][j];}}
+  return A.map((row,i)=>row[n]/row[i]);
+ }
+ const pred=(c,x)=>{const t=2*x-1;let s=0;for(let i=c.length-1;i>=0;i--)s=s*t+c[i];return s;};
+ const mse=(c,d)=>d.reduce((s,[x,y])=>s+(pred(c,x)-y)**2,0)/d.length;
+ const fits=[],trE=[],teE=[];
+ for(let d=0;d<=12;d++){const c=fit(d);fits.push(c);trE.push(Math.max(mse(c,tr),1e-6));teE.push(mse(c,te));}
+ const best=teE.indexOf(Math.min(...teE));
+ function draw(){
+  const d=+$('bvDeg').value;$('bvDegOut').textContent=d;
+  const c=fits[d],cur=[];for(let i=0;i<=200;i++){const x=i/200;cur.push([x,pred(c,x)]);}
+  const truth=[];for(let i=0;i<=100;i++)truth.push([i/100,f(i/100)]);
+  chart($('bvFit'),{xmin:0,xmax:1,ymin:-2,ymax:2,xticks:[[0,'0'],[0.25,'0.25'],[0.5,'0.5'],[0.75,'0.75'],[1,'1']],yticks:[[-2,'−2'],[-1,'−1'],[0,'0'],[1,'1'],[2,'2']],xlabel:'x',
+   lines:[{pts:truth,color:'var(--muted)',dash:1,w:1.5},{pts:cur,color:'var(--pink)'}],dots:tr.map(([x,y])=>({x,y,color:'var(--blue)',r:4.5})),
+   labels:[{x:0.02,y:1.75,t:'truth (dashed) · fit',color:'var(--muted)'}]});
+  const lg=v=>Math.log10(v), lo=Math.floor(lg(Math.min(...trE)))-0.1, hi=Math.min(Math.ceil(lg(Math.max(...teE))),3);
+  const yt=[];for(let k=Math.ceil(lo);k<=hi;k++)yt.push([k,'10'+(k<0?'⁻':'')+String(Math.abs(k)).split('').map(ch=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[ch]).join('')]);
+  chart($('bvErr'),{xmin:0,xmax:12,ymin:lo,ymax:hi,xticks:[0,2,4,6,8,10,12].map(v=>[v,String(v)]),yticks:yt,xlabel:'polynomial degree',ylabel:'MSE (log)',
+   lines:[{pts:trE.map((v,i)=>[i,lg(v)]),color:'var(--teal)'},{pts:teE.map((v,i)=>[i,Math.min(lg(v),hi)]),color:'var(--pink)'}],
+   dots:[{x:d,y:lg(trE[d]),color:'var(--teal)',r:6},{x:d,y:Math.min(lg(teE[d]),hi),color:'var(--pink)',r:6}],
+   labels:[{x:0.3,y:lo+0.04*(hi-lo),t:'train',color:'var(--teal)'},{x:0.3,y:lo+0.85*(hi-lo),t:'test',color:'var(--pink)'}]});
+  $('bvTr').textContent=fmt(trE[d]);$('bvTe').textContent=teE[d]>1e3?'> 1000':fmt(teE[d]);
+  const v=$('bvVerdict');
+  if(teE[d]<=1.3*teE[best]){v.className='verdict';v.textContent=`Sweet spot. Test error is near its minimum (degree ${best}): enough flexibility for the wave, not enough to chase noise.`;}
+  else if(d<best){v.className='verdict bad';v.textContent='Underfitting, high bias. Train and test error are both high. The model is too simple for the wave.';}
+  else{v.className='verdict bad';v.textContent='Overfitting, high variance. Train error keeps falling while test error climbs. It is memorising the noise.';}
+ }
+ $('bvDeg').addEventListener('input',draw);redraw.push(draw);ro.observe($('bvFit'));draw();
+}
+
+/* ---------- 2. loss ---------- */
+{
+ let mode='L';
+ function draw(){
+  const p=+$('lossP').value/100;$('lossPOut').textContent=p.toFixed(2);
+  const xs=[];for(let i=1;i<=99;i++)xs.push(i/100);
+  const ce=x=>mode==='L'?-Math.log(x):1-x, ms=x=>mode==='L'?(1-x)**2:2*(1-x)**2*x;
+  const ymax=mode==='L'?5:1;
+  chart($('lossSvg'),{xmin:0,xmax:1,ymin:0,ymax,xticks:[[0,'0'],[0.25,'0.25'],[0.5,'0.5'],[0.75,'0.75'],[1,'1']],
+   yticks:(mode==='L'?[0,1,2,3,4,5]:[0,0.25,0.5,0.75,1]).map(v=>[v,String(v)]),xlabel:'predicted p(y = 1), truth is y = 1',ylabel:mode==='L'?'loss':'|∂L/∂z|',
+   lines:[{pts:xs.map(x=>[x,ce(x)]),color:'var(--teal)'},{pts:xs.map(x=>[x,ms(x)]),color:'var(--pink)'}],
+   dots:[{x:p,y:ce(p),color:'var(--teal)',r:6},{x:p,y:ms(p),color:'var(--pink)',r:6}]});
+  $('lossCE').textContent=fmt(ce(p));$('lossMSE').textContent=fmt(ms(p),4);
+ }
+ const set=m=>{mode=m;$('lossModeL').setAttribute('aria-pressed',m==='L');$('lossModeG').setAttribute('aria-pressed',m==='G');draw();};
+ $('lossModeL').addEventListener('click',()=>set('L'));$('lossModeG').addEventListener('click',()=>set('G'));
+ $('lossP').addEventListener('input',draw);redraw.push(draw);ro.observe($('lossSvg'));draw();
+}
+
+/* ---------- 3. precision-recall ---------- */
+{
+ const PREV=[0.005,0.01,0.02,0.05,0.1,0.2,0.5],N=100000,D=2;
+ function stats(prev,t){const P=N*prev,Nn=N-P,tp=P*(1-Phi(t-D)),fp=Nn*(1-Phi(t));return{P,Nn,tp,fp,fn:P-tp,tn:Nn-fp};}
+ function draw(){
+  const prev=PREV[+$('prPrev').value],t=+$('prThr').value/100;
+  $('prPrevOut').textContent=pct(prev,1);$('prThrOut').textContent=t.toFixed(2);
+  const s=stats(prev,t),prec=s.tp/(s.tp+s.fp)||0,rec=s.tp/s.P,f1=prec+rec?2*prec*rec/(prec+rec):0,acc=(s.tp+s.tn)/N;
+  const curve=[];let ap=0,lastR=0;
+  for(let th=8;th>=-6;th-=0.02){const q=stats(prev,th),R=q.tp/q.P,Pr=q.tp+q.fp>0?q.tp/(q.tp+q.fp):1;ap+=(R-lastR)*Pr;lastR=R;curve.push([R,Pr]);}
+  const roc=Phi(D/Math.SQRT2), n=v=>Math.round(v).toLocaleString('en-GB');
+  $('prCM').innerHTML=`<div class="h"></div><div class="h">Flagged</div><div class="h">Not flagged</div><div class="h">Leakage</div><div>TP ${n(s.tp)}</div><div>FN ${n(s.fn)}</div><div class="h">Legitimate</div><div>FP ${n(s.fp)}</div><div>TN ${n(s.tn)}</div>`;
+  const bars=[['Accuracy',acc],['“Always legit” acc.',1-prev],['Precision',prec],['Recall',rec],['F1',f1],['ROC-AUC',roc],['PR-AUC',ap]];
+  $('prBars').innerHTML=bars.map(([l,v])=>`<div class="bar"><span>${l}</span><span class="t"><i style="width:${(100*v).toFixed(1)}%;${l.startsWith('PR')?'background:var(--pink)':''}"></i></span><span class="v">${pct(v)}</span></div>`).join('');
+  chart($('prSvg'),{xmin:0,xmax:1,ymin:0,ymax:1,xticks:[[0,'0'],[0.25,'0.25'],[0.5,'0.5'],[0.75,'0.75'],[1,'1']],yticks:[0,0.25,0.5,0.75,1].map(v=>[v,String(v)]),xlabel:'recall',ylabel:'precision',
+   lines:[{pts:curve,color:'var(--pink)'},{pts:[[0,prev],[1,prev]],color:'var(--muted)',dash:1,w:1.5}],dots:[{x:rec,y:prec,color:'var(--teal)',r:7}],
+   labels:[{x:0.98,y:Math.min(prev+0.04,0.95),t:'coin',color:'var(--muted)',a:'end'}]});
+ }
+ ['prPrev','prThr'].forEach(i=>$(i).addEventListener('input',draw));redraw.push(draw);ro.observe($('prSvg'));draw();
+}
+
+/* ---------- 4. McNemar ---------- */
+{
+ function draw(){
+  const b=+$('mcB').value,c=+$('mcC').value,n=b+c;$('mcBOut').textContent=b;$('mcCOut').textContent=c;
+  const v=$('mcVerdict');
+  if(n===0){$('mcChi').textContent='–';$('mcP').textContent='–';$('mcKind').textContent='–';v.className='verdict bad';v.textContent='No disagreements, so no evidence either way.';return;}
+  let p,kind;
+  if(n<25){let pr=0.5**n,tail=0;for(let i=0;i<=Math.min(b,c);i++){tail+=pr;pr=pr*(n-i)/(i+1);}p=Math.min(1,2*tail);kind='exact binomial';$('mcChi').textContent='–';}
+  else{const chi=Math.max(0,Math.abs(b-c)-1)**2/n;p=1-erf(Math.sqrt(chi/2));kind='χ² with continuity';$('mcChi').textContent=chi.toFixed(2);}
+  $('mcKind').textContent=kind;$('mcP').textContent=p<1e-4?'< 0.0001':p.toFixed(4);
+  if(p<0.05){v.className='verdict';v.textContent=`Significant at 5%: model ${c>b?'B':'A'} is better on this test set. Now ask whether the size of the gain is worth it.`;}
+  else{v.className='verdict bad';v.textContent='Not significant. This gap could easily be chance. Get more test data or keep the simpler model.';}
+ }
+ ['mcB','mcC'].forEach(i=>$(i).addEventListener('input',draw));draw();
+}
+
+/* ---------- 5. attention ---------- */
+{
+ const toks=['the','insured','changed','their','story','twice'],n=6,d=8,r=rng(7);
+ const mat=(a,b,s=1)=>Array.from({length:a},()=>Array.from({length:b},()=>gauss(r)*s));
+ const X=mat(n,d),Wq=mat(d,d,1/Math.sqrt(d)),Wk=mat(d,d,1/Math.sqrt(d)),Wv=mat(d,d,1/Math.sqrt(d)),W=mat(d,d,1/Math.sqrt(d));
+ const mul=(A,B)=>A.map(row=>B[0].map((_,j)=>row.reduce((s,v,k)=>s+v*B[k][j],0)));
+ let tied=false;
+ function draw(){
+  const Q=mul(X,tied?W:Wq),K=mul(X,tied?W:Wk);
+  const S=Q.map(q=>K.map(k=>q.reduce((s,v,i)=>s+v*k[i],0)/Math.sqrt(d)));
+  const A=S.map(row=>{const m=Math.max(...row),e=row.map(v=>Math.exp(v-m)),z=e.reduce((a,b)=>a+b,0);return e.map(v=>v/z);});
+  $('attTable').innerHTML=`<tr><th></th>${toks.map(t=>`<th>${t}</th>`).join('')}</tr>`+A.map((row,i)=>`<tr><th style="text-align:right">${toks[i]}</th>${row.map((w,j)=>`<td style="background:color-mix(in srgb,var(--teal) ${Math.round(w*100)}%,var(--panel));color:${w>0.45?'#fff':'var(--ink)'};${i===j?'outline:2px solid var(--pink);outline-offset:-2px':''}">${w.toFixed(2)}</td>`).join('')}</tr>`).join('');
+  let sym=true;for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(Math.abs(S[i][j]-S[j][i])>1e-9)sym=false;
+  $('attSym').textContent=sym?'yes':'no';
+  $('attSelf').textContent=A.filter((row,i)=>row.indexOf(Math.max(...row))===i).length+' / '+n;
+  $('attDiag').textContent=(A.reduce((s,row,i)=>s+row[i],0)/n).toFixed(2);
+  $('attSep').setAttribute('aria-pressed',!tied);$('attTie').setAttribute('aria-pressed',tied);
+ }
+ $('attSep').addEventListener('click',()=>{tied=false;draw();});$('attTie').addEventListener('click',()=>{tied=true;draw();});draw();
+}
+
+/* ---------- 6. top-k ---------- */
+{
+ const TOK=350,BUDGET=8000;
+ function draw(){
+  const k=+$('tkK').value,q=+$('tkQ').value/100;$('tkKOut').textContent=k;$('tkQOut').textContent=q.toFixed(2);
+  const R=x=>0.92*(1-(1-q)**x),plateau=R(40);let ks=1;while(R(ks)<0.95*plateau)ks++;
+  const pts=[];for(let i=1;i<=40;i++)pts.push([i,R(i)]);
+  chart($('tkSvg'),{xmin:0,xmax:40,ymin:0,ymax:1,xticks:[0,10,20,30,40].map(v=>[v,String(v)]),yticks:[0,0.25,0.5,0.75,1].map(v=>[v,pct(v,0)]),xlabel:'k',ylabel:'recall@k',
+   lines:[{pts,color:'var(--teal)'}],dots:[{x:ks,y:R(ks),color:'var(--blue)',r:6},{x:k,y:R(k),color:'var(--pink)',r:7}],
+   labels:[{x:ks,y:R(ks),t:'k* = '+ks,color:'var(--blue)',dy:22,dx:4}]});
+  const tok=k*TOK,distract=k-R(k);
+  $('tkBars').innerHTML=[['Recall@k',R(k),pct(R(k))],['Context tokens',Math.min(1,tok/BUDGET),tok.toLocaleString('en-GB')],['Irrelevant chunks',Math.min(1,distract/40),distract.toFixed(1)]]
+   .map(([l,w,t],i)=>`<div class="bar"><span>${l}</span><span class="t"><i style="width:${(100*w).toFixed(1)}%;${i?'background:var(--pink)':''}"></i></span><span class="v">${t}</span></div>`).join('');
+  const v=$('tkVerdict');
+  if(tok>BUDGET||k>2*ks){v.className='verdict bad';v.textContent=`Too high. Recall is already at its plateau, but ${distract.toFixed(0)} irrelevant chunks add cost, latency, conflicting versions and lost-in-the-middle risk.`;}
+  else if(k<ks){v.className='verdict bad';v.textContent=`Too low. ${pct(1-R(k),0)} of questions are missing their evidence, so expect "not found", partial answers or hallucinated filler.`;}
+  else{v.className='verdict';v.textContent=`About right. ${pct(R(k),0)} recall using ${tok.toLocaleString('en-GB')} of ${BUDGET.toLocaleString('en-GB')} tokens.`;}
+ }
+ ['tkK','tkQ'].forEach(i=>$(i).addEventListener('input',draw));redraw.push(draw);ro.observe($('tkSvg'));draw();
+}
+
+/* ---------- 7. value iteration ---------- */
+{
+ const R=4,C=5,GOAL='0,4',PIT='1,4',WALL='1,1',MV=[[-1,0],[0,1],[1,0],[0,-1]],AR='↑→↓←';
+ let V,it;
+ const reset=()=>{V=Array.from({length:R},()=>Array(C).fill(0));it=0;$('rlDelta').textContent='–';draw();};
+ function q(r,c,a,g,live){let nr=r+MV[a][0],nc=c+MV[a][1];if(nr<0||nr>=R||nc<0||nc>=C||`${nr},${nc}`===WALL){nr=r;nc=c;}
+  const k=`${nr},${nc}`;if(k===GOAL)return 1;if(k===PIT)return-1;return live+g*V[nr][nc];}
+ function step(){const g=+$('rlGamma').value/100,live=+$('rlLive').value/100;let delta=0;
+  const NV=V.map(r=>r.slice());
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=`${r},${c}`;if(k===GOAL||k===PIT||k===WALL)continue;
+   const best=Math.max(...[0,1,2,3].map(a=>q(r,c,a,g,live)));delta=Math.max(delta,Math.abs(best-V[r][c]));NV[r][c]=best;}
+  V=NV;it++;$('rlDelta').textContent=delta.toFixed(4);return delta;}
+ function draw(){
+  const g=+$('rlGamma').value/100,live=+$('rlLive').value/100;$('rlGammaOut').textContent=g.toFixed(2);$('rlLiveOut').textContent=live.toFixed(2);$('rlIter').textContent=it;
+  let h='';
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=`${r},${c}`;
+   if(k===WALL){h+=`<div style="background:var(--ink);color:var(--bg)">wall</div>`;continue;}
+   if(k===GOAL){h+=`<div style="background:var(--teal);color:#fff"><span>★</span>+1</div>`;continue;}
+   if(k===PIT){h+=`<div style="background:var(--pink);color:#fff"><span>✕</span>−1</div>`;continue;}
+   const v=V[r][c],qs=[0,1,2,3].map(a=>q(r,c,a,g,live)),a=qs.indexOf(Math.max(...qs));
+   const col=v>=0?`color-mix(in srgb,var(--teal) ${Math.round(Math.min(1,v)*70)}%,var(--panel))`:`color-mix(in srgb,var(--pink) ${Math.round(Math.min(1,-v)*70)}%,var(--panel))`;
+   h+=`<div style="background:${col};color:var(--ink)"><span>${it?AR[a]:'·'}</span>${v.toFixed(2)}</div>`;}
+  $('rlGrid').innerHTML=h;
+ }
+ $('rlStep').addEventListener('click',()=>{step();draw();});
+ $('rlRun').addEventListener('click',()=>{for(let i=0;i<500;i++)if(step()<1e-4)break;draw();});
+ $('rlReset').addEventListener('click',reset);
+ ['rlGamma','rlLive'].forEach(i=>$(i).addEventListener('input',reset));reset();
+}
+
+
+/* ---------- PCA ---------- */
+{
+ const r=rng(4),base=Array.from({length:220},()=>[gauss(r),gauss(r)]);
+ function draw(){
+  const rho=+$('pcaRho').value/100,rot=+$('pcaRot').value*Math.PI/180;
+  $('pcaRhoOut').textContent=rho.toFixed(2);$('pcaRotOut').textContent=$('pcaRot').value+'°';
+  const a=Math.sqrt(1+rho),b=Math.sqrt(1-rho),c=Math.cos(rot),sn=Math.sin(rot);
+  // correlated pair = scale along the ±45° axes, then rotate for viewing
+  const pts=base.map(([u,v])=>{const p=u*a,q=v*b;const x=(p-q)/Math.SQRT2,y=(p+q)/Math.SQRT2;return[x*c-y*sn,x*sn+y*c];});
+  const d1=[Math.cos(rot+Math.PI/4),Math.sin(rot+Math.PI/4)],d2=[-d1[1],d1[0]];
+  const L1=2*a,L2=2*b;
+  chart($('pcaSvg'),{xmin:-4,xmax:4,ymin:-4,ymax:4,xticks:[[-4,'−4'],[-2,'−2'],[0,'0'],[2,'2'],[4,'4']],yticks:[[-4,'−4'],[-2,'−2'],[0,'0'],[2,'2'],[4,'4']],
+   lines:[{pts:[[-d1[0]*L1,-d1[1]*L1],[d1[0]*L1,d1[1]*L1]],color:'var(--pink)',w:3.5},{pts:[[-d2[0]*L2,-d2[1]*L2],[d2[0]*L2,d2[1]*L2]],color:'var(--teal)',w:3.5}],
+   dots:pts.map(([x,y])=>({x,y,color:'color-mix(in srgb,var(--blue) 55%,transparent)',r:2.6}))});
+  const e1=(1+rho)/2;$('pcaEV1').textContent=pct(e1);$('pcaEV2').textContent=pct(1-e1);
+  const v=$('pcaVerdict');
+  if(e1>0.9){v.className='verdict';v.textContent='One direction carries nearly everything: two correlated factors can be compressed into one with little loss.';}
+  else if(e1<0.6){v.className='verdict bad';v.textContent='Variance is spread evenly: dropping a component would throw away real information.';}
+  else{v.className='verdict';v.textContent='PC1 dominates, but PC2 still holds a meaningful share. Keep it if it predicts the target.';}
+ }
+ ['pcaRho','pcaRot'].forEach(i=>$(i).addEventListener('input',draw));redraw.push(draw);ro.observe($('pcaSvg'));draw();
+}
+/* ---------- 8. batching ---------- */
+{
+ function draw(){
+  const b=+$('bBatch').value,lam=+$('bRate').value,rep=+$('bRep').value;
+  $('bBatchOut').textContent=b;$('bRateOut').textContent=lam.toLocaleString('en-GB');$('bRepOut').textContent=rep;
+  const t=4+0.25*b,lr=lam/rep,cap=1000*b/t,rho=lr/cap;
+  const wait=b===1?0:Math.min((b-1)/lr*1000,10)/2;
+  const queue=rho<1?rho/(2*(1-rho))*t:Infinity, total=wait+queue+t;
+  $('bWait').textContent=wait.toFixed(1)+' ms';$('bComp').textContent=t.toFixed(1)+' ms';
+  $('bQueue').textContent=Number.isFinite(queue)?queue.toFixed(1)+' ms':'∞';
+  $('bCap').textContent=Math.round(cap*rep).toLocaleString('en-GB')+' req/s';$('bUtil').textContent=pct(Math.min(rho,9.99),0);
+  const tot=Number.isFinite(total)?total:1,w=x=>Number.isFinite(total)?(100*x/tot).toFixed(1):0;
+  $('bStack').innerHTML=Number.isFinite(total)?`<i style="width:${w(wait)}%;background:var(--blue)"></i><i style="width:${w(queue)}%;background:var(--pink)"></i><i style="width:${w(t)}%;background:var(--teal)"></i>`:`<i style="width:100%;background:var(--pink)"></i>`;
+  const v=$('bVerdict');
+  if(rho>=1){v.className='verdict bad';v.textContent=`Overloaded. Arrivals exceed capacity, so the queue grows without limit. Raise the batch size or add replicas (Little's law: about ${Math.ceil(lam*0.05)} requests in flight at 50 ms).`;}
+  else if(total>100||rho>0.7){v.className='verdict bad';v.textContent=`Mean latency ${total.toFixed(1)} ms at ${pct(rho,0)} utilisation. Queueing is exploding near saturation, and p99 will be far worse. Add headroom.`;}
+  else{v.className='verdict';v.textContent=`Mean latency ${total.toFixed(1)} ms at ${pct(rho,0)} utilisation, with headroom for spikes. Check p99 under a load test.`;}
+ }
+ ['bBatch','bRate','bRep'].forEach(i=>$(i).addEventListener('input',draw));draw();
+}
+
+
+/* ---------- casebook + flashcard filters ---------- */
+function filterer(chipsId,itemsSel,searchId,countId,label){
+  let cat='All';
+  const apply=()=>{const q=($(searchId).value||'').toLowerCase();let n=0;
+    document.querySelectorAll(itemsSel).forEach(el=>{const ok=(cat==='All'||el.dataset.cat===cat)&&el.textContent.toLowerCase().includes(q);el.hidden=!ok;n+=ok;});
+    $(countId).textContent=n+' '+label;};
+  $(chipsId).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.cat;
+    $(chipsId).querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));apply();});
+  $(searchId).addEventListener('input',apply);apply();
+}
+filterer('caseChips','#caseGrid .case','caseSearch','caseCount','designs');
+filterer('flashChips','#flashList .flash','flashSearch','flashCount','cards');
+$('flashOpen').addEventListener('click',()=>document.querySelectorAll('#flashList .flash').forEach(d=>d.open=true));
+$('flashQuiz').addEventListener('click',()=>document.querySelectorAll('#flashList .flash').forEach(d=>d.open=false));
+/* ---------- debug funnel (from the c18 run) ---------- */
+$('dbgBars').innerHTML=[['retrieved@30',1,1],['reranked@5',1,0.733],['in prompt',1,0.553],['cited',1,0.553]]
+ .map(([l,b,a])=>`<div class="bar"><span>${l}</span><span class="t"><i style="width:${a*100}%;background:${a<0.9?'var(--pink)':'var(--teal)'}"></i></span><span class="v">${pct(b,0)} → ${pct(a,0)}</span></div>`).join('')
+ + '<p class="note" style="margin:6px 0 0">Gold-chunk survival before → after the upload, from the simulation below. Reranking is the first stage to drop.</p>';
+}
+</script>
+</body>
+</html>

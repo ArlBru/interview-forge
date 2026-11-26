@@ -1,0 +1,107 @@
+[← Chapter 22](22-rl.md) · [Contents](../README.md#chapters) · [Chapter 24 →](24-agents.md)
+
+# Chapter 23 · Post-training: from a text predictor to a helpful assistant
+
+*Asked in: AIMLInterviews · post-training*
+
+> From the AIMLInterviews 2026 question list: Compare SFT, DPO, GRPO and RLVR: the data they need, the extra models they require, and when to use each. Why does GRPO drop the critic? What are LoRA and QLoRA, and when is PEFT better than full fine-tuning?
+
+A pre-trained model has read the internet and will happily continue any text, including a rude one. The model our adjusters use is polite, follows instructions and declines what it shouldn't do. Everything between those two states is post-training, and it's reinforcement learning (Chapter 22) meeting language.
+
+![Pygmalion and Eliza](../art/posttraining.svg)
+
+> **The muse: Pygmalion and Eliza.** In George Bernard Shaw's *Pygmalion* (1913), the phonetics professor Henry Higgins bets he can pass off the flower seller Eliza Doolittle as a duchess, by drilling her speech and manners until her raw talent comes out polished. In 1966 Joseph Weizenbaum named one of the first chatbots ELIZA after her.
+>
+> **The bridge.** Post-training is Higgins's method. The pre-trained model already has the talent: it has read everything. SFT is imitation drills (“say it like this”). Preference tuning is “this phrasing, not that one”. Reward-based RL is a coach scoring each attempt. Shaw's warning still applies: polish can outrun substance, so check that the duchess still knows the facts.
+
+### The pipeline
+
+- **Pre-training:** self-supervised next-token prediction on trillions of tokens. This is where knowledge comes from.
+- **SFT (supervised fine-tuning):** cross-entropy on curated (instruction, ideal response) pairs. It teaches format and behaviour by imitation.
+- **Preference alignment:** humans (or AI judges) compare two responses. *RLHF* trains a reward model on those preferences, then optimises the policy with PPO under a KL penalty that keeps it close to the SFT model. *DPO* skips both the reward model and the RL loop, optimising the preferences directly with a classification-style loss.
+- **Reasoning RL (RLVR):** on tasks with checkable answers (maths, code), the reward is simply "correct or not". GRPO (from DeepSeek) samples a group of answers per prompt and scores each *relative to the group*, which removes the separate value network (critic) that PPO needs.
+
+&nbsp;
+
+    L_DPO = −log σ( β [ log π(y_w)/π_ref(y_w) − log π(y_l)/π_ref(y_l) ] )
+
+*Increase the chosen answer's likelihood relative to the reference model more than the rejected one's. β controls how far the policy may drift.*
+
+    GRPO advantage: Âᵢ = (rᵢ − mean(r₁..r_G)) / std(r₁..r_G)
+
+*The group's own average replaces a learned critic as the baseline: cheaper, and it fits verifiable rewards.*
+
+| Method      | Data                           | Extra models                      | Use when                                 |
+|-------------|--------------------------------|-----------------------------------|------------------------------------------|
+| SFT         | Demonstrations                 | None                              | Teaching a format, style or task         |
+| RLHF (PPO)  | Preference pairs               | Reward model + critic + reference | Maximum control, at large budgets        |
+| DPO         | Preference pairs               | Reference only                    | Simple, stable preference tuning         |
+| GRPO / RLVR | Prompts with checkable answers | Reference (no critic)             | Reasoning: maths, code, structured tasks |
+
+**PEFT:** LoRA (Chapter 10) trains low-rank adapters on a frozen model. QLoRA does it on a 4-bit-quantised base, so large models fine-tune on one GPU. Prefer PEFT when data is modest, you need many task variants (swap adapters), or you want to limit catastrophic forgetting. Full fine-tuning is for large distribution shifts with plenty of data and compute.
+
+### The code
+
+```python
+# Post-training in numbers: the DPO loss and GRPO's group-relative advantage
+import numpy as np
+
+def dpo_loss(logp_chosen, logp_rejected, ref_chosen, ref_rejected, beta=0.1):
+    """-log σ(β[(log π(y_w) - log π_ref(y_w)) - (log π(y_l) - log π_ref(y_l))])"""
+    margin = beta * ((logp_chosen - ref_chosen) - (logp_rejected - ref_rejected))
+    return float(np.mean(np.log1p(np.exp(-margin))))
+
+ref_w, ref_l = np.array([-12.0, -20.0]), np.array([-11.0, -18.0])     # reference model log-probs
+print(f"DPO at start (policy = reference): {dpo_loss(ref_w, ref_l, ref_w, ref_l):.3f}  (= ln 2)")
+print(f"DPO after learning to prefer y_w:  {dpo_loss(ref_w + 3, ref_l - 3, ref_w, ref_l):.3f}")
+
+def grpo_advantages(rewards):
+    """No critic network: each answer is scored against the other answers to the SAME prompt."""
+    r = np.asarray(rewards, float)
+    return (r - r.mean()) / (r.std() + 1e-6)
+
+# 6 sampled answers to one maths question, verifiable reward: 1 if the final number is right
+print("GRPO advantages:", np.round(grpo_advantages([1, 0, 0, 1, 1, 0]), 2))
+```
+
+📄 [`code/23-posttraining/c33_post_training.py`](../code/23-posttraining/c33_post_training.py). Output when run:
+
+    DPO at start (policy = reference): 0.693  (= ln 2)
+    DPO after learning to prefer y_w:  0.437
+    GRPO advantages: [ 1. -1. -1.  1.  1. -1.]
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+SFT for behaviour, DPO for cheap preference alignment, verifiable-reward RL where answers can be checked. For an enterprise, LoRA on a strong open model plus RAG usually beats training anything bigger.
+
+**Where it breaks**
+
+- Reward hacking: the model games the reward model.
+- Sycophancy from preference data that rewards agreement.
+- A KL penalty set too low lets the model drift off-distribution.
+- Preference data is noisy and expensive.
+- Forgetting general skills after narrow tuning.
+
+**How you'd know it's getting worse**
+
+- Held-out win-rate against the previous model, judged by humans or a calibrated LLM judge.
+- Regression suites on general skills.
+- KL divergence from the reference.
+- Response length creeping up, a classic reward-hacking symptom.
+
+### 🎤 Say it in the room
+
+> "Post-training turns a next-token predictor into an assistant. SFT imitates curated demonstrations. RLHF learns a reward model from human preferences and optimises with PPO under a KL penalty to a reference, which is powerful but needs a reward model, a critic and a lot of tuning. DPO gets most of that from the preference pairs directly with a classification-style loss, no reward model or RL loop. For reasoning, RL with verifiable rewards, often with GRPO, samples a group of answers and uses the group mean as the baseline, so it needs no critic. For enterprise adaptation I'd use LoRA or QLoRA: a few percent of the parameters, adapters per task, less forgetting. Watch for reward hacking and sycophancy, and evaluate with win-rates and regression suites."
+
+### Follow-ups they'll ask
+
+Why the KL penalty?  
+Without it, the policy exploits the reward model's blind spots and drifts into gibberish that scores well. KL keeps it near the trusted model.
+
+What's RLAIF?  
+RL from AI feedback: a model (often guided by a written constitution) produces the preference labels instead of humans. Cheaper, but its biases become your reward.
+
+---
+[← Chapter 22](22-rl.md) · [Contents](../README.md#chapters) · [Chapter 24 →](24-agents.md)

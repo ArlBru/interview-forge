@@ -1,0 +1,145 @@
+[← Chapter 18](18-search.md) · [Contents](../README.md#chapters) · [Chapter 20 →](20-guardrails.md)
+
+# Chapter 19 · A document intelligence system that cites its sources
+
+*Asked in: PwC · Stage 2 · Q2 · Wipro · Round 2 · Q2 · Accenture GenAI · R2 · Q8 · Accenture AI/ML · R2 · Q1 · Apple · R2 · Q1*
+
+> Design an enterprise document intelligence system that processes PDFs, extracts information, and answers questions with source citations.
+
+> How would you build a production-ready RAG app for thousands of documents?
+
+> Design an enterprise-grade RAG application, or an architecture for a GenAI application, handling thousands of concurrent queries.
+
+Compliance gave us the acceptance test: "Every number the system gives me, I want to click and see the exact place on the exact page it came from." That one sentence shapes the whole design. Provenance isn't a feature added at the end. It's a field carried from parse to answer.
+
+![The glossed manuscript](../art/docintel.svg)
+
+> **The muse: The glossed manuscript.** Medieval scholars didn't print bare claims. The central text sat in the middle of the page, and commentary (the gloss) wrapped around it, every remark tied to the exact line it explained. A reader could always ask "says who, and where?" and get an answer by moving their eyes a few centimetres.
+>
+> **The bridge.** Document intelligence is a glossed manuscript for machines. Each extracted field and each sentence of an answer is a gloss that must point to its line: document, page, bounding box. Provenance isn't decoration added at the end. It's the layout of the whole page.
+
+#### Ingestion (event-driven, idempotent)
+
+**Upload or sync**Hash, dedupe, version, ACL
+
+**Route + parse**Layout, OCR, tables, figures (Ch. 10)
+
+**Extract**Schema-first fields with evidence
+
+**Validate**Types, rules, quote-on-page
+
+**Human review**Low confidence only
+
+**Store**SQL fields + chunk index
+
+#### Question answering
+
+**Route**Fact lookup, aggregate or open question
+
+**Retrieve**Hybrid + ACL + latest version
+
+**Rerank**
+
+**Answer**Numbered sources
+
+**Verify**Citation → page + bounding box
+
+**Audit log**
+
+- **Ingestion at scale.** An object store plus a queue (SQS, Service Bus, Kafka) and stateless parse workers that autoscale on queue depth. Each step is idempotent and keyed by file hash, so retries are safe. Failed documents go to a dead-letter queue with the reason.
+- **Extraction.** Schema-first: define the fields (claim ID, peril, amount, dates) as a typed model, and have the LLM or document-AI fill it with an *evidence quote and page* for each field. Validate types and business rules, and check the quote really appears on that page. Failures go to retry-with-errors, then to human review.
+- **Two stores, two kinds of question.** Extracted fields go to SQL ("total flood paid in Q3" is a query, not a retrieval). Chunks go to a hybrid index for open questions. A router decides which, or calls both.
+- **Citations.** Every chunk keeps doc ID, version, page and bounding box. The answer cites \[n\], the UI highlights the box on the page, and uncited sentences are rejected or flagged.
+- **Enterprise concerns.** ACLs enforced at retrieval time (never trust the LLM to withhold), PII handling, data residency, encryption, an audit trail of question, sources, answer and model version, and retention policies.
+- **Production-ready, for thousands of documents.** Incremental re-indexing, a versioned embedding model, a golden-set evaluation in CI, caching of frequent questions, rate limiting, cost tracking per tenant, dashboards for parse failures, retrieval recall and faithfulness, and a feedback button wired into the eval set.
+
+### Thousands of concurrent queries
+
+- Stateless async API servers behind a load balancer, autoscaled on concurrency and queue depth. Each request is mostly waiting on I/O, so async throughout (Chapter 29).
+- Vector and search indexes replicated for reads and sharded by tenant or collection. Embedding of queries batched on GPU workers, and caches for frequent queries and embeddings.
+- An LLM gateway: rate limiting per tenant, retries and fallbacks (Chapter 28), model routing to cut cost (Chapter 26), streaming responses, token accounting.
+- Back-pressure and graceful degradation: when the LLM tier saturates, return ranked documents without a generated answer instead of timing out.
+- Load-test to the p99 SLO, then add headroom: about 70% utilisation (Chapter 26).
+
+### The code: extraction that must prove itself
+
+```python
+# Document intelligence: schema-first extraction where every field carries its evidence
+import json
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+class Evidence(BaseModel):
+    page: int = Field(ge=1)
+    quote: str = Field(min_length=3)          # verbatim span from the page
+
+class ClaimFields(BaseModel):
+    claim_id: str = Field(pattern=r"^CLM-\d{5}$")
+    peril: str
+    paid_gbp: float = Field(ge=0)
+    evidence: dict[str, Evidence]             # one Evidence per extracted field
+
+    @field_validator("peril")
+    @classmethod
+    def known_peril(cls, v):
+        if v not in {"Flood", "Fire", "Theft", "Storm"}:
+            raise ValueError(f"unknown peril {v!r}")
+        return v
+
+def validate(llm_json: str, pages: dict[int, str]):
+    """Parse, type-check, then prove each quote exists on the cited page."""
+    try:
+        rec = ClaimFields.model_validate_json(llm_json)
+    except ValidationError as e:
+        return None, [err["msg"] for err in e.errors()]           # -> retry with the errors
+    missing = [f for f, ev in rec.evidence.items() if ev.quote not in pages.get(ev.page, "")]
+    return (rec, []) if not missing else (None, [f"unsupported: {m}" for m in missing])
+
+pages = {1: "| CLM-00007 | Fire | 2026-08-17 | 56,433 |"}
+good = {"claim_id": "CLM-00007", "peril": "Fire", "paid_gbp": 56433,
+        "evidence": {"paid_gbp": {"page": 1, "quote": "56,433"}, "peril": {"page": 1, "quote": "Fire"}}}
+bad = {**good, "paid_gbp": 65433, "evidence": {"paid_gbp": {"page": 1, "quote": "65,433"}}}
+print(validate(json.dumps(good), pages)[0])
+print(validate(json.dumps(bad), pages)[1])            # hallucinated number caught -> human queue
+print(validate(json.dumps({**good, "peril": "Asteroid"}), pages)[1])
+```
+
+📄 [`code/19-docintel/c21_docintel.py`](../code/19-docintel/c21_docintel.py). Output when run:
+
+    claim_id='CLM-00007' peril='Fire' paid_gbp=56433.0 evidence={'paid_gbp': Evidence(page=1, quote='56,433'), 'peril': Evidence(page=1, quote='Fire')}
+    ['unsupported: paid_gbp']
+    ["Value error, unknown peril 'Asteroid'"]
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+Typed extraction plus evidence turns "the model said so" into "page 4 says so". Splitting SQL from retrieval answers both lookup and aggregate questions properly.
+
+**Where it breaks**
+
+- Values computed across pages, like totals, have no single quote: cite the table instead.
+- Paraphrased evidence fails exact-match checks: use fuzzy matching with a threshold.
+- The human-review queue grows faster than reviewers can clear it.
+
+**How you'd know it's getting worse**
+
+- Field-level accuracy on a labelled sample.
+- Validation failure rate per template.
+- Review-queue size and age.
+- Citation click-through ("did the highlight support it?").
+- Dead-letter volume.
+
+### 🎤 Say it in the room
+
+> "I design around provenance. Ingestion is event-driven: files land in object storage, a queue fans out to autoscaling parse workers that are idempotent by file hash, and failures go to a dead-letter queue. Parsing routes documents to layout parsers, OCR or vision models, and emits typed blocks with page and bounding box. Extraction is schema-first: an LLM fills a Pydantic model with an evidence quote and page per field. I validate types and business rules, check that the quote is really on that page, and send low-confidence cases to human review. Fields go to SQL for aggregate questions, chunks go to a hybrid index for open ones, and a router picks. Answers cite numbered sources mapped to page highlights. Permissions are enforced in retrieval, everything is audit-logged, and a golden set runs in CI so quality is measured, not hoped for."
+
+### Follow-ups they'll ask
+
+How do you handle document versions?  
+Version metadata on every chunk, a "latest effective version" filter by default, and an explicit "as at date" query for history.
+
+How do you measure extraction quality?  
+A labelled sample per template, with field-level precision and recall and exact or tolerance match for numbers. Track it per document type, because averages hide broken templates.
+
+---
+[← Chapter 18](18-search.md) · [Contents](../README.md#chapters) · [Chapter 20 →](20-guardrails.md)

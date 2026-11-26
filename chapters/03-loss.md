@@ -1,0 +1,163 @@
+[← Chapter 2](02-bias.md) · [Contents](../README.md#chapters) · [Chapter 4 →](04-classical.md)
+
+# Chapter 3 · Why the confidently wrong model stopped learning
+
+*Asked in: AI Eng · Round 1 · Q3*
+
+> What is the difference between cross-entropy loss and mean squared error? What happens if you use MSE for a classification problem?
+
+A colleague trained a neural triage model with MSE because "a loss is a loss". It plateaued, and it plateaued worst on exactly the claims it got confidently wrong: genuine leakage scored at p = 0.01. Those were the claims we most needed it to learn from.
+
+![Icarus and the price of confidence](../art/loss.svg)
+
+> **The muse: Icarus and the price of confidence.** Icarus flew on wings of feather and wax, ignored his father's warning, climbed towards the sun, and fell into the sea. The higher he climbed, the further he fell. That's cross-entropy's whole personality. Be confidently wrong, with p near 0 for the truth, and −log p sends you plunging, with no bottom to the drop.
+>
+> **The bridge.** MSE puts a net under Icarus: the worst penalty is 1, so a confidently wrong model barely feels the fall and learns little from it. Cross-entropy lets the fall be as long as the arrogance deserves, and that steep slope is the gradient that teaches.
+
+### The maths
+
+    MSE = (1/n) Σ (yᵢ − pᵢ)²   ·   CE = −(1/n) Σ [yᵢ log pᵢ + (1 − yᵢ) log(1 − pᵢ)]
+     Both are maximum-likelihood losses, for different worlds. MSE is the negative log-likelihood of a Gaussian, so it suits real-valued targets. Cross-entropy is the negative log-likelihood of a Bernoulli (or categorical) outcome, so it suits labels. Now push the gradient back through a sigmoid, p = σ(z):
+     ∂CE/∂z = p − y      ∂MSE/∂z = 2(p − y) · p(1 − p)
+
+*The extra factor p(1 − p) goes to zero when the model is confident, including when it is confidently wrong.*
+
+With y = 1 and p = 0.001, cross-entropy sends back a gradient of almost −1: a loud correction. MSE sends back about −0.002, which barely registers. MSE through a sigmoid also makes logistic regression's loss *non-convex* in the weights, while cross-entropy keeps it convex. And MSE's penalty is capped at 1 however wrong you are, while cross-entropy (−log p) is unbounded, which is how it punishes confident mistakes. Cross-entropy also equals the label's entropy plus the KL divergence from the truth to your prediction, which ties it back to Shannon's information theory.
+
+> 🎛️ **Interactive figure:** True label y = 1. Slide the predicted probability and compare the two losses.. Open it on the [course site](https://arlbru.github.io/interview-forge/#loss).
+
+### Backpropagation: the chain rule, run backwards
+
+    ∂L/∂W₁ = ∂L/∂z₂ · ∂z₂/∂a₁ · ∂a₁/∂z₁ · ∂z₁/∂W₁
+
+*A forward pass computes and caches every intermediate value. The backward pass multiplies local derivatives from the loss back to each weight: one sweep gives every gradient, for roughly the cost of a second forward pass.*
+
+That's why the loss choice matters so much: the very first factor, ∂L/∂z, is p − y for cross-entropy, and everything upstream inherits it. Vanishing gradients happen when many small factors multiply (saturated sigmoids, deep plain RNNs). ReLU, residual connections, normalisation and careful initialisation keep them alive. Exploding gradients are tamed with clipping.
+
+```python
+# Backpropagation by hand: a 2-layer network, the chain rule, and a numerical gradient check
+import numpy as np
+rng = np.random.default_rng(42)
+X = rng.normal(size=(64, 3)); y = (X[:, 0] * X[:, 1] > 0).astype(float)    # a non-linear target
+
+W1, b1 = rng.normal(0, 0.5, (3, 8)), np.zeros(8)
+W2, b2 = rng.normal(0, 0.5, (8, 1)), np.zeros(1)
+
+def forward(W1, b1, W2, b2):
+    z1 = X @ W1 + b1; a1 = np.maximum(z1, 0)                  # linear -> ReLU
+    z2 = a1 @ W2 + b2; p = 1 / (1 + np.exp(-z2[:, 0]))         # linear -> sigmoid
+    loss = -np.mean(y * np.log(p + 1e-12) + (1 - y) * np.log(1 - p + 1e-12))
+    return loss, (z1, a1, p)
+
+def backward(cache):
+    z1, a1, p = cache
+    dz2 = (p - y)[:, None] / len(y)                           # ∂L/∂z2 = p − y  (chapter 3)
+    dW2, db2 = a1.T @ dz2, dz2.sum(0)                         # ∂z2/∂W2 = a1
+    da1 = dz2 @ W2.T                                          # send the error back through W2
+    dz1 = da1 * (z1 > 0)                                      # ReLU passes gradient only where z1 > 0
+    return X.T @ dz1, dz1.sum(0), dW2, db2
+
+loss, cache = forward(W1, b1, W2, b2)
+dW1 = backward(cache)[0]
+eps, i, j = 1e-5, 1, 3                                         # check one weight numerically
+Wp, Wm = W1.copy(), W1.copy(); Wp[i, j] += eps; Wm[i, j] -= eps
+numeric = (forward(Wp, b1, W2, b2)[0] - forward(Wm, b1, W2, b2)[0]) / (2 * eps)
+print(f"gradient check  backprop {dW1[i, j]:.6f}  numeric {numeric:.6f}")
+
+for step in range(2001):                                       # gradient descent
+    loss, cache = forward(W1, b1, W2, b2)
+    g = backward(cache)
+    W1, b1, W2, b2 = (w - 0.5 * gw for w, gw in zip((W1, b1, W2, b2), g))
+    if step % 500 == 0:
+        print(f"step {step:4d}  loss {loss:.3f}  train accuracy {np.mean((cache[2] > 0.5) == y):.2f}")
+```
+
+📄 [`code/03-loss/c42_backprop.py`](../code/03-loss/c42_backprop.py). Output when run:
+
+    gradient check  backprop -0.032533  numeric -0.032533
+    step    0  loss 0.667  train accuracy 0.58
+    step  500  loss 0.028  train accuracy 1.00
+    step 1000  loss 0.012  train accuracy 1.00
+    step 1500  loss 0.007  train accuracy 1.00
+    step 2000  loss 0.005  train accuracy 1.00
+
+### Descending the loss: the optimisers
+
+    SGD: θ ← θ − η∇L   Momentum: v ← βv + ∇L, θ ← θ − ηv   Adam: m ← β₁m + (1−β₁)g, s ← β₂s + (1−β₂)g², θ ← θ − η m̂ / (√ŝ + ε)
+
+*Momentum smooths noisy gradients like a ball rolling downhill. Adam also scales each parameter's step by its recent gradient size: the default for deep learning. AdamW decouples weight decay from that scaling.*
+
+The loss decides *where* the valley is. The optimiser decides how you walk down. Pair them with a learning-rate schedule (warm-up, then cosine decay) and gradient clipping for stable Transformer training.
+
+### The code
+
+```python
+# Chapter 3: the gradient each loss sends back to the logit z, when the truth is y = 1
+import numpy as np
+sigmoid = lambda z: 1 / (1 + np.exp(-z))
+
+print("   p     CE loss  CE grad   MSE loss  MSE grad")
+for p in [0.001, 0.01, 0.1, 0.5, 0.9, 0.99]:
+    ce_loss, ce_grad = -np.log(p), p - 1                  # dL/dz = p - y
+    mse_loss = (1 - p) ** 2
+    mse_grad = -2 * (1 - p) * p * (1 - p)                 # chain rule through sigmoid
+    print(f"{p:6.3f}  {ce_loss:7.3f}  {ce_grad:7.3f}   {mse_loss:7.3f}  {mse_grad:8.4f}")
+
+# Same model, same start, confidently wrong (z = -6). Train each loss for 50 steps.
+for name in ["cross-entropy", "mse"]:
+    z = -6.0
+    for _ in range(50):
+        p = sigmoid(z)
+        grad = (p - 1) if name == "cross-entropy" else -2 * (1 - p) ** 2 * p
+        z -= 1.0 * grad
+    print(f"{name:>13}: p(y=1) after 50 steps = {sigmoid(z):.3f}")
+```
+
+📄 [`code/03-loss/c03_loss.py`](../code/03-loss/c03_loss.py). Output when run:
+
+       p     CE loss  CE grad   MSE loss  MSE grad
+     0.001    6.908   -0.999     0.998   -0.0020
+     0.010    4.605   -0.990     0.980   -0.0196
+     0.100    2.303   -0.900     0.810   -0.1620
+     0.500    0.693   -0.500     0.250   -0.2500
+     0.900    0.105   -0.100     0.010   -0.0180
+     0.990    0.010   -0.010     0.000   -0.0002
+    cross-entropy: p(y=1) after 50 steps = 0.977
+              mse: p(y=1) after 50 steps = 0.003
+
+### ⚖️ The trade-off card
+
+**Why this**
+
+Cross-entropy is the likelihood of the labels, keeps gradients alive on confident mistakes and is convex for linear models. It's the default for classification.
+
+**Where it breaks**
+
+- Noisy labels: an unbounded loss chases mislabelled points, so use label smoothing or a robust loss.
+- Heavy imbalance: try weighted cross-entropy or focal loss.
+- Computing log(σ(z)) by hand is numerically unstable. Use the fused `BCEWithLogitsLoss`.
+
+**How you'd know it's getting worse**
+
+- Training loss flat while accuracy is poor.
+- Gradient norms collapsing early.
+- Calibration drift on a reliability diagram.
+- NaN losses, which mean an unstable log.
+
+### 🎤 Say it in the room
+
+> "MSE is the Gaussian likelihood, so it's for continuous targets. Cross-entropy is the Bernoulli or categorical likelihood, so it's for labels. The practical killer is the gradient. Through a sigmoid, cross-entropy's gradient with respect to the logit is simply p minus y. MSE's has an extra p times one-minus-p factor, which vanishes when the model is confidently wrong, exactly when you need the biggest correction. MSE also makes logistic regression non-convex and caps the penalty at 1. So with MSE, training is slow and gets stuck. I would still use MSE on probabilities as an evaluation metric: that's the Brier score, a proper scoring rule for calibration."
+
+### Follow-ups they'll ask
+
+Is MSE ever fine for classification?  
+As an evaluation metric (the Brier score), yes. As a training loss it can work with no sigmoid at the end, or in distillation on logits. It's just usually slower and worse.
+
+What about multi-class?  
+Softmax plus categorical cross-entropy, and the gradient is again p − y per class. Use the fused, numerically stable version (log-sum-exp).
+
+Regression with outliers?  
+MSE over-weights them. Huber or MAE are more robust, and quantile loss gives you intervals.
+
+---
+[← Chapter 2](02-bias.md) · [Contents](../README.md#chapters) · [Chapter 4 →](04-classical.md)
