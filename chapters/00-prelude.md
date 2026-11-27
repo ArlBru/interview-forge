@@ -10,6 +10,16 @@
 
 > Explain core machine learning concepts and their practical applications.
 
+> **📁 The case file · Prelude** · claims stage: **Notify**
+>
+> **The claims problem:** Before building anything, the claims director needs to know which kind of AI each part of the problem calls for.
+>
+> **What this chapter does for Bernoulli Re:** Maps the claims problem onto ML families: leakage scoring is supervised classification, spotting odd claims with no labels is anomaly detection, reading adjuster notes and photos needs deep learning, and choosing which claims to investigate is a decision problem.
+>
+> **In → out:** A business problem → the right family of methods for each part of it
+>
+> **Hands on to:** Chapter 1 builds the data foundation every one of those parts will share.
+
 On day one the claims director asked the question every executive asks: "Are we doing AI, machine learning or deep learning?" The honest answer was "all three, in different places, for different reasons". This prelude draws the map so the rest of the course has somewhere to sit.
 
 ![Linnaeus and the tree of methods](../art/foundations.svg)

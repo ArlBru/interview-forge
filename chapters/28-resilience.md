@@ -6,6 +6,16 @@
 
 > How do you handle API failures, retries, latency and token limits in production?
 
+> **📁 The case file · Chapter 28** · claims stage: **Run & improve**
+>
+> **The claims problem:** During a month-end surge, the LLM provider rate-limited the claims assistant and instant retries kept it down for twenty minutes.
+>
+> **What this chapter does for Bernoulli Re:** Makes the claims assistant resilient: retries with backoff, circuit breakers, fallback models, idempotent payment actions, and token budgets for long claim files.
+>
+> **In → out:** A flaky dependency → a claims service that degrades gracefully
+>
+> **Hands on to:** Chapter 29 speeds up the overnight document pipeline.
+
 Month-end, 4:55 p.m. The LLM provider started returning HTTP 429 (rate limited), the assistant retried instantly, every replica did the same, and the retry storm kept the provider down for twenty minutes. The model was fine. The *plumbing* around it wasn't. A GenAI app is a distributed system with a slow, expensive, sometimes-unavailable dependency at its heart. Design for it.
 
 ![Robert the Bruce and the spider](../art/resilience.svg)

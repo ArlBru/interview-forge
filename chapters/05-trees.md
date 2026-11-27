@@ -8,6 +8,16 @@
 
 > How do you approach feature selection and model optimization for large datasets?
 
+> **📁 The case file · Chapter 5** · claims stage: **Triage**
+>
+> **The claims problem:** The leakage scorer must work on tabular claims data (amounts, dates, perils, claimant history) and the team has to choose a model.
+>
+> **What this chapter does for Bernoulli Re:** Compares random forest, XGBoost and LightGBM on claims-like data and explains each one's behaviour, plus which claim features actually matter.
+>
+> **In → out:** The claims table → the triage model that ranks every new claim by leakage risk
+>
+> **Hands on to:** Chapter 6 measures it honestly, given that leakage is rare.
+
 Claims data is tabular: amounts, dates, perils, counts. On tabular data, tree ensembles still beat deep learning more often than not. So we held a bake-off, and the interesting part wasn't who won. It was *why* each one behaves as it does.
 
 ![Galton's ox and Michelangelo's marble](../art/trees.svg)
@@ -80,9 +90,9 @@ print(f"leaf weight w* = {-G / (H + 1.0):.3f}  (added to the log-odds of these r
 
 📄 [`code/05-trees/c04_trees.py`](../code/05-trees/c04_trees.py). Output when run:
 
-    RandomForest: PR-AUC 0.773   fit  98.5s
-         XGBoost: PR-AUC 0.805   fit   3.0s
-        LightGBM: PR-AUC 0.813   fit   3.6s
+    RandomForest: PR-AUC 0.773   fit  91.8s
+         XGBoost: PR-AUC 0.805   fit   2.8s
+        LightGBM: PR-AUC 0.813   fit   4.0s
     leaf weight w* = 0.559  (added to the log-odds of these rows)
 
 100,000 synthetic rows with 3% positives, on a two-core machine. Your numbers will differ. The pattern is the point: boosting beat bagging on PR-AUC, and was far faster here.

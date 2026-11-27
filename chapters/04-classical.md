@@ -10,6 +10,16 @@
 
 > Explain SVM and KNN.
 
+> **📁 The case file · Chapter 4** · claims stage: **Triage**
+>
+> **The claims problem:** Actuaries already price claim severity with GLMs and want to know where ML adds value, and the new embeddings are too big to store cheaply.
+>
+> **What this chapter does for Bernoulli Re:** Puts classical tools to work on claims: Poisson and Gamma GLMs for claim cost, nearest neighbours for 'claims like this', SVMs for sorting adjuster notes, PCA to shrink claim-note embeddings 20×.
+>
+> **In → out:** Claim attributes → expected severity, similar claims, compressed note vectors
+>
+> **Hands on to:** Chapter 5 runs the bake-off that picks the production scorer.
+
 Before the boosted trees won the bake-off, Bernoulli's actuaries showed us their own toolbox: regression models priced claim severity, a nearest-neighbour lookup found "claims like this one", a linear SVM sorted adjuster notes, and PCA shrank our 1,024-dimension embeddings before anyone paid for a bigger vector database. These tools are old. That's why they're still asked about.
 
 ![Plato's cave](../art/classical.svg)

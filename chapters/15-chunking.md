@@ -12,6 +12,16 @@
 
 > How would you improve retrieval accuracy? Why choose hybrid (BM25 + FAISS) over pure vector search?
 
+> **📁 The case file · Chapter 15** · claims stage: **Read**
+>
+> **The claims problem:** A coverage condition split across two chunks led the system to tell an adjuster a claim wasn't covered.
+>
+> **What this chapter does for Bernoulli Re:** Chunks policy wordings and claim files on their natural structure (sections, clauses, table rows), and searches them with both meaning and exact terms such as policy numbers and clause references.
+>
+> **In → out:** Parsed claim documents → searchable chunks that keep clauses intact
+>
+> **Hands on to:** Chapter 16 picks the embedding model and database to store them.
+
 Our first chunker cut every 1,000 characters. One chunk ended with "Gradual seepage is excluded" and the next began "unless notified within 14 days". The retriever found the first half, and the LLM confidently told an adjuster the claim wasn't covered. Chunk boundaries are meaning boundaries, so choose them on purpose.
 
 ![The Bayeux Tapestry](../art/chunking.svg)

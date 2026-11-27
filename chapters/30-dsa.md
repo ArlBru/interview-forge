@@ -10,6 +10,16 @@
 
 > Bain: walk through the architecture of your Order Book project; its use cases in high-frequency trading. Plus the classic ML-coding round: implement it from scratch.
 
+> **📁 The case file · Chapter 30** · claims stage: **Run & improve**
+>
+> **The claims problem:** The interviewers want to see you code, and the claims system is full of classic algorithm problems.
+>
+> **What this chapter does for Bernoulli Re:** Solves them in claims terms: the most frequent loss causes (top-k), a cache for repeated claim lookups (LRU), the second-largest claim, and a limit order book for anyone who has built trading systems.
+>
+> **In → out:** A whiteboard prompt → a correct, tested, explained solution
+>
+> **Hands on to:** Part V drills everything, starting with Chapter 31.
+
 The interviewer cares less about the answer than about how you get there. Use the same six steps every time: **clarify** (inputs, duplicates, empty cases), **examples** (including edge cases), **brute force** stated out loud with its complexity, **optimise** (what's repeated? what can a hash map, heap or two pointers remove?), **code** cleanly, and **test** by walking an example through and stating time and space.
 
 ![Young Gauss and the sum of 1 to 100](../art/dsa.svg)
@@ -265,7 +275,7 @@ print("streamed total paid matches:", np.isclose(sum(b.paid.sum() for b in read_
 
 📄 [`code/30-dsa/c43_python.py`](../code/30-dsa/c43_python.py). Output when run:
 
-    loop 18 ms vs vectorised 2.3 ms  (same result: True)
+    loop 28 ms vs vectorised 3.0 ms  (same result: True)
     region  claims       paid
          E   50323 91569357.0
          N   49621 89074597.0

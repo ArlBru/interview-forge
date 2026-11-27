@@ -10,6 +10,16 @@
 
 > How can a graph database help in RAG evaluation? Design an evaluation pipeline to detect hallucinations and retrieval failures.
 
+> **📁 The case file · Chapter 21** · claims stage: **Investigate**
+>
+> **The claims problem:** After 3,000 new 2027 policy wordings were uploaded, answers started quoting 2026 clauses.
+>
+> **What this chapter does for Bernoulli Re:** Evaluates the claims Q&A stage by stage and traces regressions to their cause, here near-duplicate old wordings crowding out the new ones, with a graph of policy facts as an answer key.
+>
+> **In → out:** A quality complaint → the broken stage, the fix, and a test so it can't recur
+>
+> **Hands on to:** Part III moves from reading claims to deciding on them, starting with Chapter 22.
+
 In November, legal uploaded 3,000 renewal wordings for 2027. By Friday adjusters said answers felt "off", and some quoted 2026 clauses. Nothing in the code had changed. Everything in the data had. This is the most common way production RAG breaks, and the most common interview scenario.
 
 ![Ariadne's thread](../art/degradation.svg)

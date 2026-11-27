@@ -6,6 +6,16 @@
 
 > From the AIMLInterviews 2026 question list: Compare SFT, DPO, GRPO and RLVR: the data they need, the extra models they require, and when to use each. Why does GRPO drop the critic? What are LoRA and QLoRA, and when is PEFT better than full fine-tuning?
 
+> **📁 The case file · Chapter 23** · claims stage: **Decide & act**
+>
+> **The claims problem:** The claims assistant must be polite, follow claims-handling procedure and decline what it shouldn't do, which a raw pre-trained model won't.
+>
+> **What this chapter does for Bernoulli Re:** Explains how a base model becomes a claims assistant: supervised examples of good claim responses, preference tuning on handler feedback, and LoRA adapters for Bernoulli Re's tone and templates.
+>
+> **In → out:** A general model + claims examples → an assistant that follows the insurer's standards
+>
+> **Hands on to:** Chapter 24 gives it tools and a human to answer to.
+
 A pre-trained model has read the internet and will happily continue any text, including a rude one. The model our adjusters use is polite, follows instructions and declines what it shouldn't do. Everything between those two states is post-training, and it's reinforcement learning (Chapter 22) meeting language.
 
 ![Pygmalion and Eliza](../art/posttraining.svg)

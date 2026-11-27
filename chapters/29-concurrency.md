@@ -6,6 +6,16 @@
 
 > In Python, when would you use threading, multiprocessing, or async I/O?
 
+> **📁 The case file · Chapter 29** · claims stage: **Run & improve**
+>
+> **The claims problem:** The nightly job embedding 400,000 claim-document chunks took nine hours, mostly waiting on the network.
+>
+> **What this chapter does for Bernoulli Re:** Chooses the right concurrency for each claims workload: async for API calls, processes for PDF parsing, threads for blocking libraries.
+>
+> **In → out:** A slow overnight claims pipeline → one that finishes in minutes
+>
+> **Hands on to:** Chapter 30 is the whiteboard round.
+
 The nightly ingestion job embedded 400,000 chunks with one API call at a time, and took nine hours. The fix wasn't a faster computer. The job spent 98% of its time waiting on the network. The question that picks the tool is: *what is my code waiting for, the network or the CPU?*
 
 ![Escoffier's kitchen](../art/concurrency.svg)
@@ -70,9 +80,9 @@ if __name__ == "__main__":        # required for multiprocessing on macOS/Window
     I/O  sequential (40 calls)          8.01s
     I/O  threads (20 workers)           0.40s
     I/O  asyncio (one thread)           0.20s
-    CPU  sequential (8 parses)          1.20s
-    CPU  threads (GIL serialises)       1.31s
-    CPU  processes (process pool)       0.59s
+    CPU  sequential (8 parses)          1.01s
+    CPU  threads (GIL serialises)       1.07s
+    CPU  processes (process pool)       0.53s
 
 Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.
 

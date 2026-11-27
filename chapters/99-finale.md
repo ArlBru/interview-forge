@@ -10,6 +10,16 @@
 
 > Bain: explain your projects, the technical decisions you made, one GitHub project end to end, why you built it, and your modelling choices. Draw the end-to-end ML pipeline. Accenture: describe a challenging project issue and its solution.
 
+> **📁 The case file · Finale** · claims stage: **Run & improve**
+>
+> **The claims problem:** 'Walk me through a project.' You now have one: the Bernoulli Re claims platform.
+>
+> **What this chapter does for Bernoulli Re:** Turns the build into a project narrative: the leakage problem, the data, the models, the losses, the evaluation, the deployment, what broke and the impact, plus the behavioural stories around it.
+>
+> **In → out:** Thirty-three chapters → a two-minute story and five-minute deep dives
+>
+> **Hands on to:** Your interview.
+
 You've just built one. Every chapter was a section of this answer. Swap in your real project and your measured numbers, and keep the skeleton: interviewers score structure, ownership ("I chose… because…") and honesty about what broke.
 
 ![The hero's journey](../art/walkthrough.svg)

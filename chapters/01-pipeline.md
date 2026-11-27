@@ -6,6 +6,16 @@
 
 > Given a dataset containing millions of records, how would you build an ML training and evaluation pipeline that supports experimentation and reproducibility?
 
+> **📁 The case file · Chapter 1** · claims stage: **Notify**
+>
+> **The claims problem:** Two million historical claims, re-extracted from a live claims system, gave two analysts two different answers.
+>
+> **What this chapter does for Bernoulli Re:** Builds the claims data pipeline: frozen snapshots of the claims and policy tables, splits by policyholder or by notification date so no claimant leaks across, and features computed only from what was known at first notification.
+>
+> **In → out:** Raw claims, policy and payment tables → a reproducible, leak-free training set
+>
+> **Hands on to:** Chapter 2 trains the first leakage model on it.
+
 In week one, two analysts ran "the same" notebook and got ROC-AUCs of 0.81 and 0.77. The culprits were boring, as they always are. One query read a table called `claims_latest` that had been reloaded overnight. One `df.sample()` had no seed. And one split was random, so claims from the same policyholder sat on both sides of it. Nothing was wrong with either model. The *pipeline* wasn't reproducible, so neither number meant anything.
 
 ![Heraclitus and the river](../art/pipeline.svg)

@@ -6,6 +6,16 @@
 
 > How would you design an ML experiment to compare two different models? Explain hypothesis, metrics, validation, and statistical significance.
 
+> **📁 The case file · Chapter 7** · claims stage: **Triage**
+>
+> **The claims problem:** LightGBM beat logistic regression by a hair on one split. The claims director asks: is that real, or luck?
+>
+> **What this chapter does for Bernoulli Re:** Designs the comparison: same claims, same folds, a corrected significance test, and an online trial on live notifications before switching.
+>
+> **In → out:** Two candidate triage models → a defensible decision to ship one
+>
+> **Hands on to:** Chapter 8 faces what happens once fraudsters notice the new model.
+
 LightGBM beat logistic regression by 0.004 PR-AUC on one split. The claims director asked the only question that matters: "Is that real?" In 1935 Ronald Fisher designed an experiment to test a lady who said she could tell whether milk was poured into the cup before the tea. The logic hasn't changed: decide the test before you look, and ask how surprising the result would be if nothing were going on.
 
 ![The lady tasting tea](../art/experiments.svg)

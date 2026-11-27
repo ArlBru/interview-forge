@@ -6,6 +6,16 @@
 
 > How would you extract useful information from messy PDFs with tables, charts, and multi-page dependencies, then make it searchable through RAG?
 
+> **📁 The case file · Chapter 13** · claims stage: **Read**
+>
+> **The claims problem:** Bordereaux, loss-adjuster reports and policy schedules arrive as PDFs: tables across pages, scanned forms, charts and running headers.
+>
+> **What this chapter does for Bernoulli Re:** Extracts claims data reliably: stitched tables (a 70-row claims bordereau across pages), OCR for scans, captions for charts, and every value tagged with its page for audit.
+>
+> **In → out:** Messy claim documents → clean, page-referenced text, tables and figures
+>
+> **Hands on to:** Chapter 14 adds the photos claimants upload.
+
 The quarterly bordereaux was a 40-page PDF. The claims table ran across nine pages, the running header "CONFIDENTIAL" appeared 40 times, and a chart of losses by peril existed only as pixels. Naive text extraction produced soup: rows separated from their column names, and the header showing up as the most "relevant" sentence in the corpus.
 
 ![The Archimedes Palimpsest](../art/pdfs.svg)

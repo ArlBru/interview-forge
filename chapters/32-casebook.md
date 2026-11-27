@@ -6,6 +6,16 @@
 
 > Every design problem listed in the AIMLInterviews system-design chapter and the Agentic-AI-Systems question bank: recommendation, search, ranking, NLP, vision, autonomous vehicles, fraud and abuse, GenAI and agentic systems, plus the inference and cost probes.
 
+> **📁 The case file · Chapter 32** · claims stage: **Run & improve**
+>
+> **The claims problem:** Design rounds ask for systems beyond claims: recommendations, ads, search, moderation, agents.
+>
+> **What this chapter does for Bernoulli Re:** Applies the same method you used for Bernoulli Re's claims platform to 46 other designs, with fraud and claims Q&A as the worked anchors.
+>
+> **In → out:** Any design prompt → a framed, measured, defended architecture
+>
+> **Hands on to:** Chapter 33 is the rapid-fire breadth round.
+
 Interviewers rarely want the "right" architecture. They want to watch you turn ambiguity into a measurable design and defend it. Two scaffolds, one for classic ML and one for GenAI, cover every problem below.
 
 ![Vitruvius: firmness, commodity, delight](../art/casebook.svg)

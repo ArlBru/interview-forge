@@ -8,6 +8,16 @@
 
 > Bain, Round 4: design an end-to-end solution for a real-world business scenario. Explain the architecture, components and data flow, and justify the design.
 
+> **📁 The case file · Chapter 8** · claims stage: **Triage**
+>
+> **The claims problem:** Three months after launch, precision slipped every week: organised claimants changed amounts, email domains and bank accounts.
+>
+> **What this chapter does for Bernoulli Re:** Treats claims fraud as adversarial: waits for labels to mature (fraud is confirmed weeks later), keeps a small random sample of claims paid without scrutiny for honest evaluation, and links claims through shared phones, addresses and bank details to expose rings.
+>
+> **In → out:** Claims plus their network of shared details → a scorer that keeps up with organised fraud
+>
+> **Hands on to:** Part II turns to the documents behind each claim, starting with Chapter 9.
+
 Three months after launch, the triage model's precision slipped every week. Nothing was broken. The fraudsters had read our rejections and adapted: smaller claims, new email domains, fresh bank accounts. Most ML assumes the world ignores your model. Fraud is the case where the world studies it. Lewis Carroll's Red Queen put it best: here, you must run as fast as you can just to stay in the same place.
 
 ![The Red Queen's race](../art/fraud.svg)

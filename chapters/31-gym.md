@@ -6,6 +6,16 @@
 
 > Implement the classics from scratch: linear and logistic regression with gradient descent, a decision-tree split, 2-D convolution, perceptron, linear SVM, Naive Bayes, matrix factorisation, a boosting step, leakage-free preprocessing, macro metrics; TF-IDF, BPE, positional encodings, a KV cache, padding masks; and the agent plumbing (argument validation, permissions, a bounded tool loop).
 
+> **📁 The case file · Chapter 31** · claims stage: **Run & improve**
+>
+> **The claims problem:** Interviews also ask you to write the building blocks of the claims models from scratch.
+>
+> **What this chapter does for Bernoulli Re:** Rebuilds every component used in the claims system, from regression and tree splits to tokenisers, KV caches and the agent's safety loop, each tested.
+>
+> **In → out:** Blank screen → working implementations you can explain
+>
+> **Hands on to:** Chapter 32 rehearses designing whole systems.
+
 The AIMLInterviews guide lists 41 ML-coding problems. Between this chapter and earlier ones, the course now implements nearly all of them, each with tests. The rule of the gym: say the maths first, write the smallest correct version, test an edge case out loud, then state time and space. Earlier chapters already cover: stable softmax and cross-entropy, k-means++, reservoir sampling and ROC-AUC (Chapter 30); attention (Chapter 9); sampling and causal masks (Chapter 11); LoRA (Chapter 10); contrastive loss and classifier-free guidance (Chapter 14); DPO (Chapter 23); cosine top-k retrieval (Chapter 18); sliding-window memory (Chapter 25); retries with idempotency (Chapters 24 and 28).
 
 ![Milo of Croton and the calf](../art/gym.svg)

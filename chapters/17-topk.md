@@ -8,6 +8,16 @@
 
 > How does cross-encoder reranking improve retrieval quality, and what are its latency trade-offs?
 
+> **📁 The case file · Chapter 17** · claims stage: **Read**
+>
+> **The claims problem:** Too few retrieved clauses and answers miss the exclusion. Too many and they quote last year's wording at triple the cost.
+>
+> **What this chapter does for Bernoulli Re:** Sets how many policy chunks reach the model, using measured recall on real coverage questions, with a reranker to keep the best clauses on top.
+>
+> **In → out:** Search results → the right handful of clauses for each answer
+>
+> **Hands on to:** Chapter 18 builds the 'similar past claims' search for investigators.
+
 Someone set k = 3 "to save tokens". Answers that needed the definition *and* the exclusion clause got half the story. Someone else set k = 40 "to be safe". Costs tripled, latency doubled, and the LLM started quoting the wrong year's wording. Neither number was chosen. Both were guessed.
 
 ![Goldilocks and the three bowls](../art/topk.svg)

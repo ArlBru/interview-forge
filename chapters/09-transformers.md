@@ -10,6 +10,16 @@
 
 > How do Transformers work, and why is attention important?
 
+> **📁 The case file · Chapter 9** · claims stage: **Read**
+>
+> **The claims problem:** The strongest fraud signal is in adjusters' free-text notes ('claimant changed their account twice'), and the tabular model can't read it.
+>
+> **What this chapter does for Bernoulli Re:** Explains the Transformer, the architecture behind every model that reads Bernoulli Re's notes, policy wordings and loss reports.
+>
+> **In → out:** Adjuster notes and policy text → contextual representations a model can use
+>
+> **Hands on to:** Chapter 10 decides how to adapt such models to claims language.
+
 The best fraud signal wasn't in the table. It was in free text: "insured changed their account of events twice". To read it, every model we use from here on, embedders, rerankers and LLMs, is a Transformer (Vaswani et al., 2017, "Attention Is All You Need").
 
 ![Narcissus at the pool](../art/transformers.svg)

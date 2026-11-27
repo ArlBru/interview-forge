@@ -6,6 +6,16 @@
 
 > Design a scalable recommendation or search system. Explain data ingestion, feature engineering, model selection, online inference, and monitoring.
 
+> **📁 The case file · Chapter 18** · claims stage: **Investigate**
+>
+> **The claims problem:** Adjusters want one button: show me the ten past claims most like this one, and how they ended.
+>
+> **What this chapter does for Bernoulli Re:** Builds the similar-claims search and recommender: candidate retrieval over two million claims, a ranking model, filters for permissions, and monitoring of whether results help.
+>
+> **In → out:** An open claim → its closest historical precedents and their outcomes
+>
+> **Hands on to:** Chapter 19 assembles everything into one claims document system.
+
 Adjusters asked for one button: open a claim, see the ten most similar past claims and how they ended. It's a search system and a recommender at the same time, and the design is the industry-standard funnel: cheap and wide first, expensive and precise last.
 
 ![Emma, the overconfident matchmaker](../art/search.svg)

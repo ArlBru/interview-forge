@@ -8,6 +8,16 @@
 
 > How do embeddings and vector databases work?
 
+> **📁 The case file · Chapter 16** · claims stage: **Read**
+>
+> **The claims problem:** Procurement wants 'the best vector database'. Bernoulli Re's real constraints are data residency, permissions and its existing platform.
+>
+> **What this chapter does for Bernoulli Re:** Chooses the embedding model by testing it on real adjuster questions, and the vector store by what the insurer can secure and run: permissions, residency, scale.
+>
+> **In → out:** Claims-document chunks → a governed, searchable index
+>
+> **Hands on to:** Chapter 17 decides how many chunks each answer should see.
+
 Procurement wanted a name: "Which is the best vector database?" The honest answer was "best for what?" An enterprise choice is mostly about constraints: data residency, permissions, existing platforms, operations staff. Benchmark scores come second.
 
 ![The map the size of the empire](../art/embeddings.svg)

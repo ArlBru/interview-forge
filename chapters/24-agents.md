@@ -12,6 +12,16 @@
 
 > Design a distributed multi-agent system processing 100K+ concurrent workflows, with idempotency, state consistency, fault recovery and exactly-once business effects despite retries and partial failures.
 
+> **📁 The case file · Chapter 24** · claims stage: **Decide & act**
+>
+> **The claims problem:** Above £50,000, nothing may happen without an adjuster's sign-off, and that sign-off might take four days.
+>
+> **What this chapter does for Bernoulli Re:** Builds the claims agent: it reads the policy, scores the claim, finds precedents, drafts a recommendation, then pauses for approval and resumes later without losing state, and never pays twice.
+>
+> **In → out:** A new claim → a recommended action, executed only after human approval
+>
+> **Hands on to:** Chapter 25 lets the assistant remember each adjuster's context.
+
 The final piece: an assistant that takes a new claim, looks up the policy (RAG), scores it (the triage model), searches similar claims, drafts a recommendation, and, for anything over £50,000, *waits* for an adjuster to approve before anything happens. The waiting is the hard part. A human might answer in four minutes or four days, and the server may restart in between.
 
 ![The Sorcerer's Apprentice](../art/agents.svg)

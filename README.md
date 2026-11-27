@@ -25,6 +25,21 @@ Each chapter follows the same shape:
 
 The [interactive site](docs/index.html) adds 9 live figures (bias–variance, loss gradients, precision–recall, McNemar, attention with tied weights, PCA, Top-K, value iteration, batching), a searchable design casebook, a flashcard deck with quiz mode, and "I can teach this back" progress tracking.
 
+## The claims problem, and where each chapter fits
+
+Bernoulli Re has two million historical claims, forty thousand new ones a year, and an investigations team that can review only 200 a month, while roughly one claim in seventy involves leakage (overpayment, error or fraud). The course builds the system that fixes this, following a claim through its lifecycle. Every chapter opens with a **📁 case file**: the claims problem at that point, what the chapter does for Bernoulli Re, its input → output, and what it hands to the next chapter.
+
+| Stage | What happens to the claim | Chapters |
+|---|---|---|
+| **Notify** | a claim arrives (first notification of loss) | [Prelude](chapters/00-prelude.md), [Ch. 1](chapters/01-pipeline.md) |
+| **Triage** | score it: pay fast or look closer? | [Ch. 2](chapters/02-bias.md), [Ch. 3](chapters/03-loss.md), [Ch. 4](chapters/04-classical.md), [Ch. 5](chapters/05-trees.md), [Ch. 6](chapters/06-imbalance.md), [Ch. 7](chapters/07-experiments.md), [Ch. 8](chapters/08-fraud.md) |
+| **Read** | understand the policy, the documents and the photos | [Ch. 9](chapters/09-transformers.md), [Ch. 10](chapters/10-bert.md), [Ch. 11](chapters/11-llm.md), [Ch. 12](chapters/12-rag.md), [Ch. 13](chapters/13-pdfs.md), [Ch. 14](chapters/14-multimodal.md), [Ch. 15](chapters/15-chunking.md), [Ch. 16](chapters/16-embeddings.md), [Ch. 17](chapters/17-topk.md) |
+| **Investigate** | find similar claims, gather evidence, decide whom to refer | [Ch. 18](chapters/18-search.md), [Ch. 19](chapters/19-docintel.md), [Ch. 20](chapters/20-guardrails.md), [Ch. 21](chapters/21-degradation.md) |
+| **Decide & act** | pay, query or refer, with a human where it matters | [Ch. 22](chapters/22-rl.md), [Ch. 23](chapters/23-posttraining.md), [Ch. 24](chapters/24-agents.md), [Ch. 25](chapters/25-memory.md) |
+| **Run & improve** | keep it fast, safe, cheap and accurate in production | [Ch. 26](chapters/26-production.md), [Ch. 27](chapters/27-deploy.md), [Ch. 28](chapters/28-resilience.md), [Ch. 29](chapters/29-concurrency.md) |
+
+Part V (Chapters 30–33) and the finale turn the finished system into interview practice and your project story.
+
 ## Interview loops covered
 
 AI engineering (general) · PwC AI Engineer · Wipro AI Engineer · Accenture GenAI Engineer · Accenture AI/ML Engineer · Bain AI/ML Engineer · Apple Senior AI/ML Engineer · the Stripe Transaction Risk MLE role (implied questions) · the [AIMLInterviews](https://github.com/alirezadir/AIMLInterviews) and [Agentic-AI-Systems](https://github.com/alirezadir/Agentic-AI-Systems) study guides · a 19-topic AI engineering study map.

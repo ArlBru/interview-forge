@@ -12,6 +12,16 @@
 
 > How do you handle class imbalance, and when would you prioritize precision over recall?
 
+> **📁 The case file · Chapter 6** · claims stage: **Triage**
+>
+> **The claims problem:** Only about 1 claim in 70 involves leakage, so a model that flags nothing looks 98.5% 'accurate'.
+>
+> **What this chapter does for Bernoulli Re:** Measures the triage model in the terms the investigations team lives by: of the claims we refer, how many are real (precision), how much leakage we catch (recall), and precision at their 200-a-month review capacity.
+>
+> **In → out:** Model scores → a referral threshold the investigations team can afford
+>
+> **Hands on to:** Chapter 7 proves that a new model is genuinely better before it replaces the old one.
+
 The first dashboard proudly said 98.5% accuracy. The model predicted "legitimate" for every claim. With 1.5% positives, doing nothing scores 98.5%. Accuracy rewards you for agreeing with the majority, and on rare events the majority is the uninteresting class.
 
 ![The boy who cried wolf](../art/imbalance.svg)

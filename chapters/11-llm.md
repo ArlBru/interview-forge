@@ -6,6 +6,16 @@
 
 > From the AIMLInterviews 2026 question list: What is the KV cache and how does its memory scale? MHA vs MQA vs GQA? What is RoPE? Explain temperature, top-k and top-p. How does speculative decoding work? What is a Mixture-of-Experts model, and what's the difference between active and total parameters?
 
+> **📁 The case file · Chapter 11** · claims stage: **Read**
+>
+> **The claims problem:** The CFO asks why policy answers cost more at 4 p.m. than at 4 a.m. and why the same question gets different wording.
+>
+> **What this chapter does for Bernoulli Re:** Explains what an LLM does with a claims question: tokens, the KV cache that limits how many adjusters it can serve at once, the temperature setting that makes answers vary, and the levers that cut cost.
+>
+> **In → out:** An adjuster's question → an answer, with its cost and variability explained
+>
+> **Hands on to:** Chapter 12 grounds those answers in Bernoulli Re's own documents.
+
 Bernoulli's CFO looked at the inference bill and asked why answers cost more at 4 p.m. than at 4 a.m., and why the same question sometimes got different wording. Answering means opening the box: how text becomes tokens, how each new token is chosen, and where the memory goes.
 
 ![The oracle's temperature](../art/llm.svg)

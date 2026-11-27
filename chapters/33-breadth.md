@@ -6,6 +6,16 @@
 
 > The remaining breadth questions from the guides: stages of building a model, splits and cross-validation, missing data, outliers, sampling, trees, AdaBoost, LDA, Naive Bayes, MLE/MAP, GMMs, DBSCAN, HMMs, LSA, ICA, t-SNE, similarity metrics, CNNs, RNNs and LSTMs, dropout, seq2seq, word embeddings, transfer learning, attention variants, ALiBi, FlashAttention, quantisation methods, serving internals, decoding, benchmarks, preference-optimisation variants, context engineering, MCP vs A2A, agent harnesses and agent evaluation.
 
+> **📁 The case file · Chapter 33** · claims stage: **Run & improve**
+>
+> **The claims problem:** Breadth rounds fire quick questions across all of ML.
+>
+> **What this chapter does for Bernoulli Re:** Collects the remaining concepts, many tied back to where they'd appear in a claims system, for fast recall.
+>
+> **In → out:** A quick question → a definition, a why, and a trade-off
+>
+> **Hands on to:** The finale turns the whole build into your interview story.
+
 Each card is answered in the house style: definition, then how and why, then the trade-off. Open a card to check yourself. Search or filter to drill one area, or press "Quiz mode" to close them all and test yourself cold.
 
 Classic MLML versus traditional programming?

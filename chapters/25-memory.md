@@ -8,6 +8,16 @@
 
 > Implement long-term memory for millions of agent sessions, handling semantic retrieval, memory conflicts, temporal validity, privacy isolation and stale information, without ever-growing context windows.
 
+> **📁 The case file · Chapter 25** · claims stage: **Decide & act**
+>
+> **The claims problem:** An adjuster asked about the excess for escape of water, then 'and for fire?', and the assistant forgot which policy they meant.
+>
+> **What this chapter does for Bernoulli Re:** Gives the claims assistant memory: the conversation so far, a running summary, and each adjuster's lasting preferences and caseload, kept separate per user and deletable.
+>
+> **In → out:** A conversation about a claim → answers that keep the claim's context
+>
+> **Hands on to:** Part IV ships all of it, starting with Chapter 26.
+
 An adjuster asked, "What's the excess for escape of water?", got a good answer, then typed "and for fire?" The assistant replied: "Could you tell me which policy you mean?" Every LLM call is stateless. The model remembers nothing between calls. "Memory" is entirely what *we* decide to put back into the next prompt, so it's a design problem, not a feature you switch on.
 
 ![Simonides' memory palace](../art/memory.svg)

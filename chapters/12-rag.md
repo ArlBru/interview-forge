@@ -12,6 +12,16 @@
 
 > Why use an LLM in RAG instead of simply retrieving documents?
 
+> **📁 The case file · Chapter 12** · claims stage: **Read**
+>
+> **The claims problem:** Adjusters ask 'is gradual seepage covered under the 2026 wording?' and need an answer they can quote back to the policyholder.
+>
+> **What this chapter does for Bernoulli Re:** Builds retrieval-augmented generation over the policy library: find the right clauses, answer only from them, cite the page, and say 'not found' rather than guess.
+>
+> **In → out:** A coverage question → a cited answer from the actual policy wording
+>
+> **Hands on to:** Chapter 13 tackles the messy PDFs those wordings live in.
+
 Adjusters asked: "Is gradual seepage covered under the 2026 wording?" An LLM on its own will answer fluently and possibly wrongly. Retrieval-augmented generation (Lewis et al., 2020) turns a closed-book exam into an open-book one. Find the right pages first, then answer only from them, and show your working.
 
 ![Borges' Library of Babel](../art/rag.svg)

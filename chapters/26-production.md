@@ -8,6 +8,16 @@
 
 > How would you reduce LLM inference costs by 70% while maintaining quality? Design a model-routing architecture (small vs frontier) with P99 under 2 s and quality SLAs, and validate the routing policy.
 
+> **📁 The case file · Chapter 26** · claims stage: **Run & improve**
+>
+> **The claims problem:** At month-end the claims portal calls the models 2,000 times a second, with a 100 ms budget and a growing LLM bill.
+>
+> **What this chapter does for Bernoulli Re:** Makes scoring fast and cheap: quantisation, batching, caching, and routing easy claims questions to a small model and hard ones to a frontier model.
+>
+> **In → out:** Peak claim volumes → answers within budget, at a fraction of the cost
+>
+> **Hands on to:** Chapter 27 deploys it and watches it.
+
 The claims portal calls our models on every claim submission. At month-end that's 2,000 requests a second, with a 100 ms budget at p99. First rule: *measure before you optimise*. Profile end to end, because the model is often not the slow part. Feature fetching and network hops usually are.
 
 ![The London bus and the taxi rank](../art/production.svg)
@@ -76,10 +86,10 @@ print(f"concurrency needed: {lam * w:.0f} requests in flight")
 📄 [`code/26-production/c10_production.py`](../code/26-production/c10_production.py). Output when run:
 
     memory 1.05 MB -> 0.26 MB, max output error 0.0404
-    batch   1:  0.012 ms/batch      81,039 items/s
-    batch   8:  0.085 ms/batch      93,976 items/s
-    batch  64:  0.270 ms/batch     237,042 items/s
-    batch 256:  0.906 ms/batch     282,688 items/s
+    batch   1:  0.012 ms/batch      80,816 items/s
+    batch   8:  0.086 ms/batch      92,907 items/s
+    batch  64:  0.336 ms/batch     190,227 items/s
+    batch 256:  1.223 ms/batch     209,286 items/s
     concurrency needed: 50 requests in flight
 
 ### Cutting LLM cost by 70% without losing quality

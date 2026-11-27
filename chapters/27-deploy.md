@@ -10,6 +10,16 @@
 
 > How have you containerised an ML project? How would you deploy with Docker and Kubernetes and handle production inference? (And Apple: a model performs well in training but poorly in production. How do you debug it?)
 
+> **📁 The case file · Chapter 27** · claims stage: **Run & improve**
+>
+> **The claims problem:** Six weeks after go-live, weekly accuracy fell from 0.89 to 0.69.
+>
+> **What this chapter does for Bernoulli Re:** Deploys the triage model as a service and monitors claims inputs by channel. That's how the team found that one claims channel had started sending hours instead of days, and fixed the pipeline rather than the model.
+>
+> **In → out:** A trained model → a monitored claims service, and a drop traced to its cause
+>
+> **Hands on to:** Chapter 28 hardens the LLM calls behind it.
+
 We shipped the triage model as a FastAPI service in a Docker image. Six weeks later, on a Monday, the weekly accuracy check went from 0.89 to 0.69. Nobody had touched the model. Something upstream had touched the data. The model was innocent, and the monitoring was what proved it.
 
 ![The canary in the coal mine](../art/deploy.svg)

@@ -8,6 +8,16 @@
 
 > How would you identify and fix overfitting in a production ML model?
 
+> **📁 The case file · Chapter 2** · claims stage: **Triage**
+>
+> **The claims problem:** The first leakage model scored 99.6% on last year's claims and fell apart on this month's notifications.
+>
+> **What this chapter does for Bernoulli Re:** Diagnoses why: the model memorised specific historical claims (variance) instead of learning what leakage looks like. Shows how to find the model that generalises to claims it has never seen.
+>
+> **In → out:** A model that memorises past claims → one that predicts new ones
+>
+> **Hands on to:** Chapter 3 fixes how the model learns from its worst mistakes.
+
 Our first triage model was a single deep decision tree. Training accuracy was 99.6%. On next month's claims it fell apart. It hadn't learned what suspicious looks like. It had memorised which claim IDs were suspicious last year, like a student who learns the past papers instead of the subject.
 
 ![Procrustes' bed and Funes the Memorious](../art/bias.svg)

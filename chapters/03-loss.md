@@ -6,6 +6,16 @@
 
 > What is the difference between cross-entropy loss and mean squared error? What happens if you use MSE for a classification problem?
 
+> **📁 The case file · Chapter 3** · claims stage: **Triage**
+>
+> **The claims problem:** The neural triage model barely learned from the claims it was most confidently wrong about: genuine leakage scored at 1%.
+>
+> **What this chapter does for Bernoulli Re:** Chooses the loss that turns those confident misses into the biggest corrections (cross-entropy), plus backpropagation and the optimisers that apply them.
+>
+> **In → out:** Claim features + leakage labels → a model that learns hardest from its costliest errors
+>
+> **Hands on to:** Chapter 4 brings in the actuaries' classical tools alongside it.
+
 A colleague trained a neural triage model with MSE because "a loss is a loss". It plateaued, and it plateaued worst on exactly the claims it got confidently wrong: genuine leakage scored at p = 0.01. Those were the claims we most needed it to learn from.
 
 ![Icarus and the price of confidence](../art/loss.svg)

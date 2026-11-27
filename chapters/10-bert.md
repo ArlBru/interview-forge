@@ -10,6 +10,16 @@
 
 > What are the different prompting techniques?
 
+> **📁 The case file · Chapter 10** · claims stage: **Read**
+>
+> **The claims problem:** Three camps want to fine-tune BERT on adjuster notes, prompt an LLM, or fine-tune an LLM on the whole policy library.
+>
+> **What this chapter does for Bernoulli Re:** Matches each approach to a claims job: a fine-tuned BERT to classify notes by peril at volume, prompting to draft claim summaries, RAG for policy questions, fine-tuning only for house style.
+>
+> **In → out:** Notes, wordings and examples → the right adaptation for each claims task
+>
+> **Hands on to:** Chapter 11 opens up the LLM itself, to explain the bill and the behaviour.
+
 The team split into camps. One wanted a fine-tuned BERT to classify adjuster notes. One wanted GPT-style prompts for everything. One wanted to fine-tune an LLM on the whole policy library. All three were right about something, and the trick is knowing which problem each one solves.
 
 ![Sherlock Holmes and Scheherazade](../art/bert.svg)

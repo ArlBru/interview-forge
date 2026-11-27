@@ -10,6 +10,16 @@
 
 > Design an enterprise-grade RAG application, or an architecture for a GenAI application, handling thousands of concurrent queries.
 
+> **📁 The case file · Chapter 19** · claims stage: **Investigate**
+>
+> **The claims problem:** Compliance wants every number in an answer traceable to the exact place on the exact page.
+>
+> **What this chapter does for Bernoulli Re:** Designs Bernoulli Re's claims document intelligence platform: ingestion at scale, field extraction with evidence (claim ID, peril, amount paid), human review of low-confidence fields, cited Q&A, and thousands of concurrent users.
+>
+> **In → out:** Every claims document → structured, cited, audited claim data and answers
+>
+> **Hands on to:** Chapter 20 protects it from manipulated documents.
+
 Compliance gave us the acceptance test: "Every number the system gives me, I want to click and see the exact place on the exact page it came from." That one sentence shapes the whole design. Provenance isn't a feature added at the end. It's a field carried from parse to answer.
 
 ![The glossed manuscript](../art/docintel.svg)
