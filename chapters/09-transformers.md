@@ -2,7 +2,7 @@
 
 # Chapter 9 · Reading the adjusters' notes: attention, and the matrices that must not match
 
-*Asked in: AI Eng · Round 1 · Q2 · Wipro · Round 1 · Q1 · Accenture GenAI · R1 · Q3 · Accenture AI/ML · R2 · Q3*
+*Asked in: AI Eng · Round 1 · Q2 · Wipro · Round 1 · Q1 · Accenture GenAI · R1 · Q3 · Accenture AI/ML · R2 · Q3 · Core-18 · Q12*
 
 > Explain the Transformer architecture. What happens if the query, key, and value weight matrices are identical?
 

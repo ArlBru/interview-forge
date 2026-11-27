@@ -92,7 +92,7 @@
 <section class="band ch" id="agents"><div class="wrap"><div class="read">
  <p class="no">Chapter 24</p>
  <h2>An agent that knows when to stop and ask</h2>
- <div class="tags"><span class="tag pwc">PwC · Stage 2 · Q1</span><span class="tag pwc">PwC · Stage 1 · Q4</span><span class="tag acn">Accenture GenAI · R2 · Q13</span><span class="tag acn2">Accenture AI/ML · R1 · Q1</span><span class="tag apple">Apple · R3 · Q1</span></div>
+ <div class="tags"><span class="tag pwc">PwC · Stage 2 · Q1</span><span class="tag pwc">PwC · Stage 1 · Q4</span><span class="tag acn">Accenture GenAI · R2 · Q13</span><span class="tag acn2">Accenture AI/ML · R1 · Q1</span><span class="tag apple">Apple · R3 · Q1</span><span class="tag core">Tutorial · build an agent from scratch</span></div>
  <blockquote class="q">Explain an agentic AI architecture, why you used LangGraph or LangChain, and what alternatives you considered.</blockquote>
  <blockquote class="q">How would you add Human-in-the-Loop to LangGraph, including pausing and resuming agent execution?</blockquote>
  <blockquote class="q">Explain LangChain and its architecture. How would you build an AI agent using LangGraph?</blockquote>
@@ -138,6 +138,18 @@
   <li><b>Observability and evaluation:</b> callbacks and tracing, with LangSmith as the hosted option.</li>
  </ul>
  @@CODE:c29_lcel@@
+ <h3>Build one from scratch: a research agent in six steps</h3>
+ <p>Tutorials for beginners usually build the same thing: a research agent that calls an LLM (Claude or GPT), uses tools, and returns structured output your code can rely on. Here is that build for Bernoulli Re, with every step visible, so you can explain what a framework's one-liner does underneath:</p>
+ <ul class="tight">
+  <li><b>Set up the model and the API key.</b> A virtual environment, a <code>.env</code> file kept out of git, and one line to create the chat model.</li>
+  <li><b>Define the output.</b> A Pydantic model describes the answer you want (topic, summary, sources, tools used), and a parser adds its format instructions to the prompt.</li>
+  <li><b>Write the prompt template.</b> System instructions, the user's query, and an <em>agent scratchpad</em> where tool calls and results accumulate.</li>
+  <li><b>Add tools.</b> Prebuilt ones (web search, Wikipedia) or your own: a decorated Python function whose docstring and type hints become the schema the model reads. Good descriptions decide whether the model picks the right tool.</li>
+  <li><b>Run the loop.</b> Call the model; if it requests tools, execute them and append the results; repeat until it answers, with a step limit. That loop is all an "agent executor" is.</li>
+  <li><b>Parse the output.</b> Validate the final text against the Pydantic model, and retry with the error if it fails.</li>
+ </ul>
+ @@CODE:c47_agent_from_scratch@@
+ <p class="note">The scripted model stands in for <code>ChatAnthropic(...).bind_tools(tools)</code>, so the file runs without an API key. Swap one line for the real thing. From here, the rest of this chapter adds what production needs: checkpoints, human approval, permission gates and idempotent side effects.</p>
  <h3>Function calling, and LlamaIndex</h3>
  <p><b>Function calling</b> is the mechanism under every agent. You describe tools as JSON schemas (name, description, typed parameters). The model replies with a structured tool call instead of text. <em>Your code</em> validates the arguments, executes the call and returns the result as a tool message. The model continues until it answers. The model never runs anything itself, which is why the gate in Chapter 20 sits exactly there. Planning patterns sit on top: ReAct (think, act, observe), plan-and-execute (plan the steps, then run them), and reflection (check the result, retry).</p>
  <p><b>LlamaIndex</b> is the retrieval-first counterpart to LangChain: data connectors and readers, node parsers (chunking), indexes (vector, keyword, summary, knowledge graph), retrievers, query engines and chat engines (retrieve + synthesise), response synthesisers, and event-driven Workflows for agents. Choose LlamaIndex when the hard part is getting data in and retrieving it well, LangChain and LangGraph when the hard part is orchestration. Many teams use both, or neither, preferring plain Python with the provider SDK.</p>
@@ -291,10 +303,11 @@
 <section class="band ch" id="deploy"><div class="wrap"><div class="read">
  <p class="no">Chapter 27</p>
  <h2>Deploy it, watch it, and the Monday the accuracy fell</h2>
- <div class="tags"><span class="tag wipro">Wipro · Round 1 · Q7</span><span class="tag wipro">Wipro · Round 2 · Q4</span><span class="tag apple">Apple · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · Deployment round</span></div>
+ <div class="tags"><span class="tag wipro">Wipro · Round 1 · Q7</span><span class="tag wipro">Wipro · Round 2 · Q4</span><span class="tag apple">Apple · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · Deployment round</span><span class="tag core">Core-18 · Q15</span><span class="tag core">Core-18 · Q16</span><span class="tag core">Core-18 · Q17</span></div>
  <blockquote class="q">How do you deploy a model with FastAPI and Docker, and monitor it in production?</blockquote>
  <blockquote class="q">Your deployed model's accuracy suddenly drops. How do you investigate and fix it?</blockquote>
  <blockquote class="q">How have you containerised an ML project? How would you deploy with Docker and Kubernetes and handle production inference? (And Apple: a model performs well in training but poorly in production. How do you debug it?)</blockquote>
+ <blockquote class="q">How would you deploy a trained model as an API? What is model drift, and how would you monitor it?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 27</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class=""><span>Notify</span></li><li class=""><span>Triage</span></li><li class=""><span>Read</span></li><li class=""><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class="on"><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>Six weeks after go-live, weekly accuracy fell from 0.89 to 0.69.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Deploys the triage model as a service and monitors claims inputs by channel. That's how the team found that one claims channel had started sending hours instead of days, and fixed the pipeline rather than the model.</dd><dt>In → out</dt><dd>A trained model → a monitored claims service, and a drop traced to its cause</dd><dt>Hands on to</dt><dd>Chapter 28 hardens the LLM calls behind it.</dd></dl></div>
 
  <p>We shipped the triage model as a FastAPI service in a Docker image. Six weeks later, on a Monday, the weekly accuracy check went from 0.89 to 0.69. Nobody had touched the model. Something upstream had touched the data. The model was innocent, and the monitoring was what proved it.</p>
@@ -444,10 +457,11 @@
 <section class="band ch" id="dsa"><div class="wrap"><div class="read">
  <p class="no">Chapter 30</p>
  <h2>The whiteboard round: think out loud, then code</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q4</span><span class="tag wipro">Wipro · Round 2 · Q3</span><span class="tag bain">Bain · R2 · Q2, Q4</span><span class="tag repo">AIMLInterviews · ML coding</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q4</span><span class="tag wipro">Wipro · Round 2 · Q3</span><span class="tag bain">Bain · R2 · Q2, Q4</span><span class="tag repo">AIMLInterviews · ML coding</span><span class="tag core">Core-18 · Q1</span><span class="tag core">Core-18 · Q2</span><span class="tag core">Core-18 · Q3</span></div>
  <blockquote class="q">Write Python code to solve a medium-level data structures and algorithms problem. Explain your approach, time complexity, and space complexity.</blockquote>
  <blockquote class="q">Python: find the second-largest element in a list, with time and space complexity.</blockquote>
  <blockquote class="q">Bain: walk through the architecture of your Order Book project; its use cases in high-frequency trading. Plus the classic ML-coding round: implement it from scratch.</blockquote>
+ <blockquote class="q">How do lists, tuples, sets and dictionaries differ? How would you handle missing values, duplicates and outliers? What is the difference between NumPy arrays and pandas DataFrames?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 30</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class=""><span>Notify</span></li><li class=""><span>Triage</span></li><li class=""><span>Read</span></li><li class=""><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class="on"><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>The interviewers want to see you code, and the claims system is full of classic algorithm problems.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Solves them in claims terms: the most frequent loss causes (top-k), a cache for repeated claim lookups (LRU), the second-largest claim, and a limit order book for anyone who has built trading systems.</dd><dt>In → out</dt><dd>A whiteboard prompt → a correct, tested, explained solution</dd><dt>Hands on to</dt><dd>Part V drills everything, starting with Chapter 31.</dd></dl></div>
 
  <p>The interviewer cares less about the answer than about how you get there. Use the same six steps every time: <b>clarify</b> (inputs, duplicates, empty cases), <b>examples</b> (including edge cases), <b>brute force</b> stated out loud with its complexity, <b>optimise</b> (what's repeated? what can a hash map, heap or two pointers remove?), <b>code</b> cleanly, and <b>test</b> by walking an example through and stating time and space.</p>
@@ -473,6 +487,16 @@
  <p>An order book holds resting buy orders (bids) and sell orders (asks). An incoming order matches against the best opposite price, earliest order first (price-time priority), and any remainder rests on the book. Two heaps give O(log n) inserts and O(1) best-price lookups. Cancellations are marked and lazily removed when they reach the top. In real exchanges, each price level is a FIFO queue in a sorted map, and the matching engine is single-threaded per instrument for determinism.</p>
  <p><b>Why it matters in high-frequency trading:</b> the book <em>is</em> the market's state. Features like the bid–ask spread, mid-price, order-book imbalance (bid volume minus ask volume, divided by their sum) and queue position are short-horizon predictors of price moves. And at HFT speeds, latency (microseconds), memory layout and determinism matter more than model complexity, which is why such systems are written in C++ or Rust, with Python for research.</p>
  @@CODE:c36_orderbook@@
+ <h3>Python and data essentials: containers, NumPy vs pandas, cleaning</h3>
+ <table class="stack"><thead><tr><th>Type</th><th>Ordered</th><th>Mutable</th><th>Duplicates</th><th>Lookup</th><th>Use for</th></tr></thead><tbody>
+  <tr><td>list</td><td>Yes</td><td>Yes</td><td>Yes</td><td>O(n) search</td><td>Sequences you append to and iterate</td></tr>
+  <tr><td>tuple</td><td>Yes</td><td>No</td><td>Yes</td><td>O(n) search</td><td>Fixed records; hashable, so usable as dict keys (claim_id, year)</td></tr>
+  <tr><td>set</td><td>No</td><td>Yes</td><td>No</td><td>O(1) average</td><td>Membership tests, de-duplication, set algebra</td></tr>
+  <tr><td>dict</td><td>Insertion order</td><td>Yes</td><td>Unique keys</td><td>O(1) average</td><td>Key → value mappings, counting, caches</td></tr>
+ </tbody></table>
+ <p style="margin-top:12px"><b>NumPy versus pandas:</b> a NumPy array is one block of a single dtype with positional indexing and fast vectorised maths: model inputs, matrices, embeddings. A pandas DataFrame is a labelled table of columns that can each have a different type, with indexes, joins, group-bys, missing-value handling and time series: claims extracts, feature engineering. pandas is built on NumPy, and <code>.to_numpy()</code> hands the numbers to a model.</p>
+ <p><b>Cleaning a claims extract:</b> <em>duplicates</em>: decide the business key and which version wins (here, the latest update per claim). <em>Missing values</em>: ask whether missingness is informative, add an indicator, impute with training-set statistics or use a model that handles NaNs. <em>Outliers</em>: flag with IQR or z-scores, then investigate. A £250,000 claim may be a genuine large loss to keep, cap or model separately, not an error to delete.</p>
+ @@CODE:c48_python_basics@@
  <h3>Python and data fluency</h3>
  <p>Many screens open with "write some Python" before any ML. What they check: vectorising instead of looping, merging safely (declaring the cardinality you expect), groupby and aggregation, generators for streaming large files, type hints, and small tests. These habits show up in every other chapter's code.</p>
  @@CODE:c43_python@@
@@ -735,7 +759,7 @@
 <section class="band ch" id="walkthrough" style="background:var(--panel)"><div class="wrap"><div class="read">
  <p class="no">Finale</p>
  <h2>"Walk me through a project": tell this one</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q1</span><span class="tag wipro">Wipro · Round 2 · Q1</span><span class="tag repo">AIMLInterviews · behavioural</span><span class="tag acn">Accenture GenAI · R1 · Q7</span><span class="tag acn2">Accenture AI/ML · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · Deployment round</span><span class="tag bain">Bain · R1–R3</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q1</span><span class="tag wipro">Wipro · Round 2 · Q1</span><span class="tag repo">AIMLInterviews · behavioural</span><span class="tag acn">Accenture GenAI · R1 · Q7</span><span class="tag acn2">Accenture AI/ML · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · Deployment round</span><span class="tag bain">Bain · R1–R3</span><span class="tag core">Core-18 · Q18</span></div>
  <blockquote class="q">Walk me through an ML project you developed. Explain the problem statement, data preparation, model architecture, loss function, training strategy, and evaluation.</blockquote>
  <blockquote class="q">Walk me through an AI/ML project: architecture, data pipeline, model selection, deployment.</blockquote>
  <blockquote class="q">Bain: explain your projects, the technical decisions you made, one GitHub project end to end, why you built it, and your modelling choices. Draw the end-to-end ML pipeline. Accenture: describe a challenging project issue and its solution.</blockquote>

@@ -2,7 +2,7 @@
 
 # Finale · "Walk me through a project": tell this one
 
-*Asked in: AI Eng · Round 2 · Q1 · Wipro · Round 2 · Q1 · AIMLInterviews · behavioural · Accenture GenAI · R1 · Q7 · Accenture AI/ML · R1 · Q5 · Accenture AI/ML · Deployment round · Bain · R1–R3*
+*Asked in: AI Eng · Round 2 · Q1 · Wipro · Round 2 · Q1 · AIMLInterviews · behavioural · Accenture GenAI · R1 · Q7 · Accenture AI/ML · R1 · Q5 · Accenture AI/ML · Deployment round · Bain · R1–R3 · Core-18 · Q18*
 
 > Walk me through an ML project you developed. Explain the problem statement, data preparation, model architecture, loss function, training strategy, and evaluation.
 

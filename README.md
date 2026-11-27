@@ -4,7 +4,7 @@
 
 > 🌐 **Read the interactive course:** [arlbru.github.io/interview-forge](https://arlbru.github.io/interview-forge/) (served from [`docs/index.html`](docs/index.html))
 > 📖 **Read it here on GitHub:** start at the [Prelude](chapters/00-prelude.md)
-> 🗺️ **Find your question:** [question map](questions/README.md) (105 interview questions → chapters)
+> 🗺️ **Find your question:** [question map](questions/README.md) (124 interview questions → chapters)
 
 From [A(rl)I-math](#credits), taught by **Arli Bru**: the mathematics of ML through history, philosophy, art and code.
 
@@ -42,7 +42,7 @@ Part V (Chapters 30–33) and the finale turn the finished system into interview
 
 ## Interview loops covered
 
-AI engineering (general) · PwC AI Engineer · Wipro AI Engineer · Accenture GenAI Engineer · Accenture AI/ML Engineer · Bain AI/ML Engineer · Apple Senior AI/ML Engineer · the Stripe Transaction Risk MLE role (implied questions) · the [AIMLInterviews](https://github.com/alirezadir/AIMLInterviews) and [Agentic-AI-Systems](https://github.com/alirezadir/Agentic-AI-Systems) study guides · a 19-topic AI engineering study map.
+AI engineering (general) · a core-18 list of common questions (Python, statistics, ML, deep learning, GenAI, MLOps) · PwC AI Engineer · Wipro AI Engineer · Accenture GenAI Engineer · Accenture AI/ML Engineer · Bain AI/ML Engineer · Apple Senior AI/ML Engineer · the Stripe Transaction Risk MLE role (implied questions) · the [AIMLInterviews](https://github.com/alirezadir/AIMLInterviews) and [Agentic-AI-Systems](https://github.com/alirezadir/Agentic-AI-Systems) study guides · a 19-topic AI engineering study map.
 
 ## Chapters
 

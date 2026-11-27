@@ -80,9 +80,9 @@ if __name__ == "__main__":        # required for multiprocessing on macOS/Window
     I/O  sequential (40 calls)          8.01s
     I/O  threads (20 workers)           0.40s
     I/O  asyncio (one thread)           0.20s
-    CPU  sequential (8 parses)          1.01s
-    CPU  threads (GIL serialises)       1.07s
-    CPU  processes (process pool)       0.53s
+    CPU  sequential (8 parses)          1.33s
+    CPU  threads (GIL serialises)       1.38s
+    CPU  processes (process pool)       0.67s
 
 Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.
 

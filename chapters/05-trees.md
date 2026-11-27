@@ -90,9 +90,9 @@ print(f"leaf weight w* = {-G / (H + 1.0):.3f}  (added to the log-odds of these r
 
 📄 [`code/05-trees/c04_trees.py`](../code/05-trees/c04_trees.py). Output when run:
 
-    RandomForest: PR-AUC 0.773   fit  91.8s
-         XGBoost: PR-AUC 0.805   fit   2.8s
-        LightGBM: PR-AUC 0.813   fit   4.0s
+    RandomForest: PR-AUC 0.773   fit 107.7s
+         XGBoost: PR-AUC 0.805   fit   2.7s
+        LightGBM: PR-AUC 0.813   fit   3.8s
     leaf weight w* = 0.559  (added to the log-odds of these rows)
 
 100,000 synthetic rows with 3% positives, on a two-core machine. Your numbers will differ. The pattern is the point: boosting beat bagging on PR-AUC, and was far faster here.

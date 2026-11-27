@@ -2,13 +2,15 @@
 
 # Chapter 27 · Deploy it, watch it, and the Monday the accuracy fell
 
-*Asked in: Wipro · Round 1 · Q7 · Wipro · Round 2 · Q4 · Apple · R1 · Q5 · Accenture AI/ML · Deployment round*
+*Asked in: Wipro · Round 1 · Q7 · Wipro · Round 2 · Q4 · Apple · R1 · Q5 · Accenture AI/ML · Deployment round · Core-18 · Q15 · Core-18 · Q16 · Core-18 · Q17*
 
 > How do you deploy a model with FastAPI and Docker, and monitor it in production?
 
 > Your deployed model's accuracy suddenly drops. How do you investigate and fix it?
 
 > How have you containerised an ML project? How would you deploy with Docker and Kubernetes and handle production inference? (And Apple: a model performs well in training but poorly in production. How do you debug it?)
+
+> How would you deploy a trained model as an API? What is model drift, and how would you monitor it?
 
 > **📁 The case file · Chapter 27** · claims stage: **Run & improve**
 >

@@ -25,7 +25,10 @@
   ],
   "texts": [],
   "tags": [
-   "AI Eng \u00b7 Round 2 \u00b7 Q3"
+   "AI Eng \u00b7 Round 2 \u00b7 Q3",
+   "Core-18 \u00b7 Q6",
+   "Core-18 \u00b7 Q7",
+   "Core-18 \u00b7 Q17"
   ]
  },
  {
@@ -39,7 +42,9 @@
   "texts": [],
   "tags": [
    "AI Eng \u00b7 Round 1 \u00b7 Q1",
-   "Apple \u00b7 R1 \u00b7 Q3"
+   "Apple \u00b7 R1 \u00b7 Q3",
+   "Core-18 \u00b7 Q4",
+   "Core-18 \u00b7 Q5"
   ]
  },
  {
@@ -48,12 +53,16 @@
   "num": 3,
   "title": "Why the confidently wrong model stopped learning",
   "codes": [
+   "c49_training_loop",
    "c42_backprop",
    "c03_loss"
   ],
   "texts": [],
   "tags": [
-   "AI Eng \u00b7 Round 1 \u00b7 Q3"
+   "AI Eng \u00b7 Round 1 \u00b7 Q3",
+   "Core-18 \u00b7 Q9",
+   "Core-18 \u00b7 Q10",
+   "Core-18 \u00b7 Q11"
   ]
  },
  {
@@ -99,7 +108,8 @@
    "AI Eng \u00b7 Round 1 \u00b7 Q5",
    "Wipro \u00b7 Round 1 \u00b7 Q6",
    "Accenture AI/ML \u00b7 R2 \u00b7 Q5",
-   "Apple \u00b7 R1 \u00b7 Q2"
+   "Apple \u00b7 R1 \u00b7 Q2",
+   "Core-18 \u00b7 Q8"
   ]
  },
  {
@@ -143,7 +153,8 @@
    "AI Eng \u00b7 Round 1 \u00b7 Q2",
    "Wipro \u00b7 Round 1 \u00b7 Q1",
    "Accenture GenAI \u00b7 R1 \u00b7 Q3",
-   "Accenture AI/ML \u00b7 R2 \u00b7 Q3"
+   "Accenture AI/ML \u00b7 R2 \u00b7 Q3",
+   "Core-18 \u00b7 Q12"
   ]
  },
  {
@@ -160,7 +171,8 @@
    "Wipro \u00b7 Round 1 \u00b7 Q4",
    "Wipro \u00b7 Round 1 \u00b7 Q5",
    "Accenture GenAI \u00b7 R1 \u00b7 Q4",
-   "Accenture AI/ML \u00b7 R1 \u00b7 Q2"
+   "Accenture AI/ML \u00b7 R1 \u00b7 Q2",
+   "Core-18 \u00b7 Q13"
   ]
  },
  {
@@ -328,7 +340,8 @@
    "Accenture GenAI \u00b7 R2 \u00b7 Q10",
    "Accenture AI/ML \u00b7 R2 \u00b7 Q6",
    "Accenture AI/ML \u00b7 R2 \u00b7 Q7",
-   "Apple \u00b7 R2 \u00b7 Q5"
+   "Apple \u00b7 R2 \u00b7 Q5",
+   "Core-18 \u00b7 Q14"
   ]
  },
  {
@@ -365,6 +378,7 @@
   "codes": [
    "c19_langgraph_hitl",
    "c29_lcel",
+   "c47_agent_from_scratch",
    "c39_exactly_once"
   ],
   "texts": [],
@@ -373,7 +387,8 @@
    "PwC \u00b7 Stage 1 \u00b7 Q4",
    "Accenture GenAI \u00b7 R2 \u00b7 Q13",
    "Accenture AI/ML \u00b7 R1 \u00b7 Q1",
-   "Apple \u00b7 R3 \u00b7 Q1"
+   "Apple \u00b7 R3 \u00b7 Q1",
+   "Tutorial \u00b7 build an agent from scratch"
   ]
  },
  {
@@ -425,7 +440,10 @@
    "Wipro \u00b7 Round 1 \u00b7 Q7",
    "Wipro \u00b7 Round 2 \u00b7 Q4",
    "Apple \u00b7 R1 \u00b7 Q5",
-   "Accenture AI/ML \u00b7 Deployment round"
+   "Accenture AI/ML \u00b7 Deployment round",
+   "Core-18 \u00b7 Q15",
+   "Core-18 \u00b7 Q16",
+   "Core-18 \u00b7 Q17"
   ]
  },
  {
@@ -463,6 +481,7 @@
    "c11_dsa",
    "c35_ml_coding",
    "c36_orderbook",
+   "c48_python_basics",
    "c43_python"
   ],
   "texts": [],
@@ -470,7 +489,10 @@
    "AI Eng \u00b7 Round 2 \u00b7 Q4",
    "Wipro \u00b7 Round 2 \u00b7 Q3",
    "Bain \u00b7 R2 \u00b7 Q2, Q4",
-   "AIMLInterviews \u00b7 ML coding"
+   "AIMLInterviews \u00b7 ML coding",
+   "Core-18 \u00b7 Q1",
+   "Core-18 \u00b7 Q2",
+   "Core-18 \u00b7 Q3"
   ]
  },
  {
@@ -531,7 +553,8 @@
    "Accenture GenAI \u00b7 R1 \u00b7 Q7",
    "Accenture AI/ML \u00b7 R1 \u00b7 Q5",
    "Accenture AI/ML \u00b7 Deployment round",
-   "Bain \u00b7 R1\u2013R3"
+   "Bain \u00b7 R1\u2013R3",
+   "Core-18 \u00b7 Q18"
   ]
  }
 ]

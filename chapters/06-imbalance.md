@@ -2,7 +2,7 @@
 
 # Chapter 6 · 98.5% accurate, and it caught nobody
 
-*Asked in: AI Eng · Round 1 · Q5 · Wipro · Round 1 · Q6 · Accenture AI/ML · R2 · Q5 · Apple · R1 · Q2*
+*Asked in: AI Eng · Round 1 · Q5 · Wipro · Round 1 · Q6 · Accenture AI/ML · R2 · Q5 · Apple · R1 · Q2 · Core-18 · Q8*
 
 > How would you evaluate an ML model with an imbalanced dataset? Explain precision, recall, F1-score, and PR-AUC.
 
@@ -11,6 +11,8 @@
 > Which evaluation metrics would you use for an ML model?
 
 > How do you handle class imbalance, and when would you prioritize precision over recall?
+
+> When would you use precision, recall, F1-score or ROC-AUC?
 
 > **📁 The case file · Chapter 6** · claims stage: **Triage**
 >

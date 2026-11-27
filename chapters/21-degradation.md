@@ -2,13 +2,15 @@
 
 # Chapter 21 · It worked last month: evaluating and debugging a RAG system
 
-*Asked in: PwC · Stage 1 · Q7 · PwC · Stage 2 · Q4 · Accenture GenAI · R2 · Q10 · Accenture AI/ML · R2 · Q6 · Accenture AI/ML · R2 · Q7 · Apple · R2 · Q5*
+*Asked in: PwC · Stage 1 · Q7 · PwC · Stage 2 · Q4 · Accenture GenAI · R2 · Q10 · Accenture AI/ML · R2 · Q6 · Accenture AI/ML · R2 · Q7 · Apple · R2 · Q5 · Core-18 · Q14*
 
 > How do you evaluate a RAG system and spot performance degradation in a pipeline that was previously working?
 
 > Debug a RAG system whose answer quality dropped after new documents were added. Trace the issue across ingestion, retrieval, reranking, and generation.
 
 > How can a graph database help in RAG evaluation? Design an evaluation pipeline to detect hallucinations and retrieval failures.
+
+> How would you evaluate an LLM application and detect hallucinations?
 
 > **📁 The case file · Chapter 21** · claims stage: **Investigate**
 >

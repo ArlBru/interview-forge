@@ -2,9 +2,11 @@
 
 # Chapter 3 · Why the confidently wrong model stopped learning
 
-*Asked in: AI Eng · Round 1 · Q3*
+*Asked in: AI Eng · Round 1 · Q3 · Core-18 · Q9 · Core-18 · Q10 · Core-18 · Q11*
 
 > What is the difference between cross-entropy loss and mean squared error? What happens if you use MSE for a classification problem?
+
+> What is a neural network, and what do its layers do? What is gradient descent, and how does the learning rate affect training? What is the difference between an epoch, a batch and an iteration?
 
 > **📁 The case file · Chapter 3** · claims stage: **Triage**
 >
@@ -35,6 +37,50 @@ A colleague trained a neural triage model with MSE because "a loss is a loss". I
 With y = 1 and p = 0.001, cross-entropy sends back a gradient of almost −1: a loud correction. MSE sends back about −0.002, which barely registers. MSE through a sigmoid also makes logistic regression's loss *non-convex* in the weights, while cross-entropy keeps it convex. And MSE's penalty is capped at 1 however wrong you are, while cross-entropy (−log p) is unbounded, which is how it punishes confident mistakes. Cross-entropy also equals the label's entropy plus the KL divergence from the truth to your prediction, which ties it back to Shannon's information theory.
 
 > 🎛️ **Interactive figure:** True label y = 1. Slide the predicted probability and compare the two losses.. Open it on the [course site](https://arlbru.github.io/interview-forge/#loss).
+
+### Neural networks: layers, epochs, batches and the learning rate
+
+A **neural network** is a stack of layers, each a linear transformation followed by a non-linearity: h = σ(Wx + b). The **input layer** takes the claim's features. **Hidden layers** learn intermediate representations (combinations like "late report AND high amount"). The **output layer** turns the last representation into a prediction (a sigmoid for P(leakage)). Without the non-linearities, any stack of layers would collapse into a single linear model.
+
+    iterations per epoch = ⌈N / batch size⌉    w ← w − η ∇L_batch
+
+*An **epoch** is one full pass over the training data. A **batch** is the subset of rows used to compute one gradient. An **iteration** is one parameter update. 10,000 claims in batches of 256 gives 40 iterations per epoch.*
+
+**The learning rate η** sets the step size. Too small and training crawls (and can stall on plateaus). Too large and each step overshoots the valley, so the loss oscillates or explodes. Batch size interacts with it: small batches give noisy gradients (a mild regulariser), large batches give smooth ones and usually tolerate a larger learning rate. In practice: warm-up then decay, a learning-rate finder sweep, and watching the loss curve.
+
+```python
+# Epochs, batches, iterations, and what the learning rate does to gradient descent
+import math
+import numpy as np
+rng = np.random.default_rng(49)
+X = rng.normal(size=(10_000, 5)); w_true = np.array([2.0, -1.0, 0.5, 0.0, 3.0])
+y = X @ w_true + rng.normal(0, 0.1, 10_000)
+
+def train(lr, batch_size=256, epochs=5):
+    w = np.zeros(5); n = len(y); iters = 0
+    for epoch in range(epochs):                              # epoch = one full pass over the data
+        order = rng.permutation(n)                           # reshuffle every epoch
+        for start in range(0, n, batch_size):                # batch = the rows used for one update
+            idx = order[start:start + batch_size]
+            grad = 2 * X[idx].T @ (X[idx] @ w - y[idx]) / len(idx)
+            w -= lr * grad; iters += 1                       # iteration = one parameter update
+            if not np.isfinite(w).all(): return np.inf, iters
+    return float(np.mean((X @ w - y) ** 2)), iters
+
+print(f"10,000 rows / batch 256 = {math.ceil(10_000 / 256)} iterations per epoch")
+for lr in [0.0005, 0.05, 1.2]:
+    mse, iters = train(lr)
+    verdict = ("diverged: steps overshoot and grow" if not np.isfinite(mse) or mse > 1e3
+               else "too small: still far off" if mse > 1 else "converged")
+    print(f"lr {lr:<6} after 5 epochs ({iters} iterations): MSE {mse:.3g}  -> {verdict}")
+```
+
+📄 [`code/03-loss/c49_training_loop.py`](../code/03-loss/c49_training_loop.py). Output when run:
+
+    10,000 rows / batch 256 = 40 iterations per epoch
+    lr 0.0005 after 5 epochs (200 iterations): MSE 9.42  -> too small: still far off
+    lr 0.05   after 5 epochs (200 iterations): MSE 0.01  -> converged
+    lr 1.2    after 5 epochs (200 iterations): MSE 8.01e+59  -> diverged: steps overshoot and grow
 
 ### Backpropagation: the chain rule, run backwards
 

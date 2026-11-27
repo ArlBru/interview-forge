@@ -75,7 +75,7 @@ th{font:600 13.5px Sora,sans-serif;color:var(--muted)}
 .ch .no{font:600 14px Sora,sans-serif;color:var(--pink)}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .tag{font:500 13px Inter,sans-serif;padding:4px 10px;border-radius:999px}
-.tag.ai{background:var(--bluebg);color:var(--blue)}.tag.pwc{background:var(--pinkbg);color:var(--pink)}.tag.acn{background:light-dark(#efe7fb,#271d38);color:light-dark(#6b3fb8,#c9a8ff)}.tag.acn2{background:light-dark(#f3e6f7,#2d1c33);color:light-dark(#8a3aa0,#e2a8f2)}.tag.apple{background:light-dark(#eceff2,#232a31);color:light-dark(#3c4752,#c3ccd5)}.tag.bain{background:light-dark(#fbe7e5,#36201e);color:light-dark(#b0302a,#ff9e96)}.tag.stripe{background:light-dark(#e9e8fd,#221f3d);color:light-dark(#4b43c9,#aaa5ff)}.tag.repo{background:light-dark(#e4f4ea,#14301f);color:light-dark(#1f7a45,#8fe0ad)}.tag.wipro{background:light-dark(#fbf0d9,#33290f);color:var(--amber)}
+.tag.ai{background:var(--bluebg);color:var(--blue)}.tag.pwc{background:var(--pinkbg);color:var(--pink)}.tag.acn{background:light-dark(#efe7fb,#271d38);color:light-dark(#6b3fb8,#c9a8ff)}.tag.acn2{background:light-dark(#f3e6f7,#2d1c33);color:light-dark(#8a3aa0,#e2a8f2)}.tag.apple{background:light-dark(#eceff2,#232a31);color:light-dark(#3c4752,#c3ccd5)}.tag.bain{background:light-dark(#fbe7e5,#36201e);color:light-dark(#b0302a,#ff9e96)}.tag.stripe{background:light-dark(#e9e8fd,#221f3d);color:light-dark(#4b43c9,#aaa5ff)}.tag.repo{background:light-dark(#e4f4ea,#14301f);color:light-dark(#1f7a45,#8fe0ad)}.tag.core{background:light-dark(#e6f2ff,#15263b);color:light-dark(#1d5fa8,#9cc8ff)}.tag.wipro{background:light-dark(#fbf0d9,#33290f);color:var(--amber)}
 blockquote.q{margin:0 0 22px;padding:14px 18px;border-left:3px solid var(--teal);background:var(--panel);border-radius:0 12px 12px 0;font-size:16px}
 blockquote.q+blockquote.q{margin-top:-10px}
 .ch h3{font-size:20px;margin:30px 0 12px}
@@ -230,7 +230,7 @@ footer b{color:#fff}
    <div class="chalk c3">Q ← Q + α[r + γ max Q′ − Q]<small>Chapter 22 · reinforcement learning</small></div>
    <div class="chalk c4">L = λ W<small>Chapter 26 · Little's law in production</small></div>
   </div>
-  <div class="stats"><span><b id="qCount">110+</b>interview questions mapped</span><span><b>7</b>interview loops</span><span><b>33</b>chapters, prelude + finale</span><span><b>47</b>Python files, all run</span><span><b>35</b>muses, drawn in chalk</span><span><b>46</b>system designs</span><span><b>48</b>breadth cards</span><span><b>9</b>live figures</span></div>
+  <div class="stats"><span><b id="qCount">110+</b>interview questions mapped</span><span><b>7</b>interview loops</span><span><b>33</b>chapters, prelude + finale</span><span><b>50</b>Python files, all run</span><span><b>35</b>muses, drawn in chalk</span><span><b>46</b>system designs</span><span><b>48</b>breadth cards</span><span><b>9</b>live figures</span></div>
  </div>
 </header>
 
@@ -368,8 +368,9 @@ unsupervised anomalies flagged: 100  (leakage rate among them 11.0% vs 5.4%)</di
 <section class="band ch" id="pipeline"><div class="wrap"><div class="read">
  <p class="no">Chapter 1</p>
  <h2>Same notebook, two analysts, two different answers</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q3</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q3</span><span class="tag core">Core-18 · Q6</span><span class="tag core">Core-18 · Q7</span><span class="tag core">Core-18 · Q17</span></div>
  <blockquote class="q">Given a dataset containing millions of records, how would you build an ML training and evaluation pipeline that supports experimentation and reproducibility?</blockquote>
+ <blockquote class="q">Why do we split data into training, validation and test sets? What is data leakage, and how can it affect model performance? How would you version datasets, models and experiments?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 1</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class="on"><span>Notify</span></li><li class=""><span>Triage</span></li><li class=""><span>Read</span></li><li class=""><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class=""><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>Two million historical claims, re-extracted from a live claims system, gave two analysts two different answers.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Builds the claims data pipeline: frozen snapshots of the claims and policy tables, splits by policyholder or by notification date so no claimant leaks across, and features computed only from what was known at first notification.</dd><dt>In → out</dt><dd>Raw claims, policy and payment tables → a reproducible, leak-free training set</dd><dt>Hands on to</dt><dd>Chapter 2 trains the first leakage model on it.</dd></dl></div>
 
  <p>In week one, two analysts ran "the same" notebook and got ROC-AUCs of 0.81 and 0.77. The culprits were boring, as they always are. One query read a table called <code>claims_latest</code> that had been reloaded overnight. One <code>df.sample()</code> had no seed. And one split was random, so claims from the same policyholder sat on both sides of it. Nothing was wrong with either model. The <em>pipeline</em> wasn't reproducible, so neither number meant anything.</p>
@@ -440,6 +441,8 @@ stable across runs: True</div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>The data doesn't fit in memory. What then?</dt><dd>Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-core feature builds in Spark, Polars lazy frames or DuckDB, and use models that train incrementally or on distributed workers (LightGBM and XGBoost both have distributed modes). For iteration, a stratified fixed sample is usually enough.</dd>
   <dt>How do you stop leakage?</dt><dd>Group or time splits, point-in-time joins, fitting scalers and encoders on train only (inside a Pipeline), and a smell test: if one feature alone gives near-perfect AUC, it's probably the answer in disguise.</dd>
+  <dt>What is data leakage, and how does it hurt?</dt><dd>Information available at training time that won't exist at prediction time: a "claim closed" flag, future payments, statistics computed on the whole dataset, or the same claimant on both sides of a split. Validation scores look superb, and production performance collapses. Prevent it with time or group splits, point-in-time features, preprocessing fitted inside each training fold, and suspicion of any single feature that's "too good".</dd>
+  <dt>How do you version datasets, models and experiments?</dt><dd>Data: immutable snapshots with a content hash (DVC, Delta or Iceberg, dated partitions). Code: git. Experiments: a tracker (MLflow, W&amp;B) logging parameters, metrics, artefacts, git SHA and data hash per run. Models: a registry with stages (staging, production) linking each model to the run and data that produced it. Prompts and retrieval configs are versioned like code (Chapter 27).</dd>
   <dt>Why not just random_state=42 on train_test_split?</dt><dd>That works until the data changes. Add one row and every assignment can move. A hash of the ID keeps old rows where they were.</dd>
  </dl></details>
  <label class="gate"><input type="checkbox" data-ch="pipeline"> I can teach this back without notes</label>
@@ -449,7 +452,7 @@ stable across runs: True</div>
 <section class="band ch" id="bias"><div class="wrap"><div class="read">
  <p class="no">Chapter 2</p>
  <h2>The model that aced the past and failed the future</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q1</span><span class="tag apple">Apple · R1 · Q3</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q1</span><span class="tag apple">Apple · R1 · Q3</span><span class="tag core">Core-18 · Q4</span><span class="tag core">Core-18 · Q5</span></div>
  <blockquote class="q">Explain the bias-variance tradeoff. How do you identify and address overfitting and underfitting?</blockquote>
  <blockquote class="q">How would you identify and fix overfitting in a production ML model?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 2</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class=""><span>Notify</span></li><li class="on"><span>Triage</span></li><li class=""><span>Read</span></li><li class=""><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class=""><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>The first leakage model scored 99.6% on last year's claims and fell apart on this month's notifications.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Diagnoses why: the model memorised specific historical claims (variance) instead of learning what leakage looks like. Shows how to find the model that generalises to claims it has never seen.</dd><dt>In → out</dt><dd>A model that memorises past claims → one that predicts new ones</dd><dt>Hands on to</dt><dd>Chapter 3 fixes how the model learns from its worst mistakes.</dd></dl></div>
@@ -521,8 +524,9 @@ for d in [1, 3, 5, 9, 11]:
 <section class="band ch" id="loss"><div class="wrap"><div class="read">
  <p class="no">Chapter 3</p>
  <h2>Why the confidently wrong model stopped learning</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q3</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q3</span><span class="tag core">Core-18 · Q9</span><span class="tag core">Core-18 · Q10</span><span class="tag core">Core-18 · Q11</span></div>
  <blockquote class="q">What is the difference between cross-entropy loss and mean squared error? What happens if you use MSE for a classification problem?</blockquote>
+ <blockquote class="q">What is a neural network, and what do its layers do? What is gradient descent, and how does the learning rate affect training? What is the difference between an epoch, a batch and an iteration?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 3</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class=""><span>Notify</span></li><li class="on"><span>Triage</span></li><li class=""><span>Read</span></li><li class=""><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class=""><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>The neural triage model barely learned from the claims it was most confidently wrong about: genuine leakage scored at 1%.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Chooses the loss that turns those confident misses into the biggest corrections (cross-entropy), plus backpropagation and the optimisers that apply them.</dd><dt>In → out</dt><dd>Claim features + leakage labels → a model that learns hardest from its costliest errors</dd><dt>Hands on to</dt><dd>Chapter 4 brings in the actuaries' classical tools alongside it.</dd></dl></div>
 
  <p>A colleague trained a neural triage model with MSE because "a loss is a loss". It plateaued, and it plateaued worst on exactly the claims it got confidently wrong: genuine leakage scored at p = 0.01. Those were the claims we most needed it to learn from.</p>
@@ -538,6 +542,37 @@ for d in [1, 3, 5, 9, 11]:
   <div class="fig"><svg id="lossSvg" role="img" aria-label="Cross-entropy and MSE curves"></svg></div>
   <div class="read-out"><span><span style="color:var(--teal)">■</span> Cross-entropy <b id="lossCE"></b></span><span><span style="color:var(--pink)">■</span> MSE <b id="lossMSE"></b></span></div>
  </figure>
+ <h3>Neural networks: layers, epochs, batches and the learning rate</h3>
+ <p>A <b>neural network</b> is a stack of layers, each a linear transformation followed by a non-linearity: h = σ(Wx + b). The <b>input layer</b> takes the claim's features. <b>Hidden layers</b> learn intermediate representations (combinations like "late report AND high amount"). The <b>output layer</b> turns the last representation into a prediction (a sigmoid for P(leakage)). Without the non-linearities, any stack of layers would collapse into a single linear model.</p>
+ <div class="eq">iterations per epoch = ⌈N / batch size⌉    w ← w − η ∇L_batch<span class="n">An <b>epoch</b> is one full pass over the training data. A <b>batch</b> is the subset of rows used to compute one gradient. An <b>iteration</b> is one parameter update. 10,000 claims in batches of 256 gives 40 iterations per epoch.</span></div>
+ <p><b>The learning rate η</b> sets the step size. Too small and training crawls (and can stall on plateaus). Too large and each step overshoots the valley, so the loss oscillates or explodes. Batch size interacts with it: small batches give noisy gradients (a mild regulariser), large batches give smooth ones and usually tolerate a larger learning rate. In practice: warm-up then decay, a learning-rate finder sweep, and watching the loss curve.</p>
+ <div class="code"><pre><code class="py"># Epochs, batches, iterations, and what the learning rate does to gradient descent
+import math
+import numpy as np
+rng = np.random.default_rng(49)
+X = rng.normal(size=(10_000, 5)); w_true = np.array([2.0, -1.0, 0.5, 0.0, 3.0])
+y = X @ w_true + rng.normal(0, 0.1, 10_000)
+
+def train(lr, batch_size=256, epochs=5):
+    w = np.zeros(5); n = len(y); iters = 0
+    for epoch in range(epochs):                              # epoch = one full pass over the data
+        order = rng.permutation(n)                           # reshuffle every epoch
+        for start in range(0, n, batch_size):                # batch = the rows used for one update
+            idx = order[start:start + batch_size]
+            grad = 2 * X[idx].T @ (X[idx] @ w - y[idx]) / len(idx)
+            w -= lr * grad; iters += 1                       # iteration = one parameter update
+            if not np.isfinite(w).all(): return np.inf, iters
+    return float(np.mean((X @ w - y) ** 2)), iters
+
+print(f&quot;10,000 rows / batch 256 = {math.ceil(10_000 / 256)} iterations per epoch&quot;)
+for lr in [0.0005, 0.05, 1.2]:
+    mse, iters = train(lr)
+    verdict = (&quot;diverged: steps overshoot and grow&quot; if not np.isfinite(mse) or mse &gt; 1e3
+               else &quot;too small: still far off&quot; if mse &gt; 1 else &quot;converged&quot;)
+    print(f&quot;lr {lr:&lt;6} after 5 epochs ({iters} iterations): MSE {mse:.3g}  -&gt; {verdict}&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c49_training_loop.py</code>:</p><div class="out">10,000 rows / batch 256 = 40 iterations per epoch
+lr 0.0005 after 5 epochs (200 iterations): MSE 9.42  -&gt; too small: still far off
+lr 0.05   after 5 epochs (200 iterations): MSE 0.01  -&gt; converged
+lr 1.2    after 5 epochs (200 iterations): MSE 8.01e+59  -&gt; diverged: steps overshoot and grow</div>
  <h3>Backpropagation: the chain rule, run backwards</h3>
  <div class="eq">∂L/∂W₁ = ∂L/∂z₂ · ∂z₂/∂a₁ · ∂a₁/∂z₁ · ∂z₁/∂W₁<span class="n">A forward pass computes and caches every intermediate value. The backward pass multiplies local derivatives from the loss back to each weight: one sweep gives every gradient, for roughly the cost of a second forward pass.</span></div>
  <p>That's why the loss choice matters so much: the very first factor, ∂L/∂z, is p − y for cross-entropy, and everything upstream inherits it. Vanishing gradients happen when many small factors multiply (saturated sigmoids, deep plain RNNs). ReLU, residual connections, normalisation and careful initialisation keep them alive. Exploding gradients are tamed with clipping.</p>
@@ -786,9 +821,9 @@ for name, m in models.items():
 import numpy as np
 p, y_leaf = np.array([0.2, 0.3, 0.6]), np.array([1, 0, 1])
 G, H = np.sum(p - y_leaf), np.sum(p * (1 - p))     # log-loss gradients and hessians
-print(f&quot;leaf weight w* = {-G / (H + 1.0):.3f}  (added to the log-odds of these rows)&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c04_trees.py</code>:</p><div class="out">RandomForest: PR-AUC 0.773   fit  91.8s
-     XGBoost: PR-AUC 0.805   fit   2.8s
-    LightGBM: PR-AUC 0.813   fit   4.0s
+print(f&quot;leaf weight w* = {-G / (H + 1.0):.3f}  (added to the log-odds of these rows)&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c04_trees.py</code>:</p><div class="out">RandomForest: PR-AUC 0.773   fit 107.7s
+     XGBoost: PR-AUC 0.805   fit   2.7s
+    LightGBM: PR-AUC 0.813   fit   3.8s
 leaf weight w* = 0.559  (added to the log-odds of these rows)</div>
  <p class="note">100,000 synthetic rows with 3% positives, on a two-core machine. Your numbers will differ. The pattern is the point: boosting beat bagging on PR-AUC, and was far faster here.</p>
  <h3>Feature selection and model optimisation on large datasets</h3>
@@ -849,11 +884,12 @@ halving search: [15, 5, 2] candidates per round -&gt; {&#x27;max_leaf_nodes&#x27
 <section class="band ch" id="imbalance"><div class="wrap"><div class="read">
  <p class="no">Chapter 6</p>
  <h2>98.5% accurate, and it caught nobody</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q5</span><span class="tag wipro">Wipro · Round 1 · Q6</span><span class="tag acn2">Accenture AI/ML · R2 · Q5</span><span class="tag apple">Apple · R1 · Q2</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q5</span><span class="tag wipro">Wipro · Round 1 · Q6</span><span class="tag acn2">Accenture AI/ML · R2 · Q5</span><span class="tag apple">Apple · R1 · Q2</span><span class="tag core">Core-18 · Q8</span></div>
  <blockquote class="q">How would you evaluate an ML model with an imbalanced dataset? Explain precision, recall, F1-score, and PR-AUC.</blockquote>
  <blockquote class="q">How do you evaluate an ML model? Precision, recall, F1, ROC-AUC.</blockquote>
  <blockquote class="q">Which evaluation metrics would you use for an ML model?</blockquote>
  <blockquote class="q">How do you handle class imbalance, and when would you prioritize precision over recall?</blockquote>
+ <blockquote class="q">When would you use precision, recall, F1-score or ROC-AUC?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 6</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class=""><span>Notify</span></li><li class="on"><span>Triage</span></li><li class=""><span>Read</span></li><li class=""><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class=""><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>Only about 1 claim in 70 involves leakage, so a model that flags nothing looks 98.5% 'accurate'.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Measures the triage model in the terms the investigations team lives by: of the claims we refer, how many are real (precision), how much leakage we catch (recall), and precision at their 200-a-month review capacity.</dd><dt>In → out</dt><dd>Model scores → a referral threshold the investigations team can afford</dd><dt>Hands on to</dt><dd>Chapter 7 proves that a new model is genuinely better before it replaces the old one.</dd></dl></div>
 
  <p>The first dashboard proudly said 98.5% accuracy. The model predicted "legitimate" for every claim. With 1.5% positives, doing nothing scores 98.5%. Accuracy rewards you for agreeing with the majority, and on rare events the majority is the uninteresting class.</p>
@@ -1114,7 +1150,7 @@ fraud rate: naive on allowed 5.941% | IPS-corrected 6.682% | truth 6.492%</div>
 <section class="band ch" id="transformers"><div class="wrap"><div class="read">
  <p class="no">Chapter 9</p>
  <h2>Reading the adjusters' notes: attention, and the matrices that must not match</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q2</span><span class="tag wipro">Wipro · Round 1 · Q1</span><span class="tag acn">Accenture GenAI · R1 · Q3</span><span class="tag acn2">Accenture AI/ML · R2 · Q3</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 1 · Q2</span><span class="tag wipro">Wipro · Round 1 · Q1</span><span class="tag acn">Accenture GenAI · R1 · Q3</span><span class="tag acn2">Accenture AI/ML · R2 · Q3</span><span class="tag core">Core-18 · Q12</span></div>
  <blockquote class="q">Explain the Transformer architecture. What happens if the query, key, and value weight matrices are identical?</blockquote>
  <blockquote class="q">Explain the Transformer architecture. What happens when you change the number of encoder or decoder layers?</blockquote>
  <blockquote class="q">How do Transformers work, and why is attention important?</blockquote>
@@ -1209,7 +1245,7 @@ eigenvalues of shared S &gt;= 0: True</div>
 <section class="band ch" id="bert"><div class="wrap"><div class="read">
  <p class="no">Chapter 10</p>
  <h2>BERT, GPT and the three ways to teach a model something</h2>
- <div class="tags"><span class="tag wipro">Wipro · Round 1 · Q4</span><span class="tag wipro">Wipro · Round 1 · Q5</span><span class="tag acn">Accenture GenAI · R1 · Q4</span><span class="tag acn2">Accenture AI/ML · R1 · Q2</span></div>
+ <div class="tags"><span class="tag wipro">Wipro · Round 1 · Q4</span><span class="tag wipro">Wipro · Round 1 · Q5</span><span class="tag acn">Accenture GenAI · R1 · Q4</span><span class="tag acn2">Accenture AI/ML · R1 · Q2</span><span class="tag core">Core-18 · Q13</span></div>
  <blockquote class="q">How does BERT work, and what are its limitations vs decoder-only LLMs?</blockquote>
  <blockquote class="q">Fine-tuning vs prompt engineering vs RAG: when to use each?</blockquote>
  <blockquote class="q">What are the different prompting techniques?</blockquote>
@@ -2262,10 +2298,11 @@ print(gate(&quot;delete_claim&quot;, {}, user))</code></pre><button class="copy"
 <section class="band ch" id="degradation"><div class="wrap"><div class="read">
  <p class="no">Chapter 21</p>
  <h2>It worked last month: evaluating and debugging a RAG system</h2>
- <div class="tags"><span class="tag pwc">PwC · Stage 1 · Q7</span><span class="tag pwc">PwC · Stage 2 · Q4</span><span class="tag acn">Accenture GenAI · R2 · Q10</span><span class="tag acn2">Accenture AI/ML · R2 · Q6</span><span class="tag acn2">Accenture AI/ML · R2 · Q7</span><span class="tag apple">Apple · R2 · Q5</span></div>
+ <div class="tags"><span class="tag pwc">PwC · Stage 1 · Q7</span><span class="tag pwc">PwC · Stage 2 · Q4</span><span class="tag acn">Accenture GenAI · R2 · Q10</span><span class="tag acn2">Accenture AI/ML · R2 · Q6</span><span class="tag acn2">Accenture AI/ML · R2 · Q7</span><span class="tag apple">Apple · R2 · Q5</span><span class="tag core">Core-18 · Q14</span></div>
  <blockquote class="q">How do you evaluate a RAG system and spot performance degradation in a pipeline that was previously working?</blockquote>
  <blockquote class="q">Debug a RAG system whose answer quality dropped after new documents were added. Trace the issue across ingestion, retrieval, reranking, and generation.</blockquote>
  <blockquote class="q">How can a graph database help in RAG evaluation? Design an evaluation pipeline to detect hallucinations and retrieval failures.</blockquote>
+ <blockquote class="q">How would you evaluate an LLM application and detect hallucinations?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 21</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class=""><span>Notify</span></li><li class=""><span>Triage</span></li><li class=""><span>Read</span></li><li class="on"><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class=""><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>After 3,000 new 2027 policy wordings were uploaded, answers started quoting 2026 clauses.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Evaluates the claims Q&A stage by stage and traces regressions to their cause, here near-duplicate old wordings crowding out the new ones, with a graph of policy facts as an answer key.</dd><dt>In → out</dt><dd>A quality complaint → the broken stage, the fix, and a test so it can't recur</dd><dt>Hands on to</dt><dd>Part III moves from reading claims to deciding on them, starting with Chapter 22.</dd></dl></div>
 
  <p>In November, legal uploaded 3,000 renewal wordings for 2027. By Friday adjusters said answers felt "off", and some quoted 2026 clauses. Nothing in the code had changed. Everything in the data had. This is the most common way production RAG breaks, and the most common interview scenario.</p>
@@ -2552,7 +2589,7 @@ GRPO advantages: [ 1. -1. -1.  1.  1. -1.]</div>
 <section class="band ch" id="agents"><div class="wrap"><div class="read">
  <p class="no">Chapter 24</p>
  <h2>An agent that knows when to stop and ask</h2>
- <div class="tags"><span class="tag pwc">PwC · Stage 2 · Q1</span><span class="tag pwc">PwC · Stage 1 · Q4</span><span class="tag acn">Accenture GenAI · R2 · Q13</span><span class="tag acn2">Accenture AI/ML · R1 · Q1</span><span class="tag apple">Apple · R3 · Q1</span></div>
+ <div class="tags"><span class="tag pwc">PwC · Stage 2 · Q1</span><span class="tag pwc">PwC · Stage 1 · Q4</span><span class="tag acn">Accenture GenAI · R2 · Q13</span><span class="tag acn2">Accenture AI/ML · R1 · Q1</span><span class="tag apple">Apple · R3 · Q1</span><span class="tag core">Tutorial · build an agent from scratch</span></div>
  <blockquote class="q">Explain an agentic AI architecture, why you used LangGraph or LangChain, and what alternatives you considered.</blockquote>
  <blockquote class="q">How would you add Human-in-the-Loop to LangGraph, including pausing and resuming agent execution?</blockquote>
  <blockquote class="q">Explain LangChain and its architecture. How would you build an AI agent using LangGraph?</blockquote>
@@ -2667,6 +2704,89 @@ print(chain.invoke(&quot;Is seepage covered?&quot;))
 print(type(chain).__name__, &quot;-&gt;&quot;, [type(s).__name__ for s in chain.steps])
 # The same chain also supports .batch([...]), .stream(...), and async .ainvoke(...) for free.</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c29_lcel.py</code>:</p><div class="out">Excluded unless notified within 14 days [Clause 4.2(b)].
 RunnableSequence -&gt; [&#x27;RunnableParallel&#x27;, &#x27;ChatPromptTemplate&#x27;, &#x27;FakeListChatModel&#x27;, &#x27;StrOutputParser&#x27;]</div>
+ <h3>Build one from scratch: a research agent in six steps</h3>
+ <p>Tutorials for beginners usually build the same thing: a research agent that calls an LLM (Claude or GPT), uses tools, and returns structured output your code can rely on. Here is that build for Bernoulli Re, with every step visible, so you can explain what a framework's one-liner does underneath:</p>
+ <ul class="tight">
+  <li><b>Set up the model and the API key.</b> A virtual environment, a <code>.env</code> file kept out of git, and one line to create the chat model.</li>
+  <li><b>Define the output.</b> A Pydantic model describes the answer you want (topic, summary, sources, tools used), and a parser adds its format instructions to the prompt.</li>
+  <li><b>Write the prompt template.</b> System instructions, the user's query, and an <em>agent scratchpad</em> where tool calls and results accumulate.</li>
+  <li><b>Add tools.</b> Prebuilt ones (web search, Wikipedia) or your own: a decorated Python function whose docstring and type hints become the schema the model reads. Good descriptions decide whether the model picks the right tool.</li>
+  <li><b>Run the loop.</b> Call the model; if it requests tools, execute them and append the results; repeat until it answers, with a step limit. That loop is all an "agent executor" is.</li>
+  <li><b>Parse the output.</b> Validate the final text against the Pydantic model, and retry with the error if it fails.</li>
+ </ul>
+ <div class="code"><pre><code class="py"># Build a tool-calling research agent from scratch with LangChain primitives
+# Steps: model -&gt; structured output schema -&gt; prompt template -&gt; tools -&gt; agent loop -&gt; parse
+import json, pathlib, tempfile
+from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.tools import tool
+from pydantic import BaseModel, Field
+
+# 1. Model + API keys: never in code. Locally a git-ignored .env loaded with python-dotenv;
+#    in production a secrets manager. The real model is one line, then bind the tools:
+#    from langchain_anthropic import ChatAnthropic   (or langchain_openai.ChatOpenAI)
+#    llm = ChatAnthropic(model=&quot;&lt;model-name&gt;&quot;).bind_tools(list(TOOLS.values()))
+
+# 2. Structured output: the shape your code expects back
+class ClaimBrief(BaseModel):
+    topic: str = Field(description=&quot;what was researched&quot;)
+    summary: str
+    sources: list[str]
+    tools_used: list[str]
+parser = PydanticOutputParser(pydantic_object=ClaimBrief)
+
+# 3. Prompt template: instructions + format instructions + the question + a scratchpad
+prompt = ChatPromptTemplate.from_messages([
+    (&quot;system&quot;, &quot;You are a claims research assistant. Use tools when needed, then answer ONLY &quot;
+               &quot;in this format:\n{format_instructions}&quot;),
+    (&quot;human&quot;, &quot;{query}&quot;),
+    MessagesPlaceholder(&quot;agent_scratchpad&quot;),          # tool calls and results accumulate here
+]).partial(format_instructions=parser.get_format_instructions())
+
+# 4. Tools: the docstring and type hints become the schema the model sees
+POLICY_KB = {&quot;seepage&quot;: &quot;Clause 4.2(b): gradual seepage excluded unless notified within 14 days.&quot;}
+@tool
+def search_policy(query: str) -&gt; str:
+    &quot;&quot;&quot;Search Bernoulli Re policy wordings for a coverage question.&quot;&quot;&quot;   # a &#x27;prebuilt-style&#x27; lookup tool
+    return next((v for k, v in POLICY_KB.items() if k in query.lower()), &quot;No matching clause.&quot;)
+
+OUT = pathlib.Path(tempfile.gettempdir()) / &quot;research_output.txt&quot;
+@tool
+def save_to_file(text: str) -&gt; str:
+    &quot;&quot;&quot;Save the final research brief to a text file.&quot;&quot;&quot;                  # a custom tool with a side effect
+    OUT.write_text(text); return f&quot;saved to {OUT.name}&quot;
+TOOLS = {t.name: t for t in (search_policy, save_to_file)}
+
+# 5. The agent loop: what AgentExecutor / LangGraph&#x27;s prebuilt agents do for you
+def run_agent(llm, query, max_steps=5):
+    messages = prompt.invoke({&quot;query&quot;: query, &quot;agent_scratchpad&quot;: []}).to_messages()
+    for _ in range(max_steps):                                   # bounded: no runaway loops
+        ai = llm.invoke(messages); messages.append(ai)
+        if not ai.tool_calls:                                     # no tool requested: final answer
+            return parser.parse(ai.content)                       # 6. parse into the Pydantic model
+        for call in ai.tool_calls:                                # execute each requested tool
+            result = TOOLS[call[&quot;name&quot;]].invoke(call[&quot;args&quot;]) if call[&quot;name&quot;] in TOOLS else &quot;unknown tool&quot;
+            messages.append(ToolMessage(content=result, tool_call_id=call[&quot;id&quot;]))
+    raise RuntimeError(&quot;step budget exhausted&quot;)
+
+# A scripted stand-in for the tool-bound model, so this runs without an API key
+class ScriptedLLM:
+    def __init__(self):
+        self.turns = iter([
+            AIMessage(content=&quot;&quot;, tool_calls=[{&quot;name&quot;: &quot;search_policy&quot;, &quot;args&quot;: {&quot;query&quot;: &quot;gradual seepage&quot;}, &quot;id&quot;: &quot;c1&quot;}]),
+            AIMessage(content=&quot;&quot;, tool_calls=[{&quot;name&quot;: &quot;save_to_file&quot;, &quot;args&quot;: {&quot;text&quot;: &quot;Seepage: excluded unless notified in 14 days&quot;}, &quot;id&quot;: &quot;c2&quot;}]),
+            AIMessage(content=json.dumps({&quot;topic&quot;: &quot;gradual seepage cover&quot;, &quot;summary&quot;: &quot;Excluded unless notified within 14 days.&quot;,
+                                          &quot;sources&quot;: [&quot;Policy wording, Clause 4.2(b)&quot;], &quot;tools_used&quot;: [&quot;search_policy&quot;, &quot;save_to_file&quot;]}))])
+    def invoke(self, messages): return next(self.turns)
+
+print(&quot;tool schema the model sees:&quot;, search_policy.args)
+brief = run_agent(ScriptedLLM(), &quot;Is gradual seepage covered? Save a short brief.&quot;)
+print(type(brief).__name__, &quot;-&gt;&quot;, brief.summary, &quot;|&quot;, brief.sources, &quot;|&quot;, brief.tools_used)
+print(&quot;file written:&quot;, OUT.read_text())</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c47_agent_from_scratch.py</code>:</p><div class="out">tool schema the model sees: {&#x27;query&#x27;: {&#x27;title&#x27;: &#x27;Query&#x27;, &#x27;type&#x27;: &#x27;string&#x27;}}
+ClaimBrief -&gt; Excluded unless notified within 14 days. | [&#x27;Policy wording, Clause 4.2(b)&#x27;] | [&#x27;search_policy&#x27;, &#x27;save_to_file&#x27;]
+file written: Seepage: excluded unless notified in 14 days</div>
+ <p class="note">The scripted model stands in for <code>ChatAnthropic(...).bind_tools(tools)</code>, so the file runs without an API key. Swap one line for the real thing. From here, the rest of this chapter adds what production needs: checkpoints, human approval, permission gates and idempotent side effects.</p>
  <h3>Function calling, and LlamaIndex</h3>
  <p><b>Function calling</b> is the mechanism under every agent. You describe tools as JSON schemas (name, description, typed parameters). The model replies with a structured tool call instead of text. <em>Your code</em> validates the arguments, executes the call and returns the result as a tool message. The model continues until it answers. The model never runs anything itself, which is why the gate in Chapter 20 sits exactly there. Planning patterns sit on top: ReAct (think, act, observe), plan-and-execute (plan the steps, then run them), and reflection (check the result, retry).</p>
  <p><b>LlamaIndex</b> is the retrieval-first counterpart to LangChain: data connectors and readers, node parsers (chunking), indexes (vector, keyword, summary, knowledge graph), retrievers, query engines and chat engines (retrieve + synthesise), response synthesisers, and event-driven Workflows for agents. Choose LlamaIndex when the hard part is getting data in and retrieving it well, LangChain and LangGraph when the hard part is orchestration. Many teams use both, or neither, preferring plain Python with the provider SDK.</p>
@@ -2958,10 +3078,10 @@ for b in [1, 8, 64, 256]:
 # Little&#x27;s law: requests in flight L = arrival rate λ × time in system W
 lam, w = 2_000, 0.025          # 2,000 req/s at 25 ms each
 print(f&quot;concurrency needed: {lam * w:.0f} requests in flight&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c10_production.py</code>:</p><div class="out">memory 1.05 MB -&gt; 0.26 MB, max output error 0.0404
-batch   1:  0.012 ms/batch      80,816 items/s
-batch   8:  0.086 ms/batch      92,907 items/s
-batch  64:  0.336 ms/batch     190,227 items/s
-batch 256:  1.223 ms/batch     209,286 items/s
+batch   1:  0.013 ms/batch      78,321 items/s
+batch   8:  0.087 ms/batch      92,384 items/s
+batch  64:  0.282 ms/batch     226,938 items/s
+batch 256:  0.983 ms/batch     260,549 items/s
 concurrency needed: 50 requests in flight</div>
  <h3>Cutting LLM cost by 70% without losing quality</h3>
  <div class="eq">cost = Σ_models share_m × (tokens_in × price_in + tokens_out × price_out)<span class="n">Attack every term: fewer calls (cache), cheaper models (routing), fewer input tokens (context), fewer output tokens (limits).</span></div>
@@ -3033,10 +3153,11 @@ cascade           cost  5.82 (+61% saved)  p99 2.07s  quality 96.3%</div>
 <section class="band ch" id="deploy"><div class="wrap"><div class="read">
  <p class="no">Chapter 27</p>
  <h2>Deploy it, watch it, and the Monday the accuracy fell</h2>
- <div class="tags"><span class="tag wipro">Wipro · Round 1 · Q7</span><span class="tag wipro">Wipro · Round 2 · Q4</span><span class="tag apple">Apple · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · Deployment round</span></div>
+ <div class="tags"><span class="tag wipro">Wipro · Round 1 · Q7</span><span class="tag wipro">Wipro · Round 2 · Q4</span><span class="tag apple">Apple · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · Deployment round</span><span class="tag core">Core-18 · Q15</span><span class="tag core">Core-18 · Q16</span><span class="tag core">Core-18 · Q17</span></div>
  <blockquote class="q">How do you deploy a model with FastAPI and Docker, and monitor it in production?</blockquote>
  <blockquote class="q">Your deployed model's accuracy suddenly drops. How do you investigate and fix it?</blockquote>
  <blockquote class="q">How have you containerised an ML project? How would you deploy with Docker and Kubernetes and handle production inference? (And Apple: a model performs well in training but poorly in production. How do you debug it?)</blockquote>
+ <blockquote class="q">How would you deploy a trained model as an API? What is model drift, and how would you monitor it?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 27</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class=""><span>Notify</span></li><li class=""><span>Triage</span></li><li class=""><span>Read</span></li><li class=""><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class="on"><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>Six weeks after go-live, weekly accuracy fell from 0.89 to 0.69.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Deploys the triage model as a service and monitors claims inputs by channel. That's how the team found that one claims channel had started sending hours instead of days, and fixed the pipeline rather than the model.</dd><dt>In → out</dt><dd>A trained model → a monitored claims service, and a drop traced to its cause</dd><dt>Hands on to</dt><dd>Chapter 28 hardens the LLM calls behind it.</dd></dl></div>
 
  <p>We shipped the triage model as a FastAPI service in a Docker image. Six weeks later, on a Monday, the weekly accuracy check went from 0.89 to 0.69. Nobody had touched the model. Something upstream had touched the data. The model was innocent, and the monitoring was what proved it.</p>
@@ -3422,9 +3543,9 @@ if __name__ == &quot;__main__&quot;:        # required for multiprocessing on ma
         timed(&quot;CPU  processes (process pool)&quot;, lambda: list(ex.map(parse_pdf, jobs)))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c20_concurrency.py</code>:</p><div class="out">I/O  sequential (40 calls)          8.01s
 I/O  threads (20 workers)           0.40s
 I/O  asyncio (one thread)           0.20s
-CPU  sequential (8 parses)          1.01s
-CPU  threads (GIL serialises)       1.07s
-CPU  processes (process pool)       0.53s</div>
+CPU  sequential (8 parses)          1.33s
+CPU  threads (GIL serialises)       1.38s
+CPU  processes (process pool)       0.67s</div>
  <p class="note">Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.</p>
  <div class="trade">
   <div><h4>Why this</h4><p>Match the tool to the bottleneck: async for many network waits, threads for blocking I/O libraries, processes for Python CPU work. Embedding calls became async with a semaphore at the provider's rate limit, and the job went from nine hours to minutes.</p></div>
@@ -3443,10 +3564,11 @@ CPU  processes (process pool)       0.53s</div>
 <section class="band ch" id="dsa"><div class="wrap"><div class="read">
  <p class="no">Chapter 30</p>
  <h2>The whiteboard round: think out loud, then code</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q4</span><span class="tag wipro">Wipro · Round 2 · Q3</span><span class="tag bain">Bain · R2 · Q2, Q4</span><span class="tag repo">AIMLInterviews · ML coding</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q4</span><span class="tag wipro">Wipro · Round 2 · Q3</span><span class="tag bain">Bain · R2 · Q2, Q4</span><span class="tag repo">AIMLInterviews · ML coding</span><span class="tag core">Core-18 · Q1</span><span class="tag core">Core-18 · Q2</span><span class="tag core">Core-18 · Q3</span></div>
  <blockquote class="q">Write Python code to solve a medium-level data structures and algorithms problem. Explain your approach, time complexity, and space complexity.</blockquote>
  <blockquote class="q">Python: find the second-largest element in a list, with time and space complexity.</blockquote>
  <blockquote class="q">Bain: walk through the architecture of your Order Book project; its use cases in high-frequency trading. Plus the classic ML-coding round: implement it from scratch.</blockquote>
+ <blockquote class="q">How do lists, tuples, sets and dictionaries differ? How would you handle missing values, duplicates and outliers? What is the difference between NumPy arrays and pandas DataFrames?</blockquote>
  <div class="casefile"><p class="cf-k">The case file · Chapter 30</p><ol class="cf-stages" aria-label="Claims lifecycle stage"><li class=""><span>Notify</span></li><li class=""><span>Triage</span></li><li class=""><span>Read</span></li><li class=""><span>Investigate</span></li><li class=""><span>Decide & act</span></li><li class="on"><span>Run & improve</span></li></ol><dl><dt>The claims problem</dt><dd>The interviewers want to see you code, and the claims system is full of classic algorithm problems.</dd><dt>What this chapter does for Bernoulli Re</dt><dd>Solves them in claims terms: the most frequent loss causes (top-k), a cache for repeated claim lookups (LRU), the second-largest claim, and a limit order book for anyone who has built trading systems.</dd><dt>In → out</dt><dd>A whiteboard prompt → a correct, tested, explained solution</dd><dt>Hands on to</dt><dd>Part V drills everything, starting with Chapter 31.</dd></dl></div>
 
  <p>The interviewer cares less about the answer than about how you get there. Use the same six steps every time: <b>clarify</b> (inputs, duplicates, empty cases), <b>examples</b> (including edge cases), <b>brute force</b> stated out loud with its complexity, <b>optimise</b> (what's repeated? what can a hash map, heap or two pointers remove?), <b>code</b> cleanly, and <b>test</b> by walking an example through and stating time and space.</p>
@@ -3626,6 +3748,66 @@ bid, ask = ob.top()
 print(f&quot;best bid {bid}, best ask {ask}, spread {ask - bid:.2f}, mid {(ask + bid) / 2:.2f}&quot;)
 assert ob.top() == (98.5, 101.0)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c36_orderbook.py</code>:</p><div class="out">trades: [(1, 6, 101.0, 5), (2, 6, 101.0, 3)]
 best bid 98.5, best ask 101.0, spread 2.50, mid 99.75</div>
+ <h3>Python and data essentials: containers, NumPy vs pandas, cleaning</h3>
+ <table class="stack"><thead><tr><th>Type</th><th>Ordered</th><th>Mutable</th><th>Duplicates</th><th>Lookup</th><th>Use for</th></tr></thead><tbody>
+  <tr><td>list</td><td>Yes</td><td>Yes</td><td>Yes</td><td>O(n) search</td><td>Sequences you append to and iterate</td></tr>
+  <tr><td>tuple</td><td>Yes</td><td>No</td><td>Yes</td><td>O(n) search</td><td>Fixed records; hashable, so usable as dict keys (claim_id, year)</td></tr>
+  <tr><td>set</td><td>No</td><td>Yes</td><td>No</td><td>O(1) average</td><td>Membership tests, de-duplication, set algebra</td></tr>
+  <tr><td>dict</td><td>Insertion order</td><td>Yes</td><td>Unique keys</td><td>O(1) average</td><td>Key → value mappings, counting, caches</td></tr>
+ </tbody></table>
+ <p style="margin-top:12px"><b>NumPy versus pandas:</b> a NumPy array is one block of a single dtype with positional indexing and fast vectorised maths: model inputs, matrices, embeddings. A pandas DataFrame is a labelled table of columns that can each have a different type, with indexes, joins, group-bys, missing-value handling and time series: claims extracts, feature engineering. pandas is built on NumPy, and <code>.to_numpy()</code> hands the numbers to a model.</p>
+ <p><b>Cleaning a claims extract:</b> <em>duplicates</em>: decide the business key and which version wins (here, the latest update per claim). <em>Missing values</em>: ask whether missingness is informative, add an indicator, impute with training-set statistics or use a model that handles NaNs. <em>Outliers</em>: flag with IQR or z-scores, then investigate. A £250,000 claim may be a genuine large loss to keep, cap or model separately, not an error to delete.</p>
+ <div class="code"><pre><code class="py"># Python &amp; data essentials: containers, NumPy vs pandas, and cleaning a claims extract
+import time
+import numpy as np
+import pandas as pd
+
+# 1. Containers: pick by mutability, ordering, uniqueness and lookup cost
+perils_list = [&quot;flood&quot;, &quot;fire&quot;, &quot;flood&quot;]          # ordered, mutable, duplicates allowed, O(n) membership
+claim_key = (&quot;CLM-00042&quot;, 2026)                   # ordered, IMMUTABLE -&gt; hashable, can be a dict key or set member
+perils_set = set(perils_list)                     # unordered, unique, O(1) average membership
+paid_by_claim = {claim_key: 1200.0}               # key -&gt; value, O(1) average lookup, insertion-ordered (3.7+)
+big = list(range(1_000_000)); big_set = set(big)
+t = time.perf_counter(); 999_999 in big; t_list = time.perf_counter() - t
+t = time.perf_counter(); 999_999 in big_set; t_set = time.perf_counter() - t
+print(f&quot;membership: list {t_list * 1e3:.2f} ms vs set {t_set * 1e6:.1f} µs | unique perils {sorted(perils_set)}&quot;)
+try:
+    {[&quot;mutable&quot;, &quot;list&quot;]: 1}
+except TypeError as e:
+    print(&quot;lists can&#x27;t be dict keys:&quot;, e)
+
+# 2. NumPy vs pandas: one typed block of numbers vs a labelled table of mixed columns
+arr = np.array([[1200.0, 3], [560.0, 1]])         # homogeneous dtype, positional, fast vectorised maths
+df = pd.DataFrame({&quot;claim_id&quot;: [&quot;CLM-1&quot;, &quot;CLM-2&quot;], &quot;paid&quot;: [1200.0, 560.0], &quot;peril&quot;: [&quot;flood&quot;, &quot;fire&quot;]})
+print(&quot;numpy dtype:&quot;, arr.dtype, &quot;| pandas dtypes:&quot;, dict(df.dtypes.astype(str)))
+print(&quot;pandas sits on numpy:&quot;, type(df[&quot;paid&quot;].to_numpy()).__name__)
+
+# 3. Cleaning: missing values, duplicates, outliers
+raw = pd.DataFrame({
+    &quot;claim_id&quot;: [&quot;CLM-1&quot;, &quot;CLM-2&quot;, &quot;CLM-2&quot;, &quot;CLM-3&quot;, &quot;CLM-4&quot;, &quot;CLM-5&quot;, &quot;CLM-6&quot;],
+    &quot;updated&quot;: pd.to_datetime([&quot;2026-01-02&quot;, &quot;2026-01-03&quot;, &quot;2026-01-09&quot;, &quot;2026-01-04&quot;, &quot;2026-01-05&quot;, &quot;2026-01-06&quot;, &quot;2026-01-07&quot;]),
+    &quot;paid&quot;: [1200.0, 560.0, 640.0, np.nan, 900.0, 250_000.0, 700.0],
+    &quot;days_to_report&quot;: [3, 10, 10, 7, np.nan, 2, 5]})
+# duplicates: same claim re-sent by a later extract -&gt; keep the latest version per business key
+clean = raw.sort_values(&quot;updated&quot;).drop_duplicates(&quot;claim_id&quot;, keep=&quot;last&quot;)
+# missing: record that it was missing (often informative), then impute with TRAINING statistics
+for col in [&quot;paid&quot;, &quot;days_to_report&quot;]:
+    clean[col + &quot;_missing&quot;] = clean[col].isna()
+    clean[col] = clean[col].fillna(clean[col].median())
+# outliers: flag with the IQR rule. A £250k claim may be real (a large loss), so flag, don&#x27;t delete
+q1, q3 = clean[&quot;paid&quot;].quantile([0.25, 0.75]); fence = q3 + 1.5 * (q3 - q1)
+clean[&quot;paid_outlier&quot;] = clean[&quot;paid&quot;] &gt; fence
+print(clean[[&quot;claim_id&quot;, &quot;paid&quot;, &quot;paid_missing&quot;, &quot;paid_outlier&quot;]].to_string(index=False))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c48_python_basics.py</code>:</p><div class="out">membership: list 10.45 ms vs set 1.8 µs | unique perils [&#x27;fire&#x27;, &#x27;flood&#x27;]
+lists can&#x27;t be dict keys: unhashable type: &#x27;list&#x27;
+numpy dtype: float64 | pandas dtypes: {&#x27;claim_id&#x27;: &#x27;str&#x27;, &#x27;paid&#x27;: &#x27;float64&#x27;, &#x27;peril&#x27;: &#x27;str&#x27;}
+pandas sits on numpy: ndarray
+claim_id     paid  paid_missing  paid_outlier
+   CLM-1   1200.0         False         False
+   CLM-3    900.0          True         False
+   CLM-4    900.0         False         False
+   CLM-5 250000.0         False          True
+   CLM-6    700.0         False         False
+   CLM-2    640.0         False         False</div>
  <h3>Python and data fluency</h3>
  <p>Many screens open with "write some Python" before any ML. What they check: vectorising instead of looping, merging safely (declaring the cardinality you expect), groupby and aggregation, generators for streaming large files, type hints, and small tests. These habits show up in every other chapter's code.</p>
  <div class="code"><pre><code class="py"># Python and data fluency interviewers probe: vectorise, merge safely, stream, type, test
@@ -3656,7 +3838,7 @@ def read_in_batches(n_rows: int, batch: int = 50_000) -&gt; Iterator[pd.DataFram
     &quot;&quot;&quot;Generators keep memory flat: process a stream without loading it all.&quot;&quot;&quot;
     for start in range(0, n_rows, batch):
         yield claims.iloc[start:start + batch]
-print(&quot;streamed total paid matches:&quot;, np.isclose(sum(b.paid.sum() for b in read_in_batches(len(claims))), claims.paid.sum()))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c43_python.py</code>:</p><div class="out">loop 28 ms vs vectorised 3.0 ms  (same result: True)
+print(&quot;streamed total paid matches:&quot;, np.isclose(sum(b.paid.sum() for b in read_in_batches(len(claims))), claims.paid.sum()))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c43_python.py</code>:</p><div class="out">loop 37 ms vs vectorised 3.5 ms  (same result: True)
 region  claims       paid
      E   50323 91569357.0
      N   49621 89074597.0
@@ -4132,7 +4314,7 @@ runaway agent -&gt; stopped: step budget exhausted</div>
 <section class="band ch" id="walkthrough" style="background:var(--panel)"><div class="wrap"><div class="read">
  <p class="no">Finale</p>
  <h2>"Walk me through a project": tell this one</h2>
- <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q1</span><span class="tag wipro">Wipro · Round 2 · Q1</span><span class="tag repo">AIMLInterviews · behavioural</span><span class="tag acn">Accenture GenAI · R1 · Q7</span><span class="tag acn2">Accenture AI/ML · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · Deployment round</span><span class="tag bain">Bain · R1–R3</span></div>
+ <div class="tags"><span class="tag ai">AI Eng · Round 2 · Q1</span><span class="tag wipro">Wipro · Round 2 · Q1</span><span class="tag repo">AIMLInterviews · behavioural</span><span class="tag acn">Accenture GenAI · R1 · Q7</span><span class="tag acn2">Accenture AI/ML · R1 · Q5</span><span class="tag acn2">Accenture AI/ML · Deployment round</span><span class="tag bain">Bain · R1–R3</span><span class="tag core">Core-18 · Q18</span></div>
  <blockquote class="q">Walk me through an ML project you developed. Explain the problem statement, data preparation, model architecture, loss function, training strategy, and evaluation.</blockquote>
  <blockquote class="q">Walk me through an AI/ML project: architecture, data pipeline, model selection, deployment.</blockquote>
  <blockquote class="q">Bain: explain your projects, the technical decisions you made, one GitHub project end to end, why you built it, and your modelling choices. Draw the end-to-end ML pipeline. Accenture: describe a challenging project issue and its solution.</blockquote>
@@ -4345,6 +4527,25 @@ const Q = [
  ['Agentic-AI-Systems','Agentic design patterns; context engineering; MCP/A2A; agent evaluation','agents',24],
  ['AIMLInterviews','Remaining breadth: classic ML, DL, LLM and agent topics','breadth',33],
  ['AIMLInterviews','Behavioural: STAR, eight common questions','walkthrough','Finale'],
+ ['Core-18 · Q1','Lists, tuples, sets and dictionaries','dsa',30],
+ ['Core-18 · Q2','Missing values, duplicates and outliers','dsa',30],
+ ['Core-18 · Q3','NumPy arrays vs pandas DataFrames','dsa',30],
+ ['Core-18 · Q4','Bias–variance trade-off','bias',2],
+ ['Core-18 · Q5','Overfitting and how to reduce it','bias',2],
+ ['Core-18 · Q6','Train, validation and test splits','pipeline',1],
+ ['Core-18 · Q7','Data leakage and its effect','pipeline',1],
+ ['Core-18 · Q8','When to use precision, recall, F1 or ROC-AUC','imbalance',6],
+ ['Core-18 · Q9','Neural networks and what layers do','loss',3],
+ ['Core-18 · Q10','Gradient descent and the learning rate','loss',3],
+ ['Core-18 · Q11','Epoch vs batch vs iteration','loss',3],
+ ['Core-18 · Q12','Transformers and attention','transformers',9],
+ ['Core-18 · Q13','Prompting vs fine-tuning vs RAG','bert',10],
+ ['Core-18 · Q14','Evaluating LLM apps; detecting hallucinations','degradation',21],
+ ['Core-18 · Q15','Deploying a model as an API','deploy',27],
+ ['Core-18 · Q16','Model drift and monitoring','deploy',27],
+ ['Core-18 · Q17','Versioning datasets, models and experiments','pipeline',1],
+ ['Core-18 · Q18','A project end to end','walkthrough','Finale'],
+ ['Tutorial','Build an AI agent from scratch in Python: LLM, structured output, prompt templates, tools, output parsing','agents',24],
  ['Bain · R1 · Q4','Describe your internships and previous project experience','walkthrough','Finale']];
 {const b=document.getElementById('qCount');if(b)b.textContent=Q.length;}
 $('mapBody').innerHTML = Q.map(([i,q,id,c])=>`<tr><td>${i}</td><td>${q}</td><td><a href="#${id}">${typeof c==='number'?'Chapter '+c:c}</a></td></tr>`).join('');

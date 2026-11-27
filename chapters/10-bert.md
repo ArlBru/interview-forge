@@ -2,7 +2,7 @@
 
 # Chapter 10 · BERT, GPT and the three ways to teach a model something
 
-*Asked in: Wipro · Round 1 · Q4 · Wipro · Round 1 · Q5 · Accenture GenAI · R1 · Q4 · Accenture AI/ML · R1 · Q2*
+*Asked in: Wipro · Round 1 · Q4 · Wipro · Round 1 · Q5 · Accenture GenAI · R1 · Q4 · Accenture AI/ML · R1 · Q2 · Core-18 · Q13*
 
 > How does BERT work, and what are its limitations vs decoder-only LLMs?
 

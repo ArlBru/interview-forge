@@ -2,7 +2,7 @@
 
 # Chapter 2 · The model that aced the past and failed the future
 
-*Asked in: AI Eng · Round 1 · Q1 · Apple · R1 · Q3*
+*Asked in: AI Eng · Round 1 · Q1 · Apple · R1 · Q3 · Core-18 · Q4 · Core-18 · Q5*
 
 > Explain the bias-variance tradeoff. How do you identify and address overfitting and underfitting?
 

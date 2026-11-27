@@ -2,9 +2,11 @@
 
 # Chapter 1 · Same notebook, two analysts, two different answers
 
-*Asked in: AI Eng · Round 2 · Q3*
+*Asked in: AI Eng · Round 2 · Q3 · Core-18 · Q6 · Core-18 · Q7 · Core-18 · Q17*
 
 > Given a dataset containing millions of records, how would you build an ML training and evaluation pipeline that supports experimentation and reproducibility?
+
+> Why do we split data into training, validation and test sets? What is data leakage, and how can it affect model performance? How would you version datasets, models and experiments?
 
 > **📁 The case file · Chapter 1** · claims stage: **Notify**
 >
@@ -124,6 +126,12 @@ Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-cor
 
 How do you stop leakage?  
 Group or time splits, point-in-time joins, fitting scalers and encoders on train only (inside a Pipeline), and a smell test: if one feature alone gives near-perfect AUC, it's probably the answer in disguise.
+
+What is data leakage, and how does it hurt?  
+Information available at training time that won't exist at prediction time: a "claim closed" flag, future payments, statistics computed on the whole dataset, or the same claimant on both sides of a split. Validation scores look superb, and production performance collapses. Prevent it with time or group splits, point-in-time features, preprocessing fitted inside each training fold, and suspicion of any single feature that's "too good".
+
+How do you version datasets, models and experiments?  
+Data: immutable snapshots with a content hash (DVC, Delta or Iceberg, dated partitions). Code: git. Experiments: a tracker (MLflow, W&B) logging parameters, metrics, artefacts, git SHA and data hash per run. Models: a registry with stages (staging, production) linking each model to the run and data that produced it. Prompts and retrieval configs are versioned like code (Chapter 27).
 
 Why not just random_state=42 on train_test_split?  
 That works until the data changes. Add one row and every assignment can move. A hash of the ID keeps old rows where they were.

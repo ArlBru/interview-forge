@@ -86,10 +86,10 @@ print(f"concurrency needed: {lam * w:.0f} requests in flight")
 📄 [`code/26-production/c10_production.py`](../code/26-production/c10_production.py). Output when run:
 
     memory 1.05 MB -> 0.26 MB, max output error 0.0404
-    batch   1:  0.012 ms/batch      80,816 items/s
-    batch   8:  0.086 ms/batch      92,907 items/s
-    batch  64:  0.336 ms/batch     190,227 items/s
-    batch 256:  1.223 ms/batch     209,286 items/s
+    batch   1:  0.013 ms/batch      78,321 items/s
+    batch   8:  0.087 ms/batch      92,384 items/s
+    batch  64:  0.282 ms/batch     226,938 items/s
+    batch 256:  0.983 ms/batch     260,549 items/s
     concurrency needed: 50 requests in flight
 
 ### Cutting LLM cost by 70% without losing quality

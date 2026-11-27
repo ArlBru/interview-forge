@@ -103,4 +103,23 @@ Agentic-AI-Systems,"GenAI and agentic design question bank, templates, checklist
 Agentic-AI-Systems,Agentic design patterns; context engineering; MCP/A2A; agent evaluation,Chapter 24,chapters/24-agents.md
 AIMLInterviews,"Remaining breadth: classic ML, DL, LLM and agent topics",Chapter 33,chapters/33-breadth.md
 AIMLInterviews,"Behavioural: STAR, eight common questions",Finale,chapters/99-finale.md
+Core-18 · Q1,"Lists, tuples, sets and dictionaries",Chapter 30,chapters/30-dsa.md
+Core-18 · Q2,"Missing values, duplicates and outliers",Chapter 30,chapters/30-dsa.md
+Core-18 · Q3,NumPy arrays vs pandas DataFrames,Chapter 30,chapters/30-dsa.md
+Core-18 · Q4,Bias–variance trade-off,Chapter 2,chapters/02-bias.md
+Core-18 · Q5,Overfitting and how to reduce it,Chapter 2,chapters/02-bias.md
+Core-18 · Q6,"Train, validation and test splits",Chapter 1,chapters/01-pipeline.md
+Core-18 · Q7,Data leakage and its effect,Chapter 1,chapters/01-pipeline.md
+Core-18 · Q8,"When to use precision, recall, F1 or ROC-AUC",Chapter 6,chapters/06-imbalance.md
+Core-18 · Q9,Neural networks and what layers do,Chapter 3,chapters/03-loss.md
+Core-18 · Q10,Gradient descent and the learning rate,Chapter 3,chapters/03-loss.md
+Core-18 · Q11,Epoch vs batch vs iteration,Chapter 3,chapters/03-loss.md
+Core-18 · Q12,Transformers and attention,Chapter 9,chapters/09-transformers.md
+Core-18 · Q13,Prompting vs fine-tuning vs RAG,Chapter 10,chapters/10-bert.md
+Core-18 · Q14,Evaluating LLM apps; detecting hallucinations,Chapter 21,chapters/21-degradation.md
+Core-18 · Q15,Deploying a model as an API,Chapter 27,chapters/27-deploy.md
+Core-18 · Q16,Model drift and monitoring,Chapter 27,chapters/27-deploy.md
+Core-18 · Q17,"Versioning datasets, models and experiments",Chapter 1,chapters/01-pipeline.md
+Core-18 · Q18,A project end to end,Finale,chapters/99-finale.md
+Tutorial,"Build an AI agent from scratch in Python: LLM, structured output, prompt templates, tools, output parsing",Chapter 24,chapters/24-agents.md
 Bain · R1 · Q4,Describe your internships and previous project experience,Finale,chapters/99-finale.md
