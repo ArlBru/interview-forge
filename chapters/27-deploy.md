@@ -14,13 +14,17 @@
 
 > **📁 The case file · Chapter 27** · claims stage: **Run & improve**
 >
-> **The claims problem:** Six weeks after go-live, weekly accuracy fell from 0.89 to 0.69.
+> **The business problem:** Six weeks after launch the model's accuracy fell from 89% to 69%, though nobody had changed it.
 >
-> **What this chapter does for Bernoulli Re:** Deploys the triage model as a service and monitors claims inputs by channel. That's how the team found that one claims channel had started sending hours instead of days, and fixed the pipeline rather than the model.
+> **What this chapter builds:** A reliable way to launch the model as a service, with monitoring of the system, the incoming data, the model's results and the business outcomes, and a five-step investigation that traced the fall to an upstream system sending hours instead of days.
 >
-> **In → out:** A trained model → a monitored claims service, and a drop traced to its cause
+> **Goes in → comes out:** A trained model → a monitored live service; a sudden accuracy drop → its root cause
 >
-> **Hands on to:** Chapter 28 hardens the LLM calls behind it.
+> **Why it matters to Bernoulli Re:** Problems are spotted and explained quickly, before they turn into bad decisions.
+>
+> **Next:** Chapter 28: coping with outages of outside services.
+>
+> **My update for the tech lead, in plain language:** *Accuracy dropped sharply six weeks after launch with no change to the model. Monitoring showed that an upstream system started sending hours instead of days for claims from the online portal, and the drop was limited to the online portal. I fixed the data feed rather than retraining, and added an automatic check on that figure. This is why I want monitoring on the data coming in, not just on the model.*
 
 We shipped the triage model as a FastAPI service in a Docker image. Six weeks later, on a Monday, the weekly accuracy check went from 0.89 to 0.69. Nobody had touched the model. Something upstream had touched the data. The model was innocent, and the monitoring was what proved it.
 

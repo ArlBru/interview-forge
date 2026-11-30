@@ -8,13 +8,17 @@
 
 > **📁 The case file · Chapter 32** · claims stage: **Run & improve**
 >
-> **The claims problem:** Design rounds ask for systems beyond claims: recommendations, ads, search, moderation, agents.
+> **The business problem:** Design interviews ask you to sketch whole systems outside insurance.
 >
-> **What this chapter does for Bernoulli Re:** Applies the same method you used for Bernoulli Re's claims platform to 46 other designs, with fraud and claims Q&A as the worked anchors.
+> **What this chapter builds:** Two step-by-step templates and 46 worked examples, each linked to the chapter that explains the details.
 >
-> **In → out:** Any design prompt → a framed, measured, defended architecture
+> **Goes in → comes out:** An open design question → a structured answer you can defend
 >
-> **Hands on to:** Chapter 33 is the rapid-fire breadth round.
+> **Why it matters to Bernoulli Re:** Turns a vague question into a clear plan with stated trade-offs.
+>
+> **Next:** Chapter 33: quick-fire questions.
+>
+> **My update for the tech lead, in plain language:** *Interview practice only: worked system designs with their trade-offs.*
 
 Interviewers rarely want the "right" architecture. They want to watch you turn ambiguity into a measurable design and defend it. Two scaffolds, one for classic ML and one for GenAI, cover every problem below.
 

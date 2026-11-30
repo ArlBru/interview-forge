@@ -10,13 +10,17 @@
 
 > **📁 The case file · Chapter 17** · claims stage: **Read**
 >
-> **The claims problem:** Too few retrieved clauses and answers miss the exclusion. Too many and they quote last year's wording at triple the cost.
+> **The business problem:** With too few passages, answers miss conditions; with too many, costs double and the assistant quotes outdated wordings.
 >
-> **What this chapter does for Bernoulli Re:** Sets how many policy chunks reach the model, using measured recall on real coverage questions, with a reranker to keep the best clauses on top.
+> **What this chapter builds:** A measured way to choose how many passages to give the AI for each answer, plus a second, more careful ranking step that puts the most relevant passages first.
 >
-> **In → out:** Search results → the right handful of clauses for each answer
+> **Goes in → comes out:** Search results → the right handful of passages for each answer
 >
-> **Hands on to:** Chapter 18 builds the 'similar past claims' search for investigators.
+> **Why it matters to Bernoulli Re:** Balances answer quality against cost and speed, based on measurement rather than guesswork.
+>
+> **Next:** Chapter 18: finding similar past claims.
+>
+> **My update for the tech lead, in plain language:** *I measured how many document passages each answer needs, instead of guessing. Too few misses conditions; too many raises costs and confuses the model. I've set it where the measured quality stops improving, and added a second ranking step so the best passages come first.*
 
 Someone set k = 3 "to save tokens". Answers that needed the definition *and* the exclusion clause got half the story. Someone else set k = 40 "to be safe". Costs tripled, latency doubled, and the LLM started quoting the wrong year's wording. Neither number was chosen. Both were guessed.
 
@@ -36,7 +40,7 @@ Someone set k = 3 "to save tokens". Answers that needed the definition *and* the
 - **Too high:** distractors and conflicting versions in the context, higher cost and latency, context-window pressure, and the "lost in the middle" effect (Liu et al., 2023): models use information at the start and end of a long context better than in the middle.
 - **The fix is two dials, not one:** a high *retrieval* k (30–50) for recall, then a reranker and a small *context* k (3–8) for precision. Better still, a relevance-score cut-off, so easy questions get fewer chunks.
 
-> 🎛️ **Interactive figure:** Choose k: recall against tokens and distractors. Open it on the [course site](https://arlbru.github.io/interview-forge/#topk).
+> 🎛️ **Interactive figure:** Choose k: recall against tokens and distractors. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#topk).
 
 ### Cross-encoder reranking: precision at a price
 

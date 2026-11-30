@@ -14,13 +14,17 @@
 
 > **📁 The case file · Chapter 24** · claims stage: **Decide & act**
 >
-> **The claims problem:** Above £50,000, nothing may happen without an adjuster's sign-off, and that sign-off might take four days.
+> **The business problem:** For claims over £50,000 nothing may happen until an adjuster approves, and that approval may take minutes or days.
 >
-> **What this chapter does for Bernoulli Re:** Builds the claims agent: it reads the policy, scores the claim, finds precedents, drafts a recommendation, then pauses for approval and resumes later without losing state, and never pays twice.
+> **What this chapter builds:** An AI assistant that carries out the routine steps (looking up the policy, scoring the claim, finding similar cases, drafting a recommendation), then stops and waits for a person to approve. The waiting state is saved, so nothing is lost if a server restarts.
 >
-> **In → out:** A new claim → a recommended action, executed only after human approval
+> **Goes in → comes out:** A new claim → a reviewed, approved and fully logged decision
 >
-> **Hands on to:** Chapter 25 lets the assistant remember each adjuster's context.
+> **Why it matters to Bernoulli Re:** Automation handles routine work while people keep control of the big decisions.
+>
+> **Next:** Chapter 25: remembering the conversation.
+>
+> **My update for the tech lead, in plain language:** *The assistant now does the routine steps on its own and then stops for an adjuster before anything above £50,000 goes ahead. The waiting state is saved, so a restart doesn't lose anything or repeat an action. I chose a tool built for pause-and-resume over a simpler script because approvals can take days.*
 
 The final piece: an assistant that takes a new claim, looks up the policy (RAG), scores it (the triage model), searches similar claims, drafts a recommendation, and, for anything over £50,000, *waits* for an adjuster to approve before anything happens. The waiting is the hard part. A human might answer in four minutes or four days, and the server may restart in between.
 

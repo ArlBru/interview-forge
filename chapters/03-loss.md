@@ -10,13 +10,17 @@
 
 > **📁 The case file · Chapter 3** · claims stage: **Triage**
 >
-> **The claims problem:** The neural triage model barely learned from the claims it was most confidently wrong about: genuine leakage scored at 1%.
+> **The business problem:** The model was barely learning from its most expensive errors: claims it was sure were fine that turned out to involve overpayment or fraud.
 >
-> **What this chapter does for Bernoulli Re:** Chooses the loss that turns those confident misses into the biggest corrections (cross-entropy), plus backpropagation and the optimisers that apply them.
+> **What this chapter builds:** The right way of scoring the model's mistakes during training, so that confident wrong answers count heavily and get corrected first.
 >
-> **In → out:** Claim features + leakage labels → a model that learns hardest from its costliest errors
+> **Goes in → comes out:** Claim details plus known outcomes → a model that learns most from its costliest misses
 >
-> **Hands on to:** Chapter 4 brings in the actuaries' classical tools alongside it.
+> **Why it matters to Bernoulli Re:** The errors that cost the most money are the ones the model fixes first.
+>
+> **Next:** Chapter 4: the actuaries' established methods.
+>
+> **My update for the tech lead, in plain language:** *I changed how the model is penalised for mistakes, so a confident wrong answer about a claim costs it far more than an unsure one. This is the standard choice for yes/no predictions; the alternative we started with barely learned from the worst errors. The risk is low. I'll keep an eye on whether its probabilities stay realistic.*
 
 A colleague trained a neural triage model with MSE because "a loss is a loss". It plateaued, and it plateaued worst on exactly the claims it got confidently wrong: genuine leakage scored at p = 0.01. Those were the claims we most needed it to learn from.
 
@@ -36,7 +40,7 @@ A colleague trained a neural triage model with MSE because "a loss is a loss". I
 
 With y = 1 and p = 0.001, cross-entropy sends back a gradient of almost −1: a loud correction. MSE sends back about −0.002, which barely registers. MSE through a sigmoid also makes logistic regression's loss *non-convex* in the weights, while cross-entropy keeps it convex. And MSE's penalty is capped at 1 however wrong you are, while cross-entropy (−log p) is unbounded, which is how it punishes confident mistakes. Cross-entropy also equals the label's entropy plus the KL divergence from the truth to your prediction, which ties it back to Shannon's information theory.
 
-> 🎛️ **Interactive figure:** True label y = 1. Slide the predicted probability and compare the two losses.. Open it on the [course site](https://arlbru.github.io/interview-forge/#loss).
+> 🎛️ **Interactive figure:** True label y = 1. Slide the predicted probability and compare the two losses.. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#loss).
 
 ### Neural networks: layers, epochs, batches and the learning rate
 

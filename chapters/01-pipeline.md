@@ -10,13 +10,17 @@
 
 > **📁 The case file · Chapter 1** · claims stage: **Notify**
 >
-> **The claims problem:** Two million historical claims, re-extracted from a live claims system, gave two analysts two different answers.
+> **The business problem:** Two analysts ran the same analysis on the same claims data and got different answers, so nobody could trust either result.
 >
-> **What this chapter does for Bernoulli Re:** Builds the claims data pipeline: frozen snapshots of the claims and policy tables, splits by policyholder or by notification date so no claimant leaks across, and features computed only from what was known at first notification.
+> **What this chapter builds:** A controlled data process: each dataset is saved as a fixed, dated copy; claims are split into "learn from" and "test on" groups so that the same customer never appears in both; and only information that was known at the time each claim was reported is used.
 >
-> **In → out:** Raw claims, policy and payment tables → a reproducible, leak-free training set
+> **Goes in → comes out:** Raw claims, policy and payment records → one trusted, repeatable dataset
 >
-> **Hands on to:** Chapter 2 trains the first leakage model on it.
+> **Why it matters to Bernoulli Re:** Results can be repeated and audited, and the model is not accidentally given hindsight it won't have in real life.
+>
+> **Next:** Chapter 2: the first model.
+>
+> **My update for the tech lead, in plain language:** *I've fixed the data so every result can be reproduced: each dataset is saved as a dated copy, and the customer is kept on one side of the train/test split only. I chose this over working from the live database because the live data changes overnight and made our two earlier results disagree. The cost is extra storage, so I need a decision on how long we keep old copies.*
 
 In week one, two analysts ran "the same" notebook and got ROC-AUCs of 0.81 and 0.77. The culprits were boring, as they always are. One query read a table called `claims_latest` that had been reloaded overnight. One `df.sample()` had no seed. And one split was random, so claims from the same policyholder sat on both sides of it. Nothing was wrong with either model. The *pipeline* wasn't reproducible, so neither number meant anything.
 

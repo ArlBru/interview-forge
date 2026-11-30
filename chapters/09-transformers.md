@@ -12,13 +12,17 @@
 
 > **📁 The case file · Chapter 9** · claims stage: **Read**
 >
-> **The claims problem:** The strongest fraud signal is in adjusters' free-text notes ('claimant changed their account twice'), and the tabular model can't read it.
+> **The business problem:** The strongest warning signs are written in adjusters' free-text notes, which the scoring model cannot read.
 >
-> **What this chapter does for Bernoulli Re:** Explains the Transformer, the architecture behind every model that reads Bernoulli Re's notes, policy wordings and loss reports.
+> **What this chapter builds:** An explanation of the technology behind modern AI language models: how a model reads a sentence by working out which words relate to which.
 >
-> **In → out:** Adjuster notes and policy text → contextual representations a model can use
+> **Goes in → comes out:** Adjusters' notes and policy text → information a model can use
 >
-> **Hands on to:** Chapter 10 decides how to adapt such models to claims language.
+> **Why it matters to Bernoulli Re:** Unlocks the information in notes, reports and policy wordings that the numbers alone miss.
+>
+> **Next:** Chapter 10: tailoring language models to insurance.
+>
+> **My update for the tech lead, in plain language:** *Some of the best warning signs are in adjusters' notes, which our table-based model can't read. I'm adding a language model to turn that text into signals the main model can use. The cost is extra computing; the benefit is information we currently ignore.*
 
 The best fraud signal wasn't in the table. It was in free text: "insured changed their account of events twice". To read it, every model we use from here on, embedders, rerankers and LLMs, is a Transformer (Vaswani et al., 2017, "Attention Is All You Need").
 
@@ -72,7 +76,7 @@ Why divide by √d_k? If query and key entries have unit variance, their dot pro
 - **Value tied to matching.** What a token hands over is the same vector used to match it. The representations for "how to find me" and "what I carry" can't specialise.
 - **It still trains.** Residuals, the feed-forward layers and several heads compensate partly, and you save parameters. But quality drops. Real precedent: Reformer (2020) shared Q and K to make hashing-based attention work, and had to stop tokens attending to themselves for exactly this reason.
 
-> 🎛️ **Interactive figure:** Toggle tied weights and watch the diagonal take over. Open it on the [course site](https://arlbru.github.io/interview-forge/#transformers).
+> 🎛️ **Interactive figure:** Toggle tied weights and watch the diagonal take over. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#transformers).
 
 ### The code
 

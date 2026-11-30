@@ -8,13 +8,23 @@
 
 > **📁 The case file · Chapter 33** · claims stage: **Run & improve**
 >
-> **The claims problem:** Breadth rounds fire quick questions across all of ML.
+> **The business problem:** Some interview rounds are rapid general-knowledge questions across machine learning.
 >
-> **What this chapter does for Bernoulli Re:** Collects the remaining concepts, many tied back to where they'd appear in a claims system, for fast recall.
+> **What this chapter builds:** A deck of 48 short question-and-answer cards and 20 common patterns, filterable by topic.
 >
-> **In → out:** A quick question → a definition, a why, and a trade-off
+> **Goes in → comes out:** A quick-fire round → short, correct answers
 >
-> **Hands on to:** The finale turns the whole build into your interview story.
+> **Why it matters to Bernoulli Re:** Covers the breadth that's hard to revise any other way.
+>
+> **Next:** The finale: telling your project story.
+>
+> **My update for the tech lead, in plain language:** *Interview practice only: quick-fire questions across machine learning.*
+
+![Diderot's Encyclopédie](../art/breadth.svg)
+
+> **The muse: Diderot's Encyclopédie.** Between 1751 and 1772, Denis Diderot and Jean le Rond d'Alembert published the *Encyclopédie*: tens of thousands of articles, from philosophy to the trades, organised by a tree of knowledge with three great branches (memory, reason and imagination) and linked by cross-references. It aimed to change the common way of thinking by making knowledge findable.
+>
+> **The bridge.** The breadth round is a miniature encyclopedia examination. You don't need every article by heart, but you need the tree in your head (which branch is this question on?) and a crisp entry for each: what it is, why it works, when it doesn't. Then the cross-references (“see Chapter 9”) carry you into depth.
 
 Each card is answered in the house style: definition, then how and why, then the trade-off. Open a card to check yourself. Search or filter to drill one area, or press "Quiz mode" to close them all and test yourself cold.
 

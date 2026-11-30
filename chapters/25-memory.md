@@ -10,13 +10,17 @@
 
 > **📁 The case file · Chapter 25** · claims stage: **Decide & act**
 >
-> **The claims problem:** An adjuster asked about the excess for escape of water, then 'and for fire?', and the assistant forgot which policy they meant.
+> **The business problem:** An adjuster asked about the excess for one type of damage, then typed "and for fire?", and the assistant didn't know what she meant.
 >
-> **What this chapter does for Bernoulli Re:** Gives the claims assistant memory: the conversation so far, a running summary, and each adjuster's lasting preferences and caseload, kept separate per user and deletable.
+> **What this chapter builds:** A memory design: the assistant keeps the recent conversation (rewriting short follow-ups into full questions) and remembers longer-term facts about each user, such as preferences, within agreed limits on what may be stored.
 >
-> **In → out:** A conversation about a claim → answers that keep the claim's context
+> **Goes in → comes out:** A conversation → follow-up questions understood in context
 >
-> **Hands on to:** Part IV ships all of it, starting with Chapter 26.
+> **Why it matters to Bernoulli Re:** Users don't have to repeat themselves, which makes the assistant practical day to day.
+>
+> **Next:** Part IV, Chapter 26: running it at scale.
+>
+> **My update for the tech lead, in plain language:** *Follow-up questions like "and for fire?" now work, because the assistant rewrites them into full questions using the conversation so far. Longer-term, it remembers a few agreed facts per user. I need a decision from compliance on what it's allowed to remember and for how long.*
 
 An adjuster asked, "What's the excess for escape of water?", got a good answer, then typed "and for fire?" The assistant replied: "Could you tell me which policy you mean?" Every LLM call is stateless. The model remembers nothing between calls. "Memory" is entirely what *we* decide to put back into the next prompt, so it's a design problem, not a feature you switch on.
 

@@ -8,13 +8,17 @@
 
 > **📁 The case file · Chapter 11** · claims stage: **Read**
 >
-> **The claims problem:** The CFO asks why policy answers cost more at 4 p.m. than at 4 a.m. and why the same question gets different wording.
+> **The business problem:** Finance asks why AI answers cost more at busy times and why the same question can get differently worded answers.
 >
-> **What this chapter does for Bernoulli Re:** Explains what an LLM does with a claims question: tokens, the KV cache that limits how many adjusters it can serve at once, the temperature setting that makes answers vary, and the levers that cut cost.
+> **What this chapter builds:** An explanation of how AI language models produce text one word-piece at a time, what drives cost and speed, and the settings that make answers more consistent.
 >
-> **In → out:** An adjuster's question → an answer, with its cost and variability explained
+> **Goes in → comes out:** A question → an answer with predictable cost and consistency
 >
-> **Hands on to:** Chapter 12 grounds those answers in Bernoulli Re's own documents.
+> **Why it matters to Bernoulli Re:** Makes the AI budget forecastable and answers consistent where consistency matters.
+>
+> **Next:** Chapter 12: answering from the company's own documents.
+>
+> **My update for the tech lead, in plain language:** *I've worked out what drives the AI bill and the response times: mostly the amount of text we send and receive, and how many people use it at once. I've set it so the same question gets the same wording where consistency matters. We can now forecast costs per user, which I'd like to agree a budget against.*
 
 Bernoulli's CFO looked at the inference bill and asked why answers cost more at 4 p.m. than at 4 a.m., and why the same question sometimes got different wording. Answering means opening the box: how text becomes tokens, how each new token is chosen, and where the memory goes.
 

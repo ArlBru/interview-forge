@@ -8,13 +8,17 @@
 
 > **📁 The case file · Chapter 29** · claims stage: **Run & improve**
 >
-> **The claims problem:** The nightly job embedding 400,000 claim-document chunks took nine hours, mostly waiting on the network.
+> **The business problem:** The overnight job that processes 400,000 documents doesn't finish before the working day starts.
 >
-> **What this chapter does for Bernoulli Re:** Chooses the right concurrency for each claims workload: async for API calls, processes for PDF parsing, threads for blocking libraries.
+> **What this chapter builds:** Doing many tasks at the same time instead of one after another, within the limits the AI provider allows, and designing the work queue so each task's effect happens exactly once, even after failures and retries.
 >
-> **In → out:** A slow overnight claims pipeline → one that finishes in minutes
+> **Goes in → comes out:** A slow one-at-a-time process → a fast, safe, parallel one
 >
-> **Hands on to:** Chapter 30 is the whiteboard round.
+> **Why it matters to Bernoulli Re:** Information is ready when staff start work.
+>
+> **Next:** Chapter 30: the coding interview.
+>
+> **My update for the tech lead, in plain language:** *The overnight job was too slow because it handled one document at a time while waiting on the network. It now works on many at once, within the provider's limits, and finishes well before the working day. Each task records that it's done, so a retry never duplicates work.*
 
 The nightly ingestion job embedded 400,000 chunks with one API call at a time, and took nine hours. The fix wasn't a faster computer. The job spent 98% of its time waiting on the network. The question that picks the tool is: *what is my code waiting for, the network or the CPU?*
 
@@ -80,9 +84,9 @@ if __name__ == "__main__":        # required for multiprocessing on macOS/Window
     I/O  sequential (40 calls)          8.01s
     I/O  threads (20 workers)           0.40s
     I/O  asyncio (one thread)           0.20s
-    CPU  sequential (8 parses)          1.33s
-    CPU  threads (GIL serialises)       1.38s
-    CPU  processes (process pool)       0.67s
+    CPU  sequential (8 parses)          1.76s
+    CPU  threads (GIL serialises)       1.63s
+    CPU  processes (process pool)       1.21s
 
 Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.
 

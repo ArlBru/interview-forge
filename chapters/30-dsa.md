@@ -14,13 +14,17 @@
 
 > **📁 The case file · Chapter 30** · claims stage: **Run & improve**
 >
-> **The claims problem:** The interviewers want to see you code, and the claims system is full of classic algorithm problems.
+> **The business problem:** Interviewers want to see you write correct, efficient code under time pressure.
 >
-> **What this chapter does for Bernoulli Re:** Solves them in claims terms: the most frequent loss causes (top-k), a cache for repeated claim lookups (LRU), the second-largest claim, and a limit order book for anyone who has built trading systems.
+> **What this chapter builds:** Practice with the standard coding techniques interviewers expect, each tied to a real task in the claims system.
 >
-> **In → out:** A whiteboard prompt → a correct, tested, explained solution
+> **Goes in → comes out:** A coding question → working code you can explain
 >
-> **Hands on to:** Part V drills everything, starting with Chapter 31.
+> **Why it matters to Bernoulli Re:** This is how technical interviews test basic engineering skill.
+>
+> **Next:** Chapter 31: writing the core methods from scratch.
+>
+> **My update for the tech lead, in plain language:** *Interview practice only: standard coding techniques, each tied to a real task in our system.*
 
 The interviewer cares less about the answer than about how you get there. Use the same six steps every time: **clarify** (inputs, duplicates, empty cases), **examples** (including edge cases), **brute force** stated out loud with its complexity, **optimise** (what's repeated? what can a hash map, heap or two pointers remove?), **code** cleanly, and **test** by walking an example through and stating time and space.
 
@@ -298,7 +302,7 @@ print(clean[["claim_id", "paid", "paid_missing", "paid_outlier"]].to_string(inde
 
 📄 [`code/30-dsa/c48_python_basics.py`](../code/30-dsa/c48_python_basics.py). Output when run:
 
-    membership: list 10.45 ms vs set 1.8 µs | unique perils ['fire', 'flood']
+    membership: list 8.50 ms vs set 2.3 µs | unique perils ['fire', 'flood']
     lists can't be dict keys: unhashable type: 'list'
     numpy dtype: float64 | pandas dtypes: {'claim_id': 'str', 'paid': 'float64', 'peril': 'str'}
     pandas sits on numpy: ndarray
@@ -348,7 +352,7 @@ print("streamed total paid matches:", np.isclose(sum(b.paid.sum() for b in read_
 
 📄 [`code/30-dsa/c43_python.py`](../code/30-dsa/c43_python.py). Output when run:
 
-    loop 37 ms vs vectorised 3.5 ms  (same result: True)
+    loop 22 ms vs vectorised 3.2 ms  (same result: True)
     region  claims       paid
          E   50323 91569357.0
          N   49621 89074597.0

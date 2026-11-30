@@ -12,21 +12,19 @@
 
 > **📁 The case file · Finale** · claims stage: **Run & improve**
 >
-> **The claims problem:** 'Walk me through a project.' You now have one: the Bernoulli Re claims platform.
+> **The business problem:** "Walk me through a project." You have two minutes and an interviewer who will ask follow-up questions.
 >
-> **What this chapter does for Bernoulli Re:** Turns the build into a project narrative: the leakage problem, the data, the models, the losses, the evaluation, the deployment, what broke and the impact, plus the behavioural stories around it.
+> **What this chapter builds:** The whole Bernoulli Re system turned into a clear project story: the problem, the decisions, the trade-offs, what went wrong, and the measured result, plus answers to the usual behavioural questions.
 >
-> **In → out:** Thirty-three chapters → a two-minute story and five-minute deep dives
+> **Goes in → comes out:** Everything you built → a two-minute story you can defend under questioning
 >
-> **Hands on to:** Your interview.
+> **Why it matters to Bernoulli Re:** This is the answer that most often decides the interview.
+>
+> **Next:** Your interview.
+>
+> **My update for the tech lead, in plain language:** *This is the whole project as I'd present it in two minutes: the problem, my key decisions and their trade-offs, what went wrong and how we caught it, and the measured result.*
 
 You've just built one. Every chapter was a section of this answer. Swap in your real project and your measured numbers, and keep the skeleton: interviewers score structure, ownership ("I chose… because…") and honesty about what broke.
-
-![The hero's journey](../art/walkthrough.svg)
-
-> **The muse: The hero's journey.** In 1949 Joseph Campbell argued that myths across the world share one shape. A hero is called from the ordinary world, meets trials, faces a central ordeal, and returns changed, bringing an elixir home to the village. Stories with this shape are remembered, because they're how humans have always told each other what happened.
->
-> **The bridge.** Your project walkthrough is a hero's journey. The call is the business problem. The trials are data, model and loss choices, each with a trade-off. The ordeal is the thing that broke (don't hide it, it's the best part). The elixir is measured impact and what you'd do differently. Tell it in that order and the interviewer will remember it.
 
 ![The hero's journey](../art/walkthrough.svg)
 

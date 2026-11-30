@@ -10,13 +10,17 @@
 
 > **📁 The case file · Chapter 26** · claims stage: **Run & improve**
 >
-> **The claims problem:** At month-end the claims portal calls the models 2,000 times a second, with a 100 ms budget and a growing LLM bill.
+> **The business problem:** At month-end the claims portal sends 2,000 requests a second and needs a response within a tenth of a second, while the AI bill keeps rising.
 >
-> **What this chapter does for Bernoulli Re:** Makes scoring fast and cheap: quantisation, batching, caching, and routing easy claims questions to a small model and hard ones to a frontier model.
+> **What this chapter builds:** Measures where the time goes, then speeds things up and cuts cost: grouping requests, reusing recent answers, using smaller and cheaper models where they're good enough, and sending only hard questions to the most expensive model.
 >
-> **In → out:** Peak claim volumes → answers within budget, at a fraction of the cost
+> **Goes in → comes out:** A slow, expensive service → one that meets its speed target within budget
 >
-> **Hands on to:** Chapter 27 deploys it and watches it.
+> **Why it matters to Bernoulli Re:** Peak periods are handled without delays, and running costs stay under control.
+>
+> **Next:** Chapter 27: launching and monitoring the model.
+>
+> **My update for the tech lead, in plain language:** *At month-end the system has to answer 2,000 requests a second, each within a tenth of a second. I measured where the time actually went before changing anything, then added caching, grouping of requests and a cheaper model for easy questions. Costs and response times are both within target now; the risk is a bigger peak than we've planned for, so I've kept spare capacity.*
 
 The claims portal calls our models on every claim submission. At month-end that's 2,000 requests a second, with a 100 ms budget at p99. First rule: *measure before you optimise*. Profile end to end, because the model is often not the slow part. Feature fetching and network hops usually are.
 
@@ -50,7 +54,7 @@ The claims portal calls our models on every claim submission. At month-end that'
 
 *Requests in flight = arrival rate × time in system. At 2,000 req/s and 25 ms, you need capacity for 50 concurrent requests.*
 
-> 🎛️ **Interactive figure:** Dynamic batching: throughput rises, latency pays for it. Open it on the [course site](https://arlbru.github.io/interview-forge/#production).
+> 🎛️ **Interactive figure:** Dynamic batching: throughput rises, latency pays for it. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#production).
 
 ### The code
 
@@ -86,10 +90,10 @@ print(f"concurrency needed: {lam * w:.0f} requests in flight")
 📄 [`code/26-production/c10_production.py`](../code/26-production/c10_production.py). Output when run:
 
     memory 1.05 MB -> 0.26 MB, max output error 0.0404
-    batch   1:  0.013 ms/batch      78,321 items/s
-    batch   8:  0.087 ms/batch      92,384 items/s
-    batch  64:  0.282 ms/batch     226,938 items/s
-    batch 256:  0.983 ms/batch     260,549 items/s
+    batch   1:  0.030 ms/batch      32,961 items/s
+    batch   8:  0.170 ms/batch      46,931 items/s
+    batch  64:  0.586 ms/batch     109,155 items/s
+    batch 256:  1.999 ms/batch     128,089 items/s
     concurrency needed: 50 requests in flight
 
 ### Cutting LLM cost by 70% without losing quality

@@ -8,13 +8,17 @@
 
 > **📁 The case file · Chapter 18** · claims stage: **Investigate**
 >
-> **The claims problem:** Adjusters want one button: show me the ten past claims most like this one, and how they ended.
+> **The business problem:** Adjusters want one button that shows the ten most similar past claims and how they ended.
 >
-> **What this chapter does for Bernoulli Re:** Builds the similar-claims search and recommender: candidate retrieval over two million claims, a ranking model, filters for permissions, and monitoring of whether results help.
+> **What this chapter builds:** A similar-claims search: a fast first pass narrows millions of claims to a shortlist, a more careful step ranks it, and the system learns from which results adjusters actually find useful.
 >
-> **In → out:** An open claim → its closest historical precedents and their outcomes
+> **Goes in → comes out:** A new claim → similar past claims and their outcomes
 >
-> **Hands on to:** Chapter 19 assembles everything into one claims document system.
+> **Why it matters to Bernoulli Re:** Decisions are informed by how comparable cases were settled, making them faster and more consistent.
+>
+> **Next:** Chapter 19: the document platform.
+>
+> **My update for the tech lead, in plain language:** *I've built the 'show me similar past claims' search: a quick first pass to shortlist, then a careful ranking, and it learns from what users actually open. The risk is that it only ever shows what it already shows, so a small share of results is deliberately varied so it keeps learning.*
 
 Adjusters asked for one button: open a claim, see the ten most similar past claims and how they ended. It's a search system and a recommender at the same time, and the design is the industry-standard funnel: cheap and wide first, expensive and precise last.
 

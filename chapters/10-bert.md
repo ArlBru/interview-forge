@@ -12,13 +12,17 @@
 
 > **📁 The case file · Chapter 10** · claims stage: **Read**
 >
-> **The claims problem:** Three camps want to fine-tune BERT on adjuster notes, prompt an LLM, or fine-tune an LLM on the whole policy library.
+> **The business problem:** The team disagrees on whether to train a small specialised model, instruct a general AI chatbot, or retrain a large AI model on all policy documents.
 >
-> **What this chapter does for Bernoulli Re:** Matches each approach to a claims job: a fine-tuned BERT to classify notes by peril at volume, prompting to draft claim summaries, RAG for policy questions, fine-tuning only for house style.
+> **What this chapter builds:** A guide to which approach fits which job: a small specialised model for high-volume sorting of notes (cheap and accurate); a general AI model given instructions for one-off questions; and searching the documents at question time, rather than retraining, for facts that change.
 >
-> **In → out:** Notes, wordings and examples → the right adaptation for each claims task
+> **Goes in → comes out:** A labelled sample of notes → a cheap, accurate note classifier
 >
-> **Hands on to:** Chapter 11 opens up the LLM itself, to explain the bill and the behaviour.
+> **Why it matters to Bernoulli Re:** Picks the cheapest approach that does each job well, instead of one expensive approach for everything.
+>
+> **Next:** Chapter 11: what drives AI cost and behaviour.
+>
+> **My update for the tech lead, in plain language:** *For high-volume reading of adjusters' notes I'm using a small model trained on our own labelled examples rather than calling a big general AI model each time. It's cheaper and more accurate for this one job. I need about a few thousand labelled examples from the business to train it.*
 
 The team split into camps. One wanted a fine-tuned BERT to classify adjuster notes. One wanted GPT-style prompts for everything. One wanted to fine-tune an LLM on the whole policy library. All three were right about something, and the trick is knowing which problem each one solves.
 

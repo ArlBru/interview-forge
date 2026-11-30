@@ -12,13 +12,17 @@
 
 > **📁 The case file · Chapter 4** · claims stage: **Triage**
 >
-> **The claims problem:** Actuaries already price claim severity with GLMs and want to know where ML adds value, and the new embeddings are too big to store cheaply.
+> **The business problem:** The actuaries already estimate claim costs with well-understood statistical models and want to know where machine learning adds anything.
 >
-> **What this chapter does for Bernoulli Re:** Puts classical tools to work on claims: Poisson and Gamma GLMs for claim cost, nearest neighbours for 'claims like this', SVMs for sorting adjuster notes, PCA to shrink claim-note embeddings 20×.
+> **What this chapter builds:** Uses those established methods where they work best: estimating the expected cost of a claim, finding past claims similar to a new one, sorting adjusters' notes into categories, and shrinking large data files so they're cheaper to store.
 >
-> **In → out:** Claim attributes → expected severity, similar claims, compressed note vectors
+> **Goes in → comes out:** Claim details → expected cost, similar past claims, smaller data files
 >
-> **Hands on to:** Chapter 5 runs the bake-off that picks the production scorer.
+> **Why it matters to Bernoulli Re:** Simple, explainable methods are often good enough and are easier to defend to regulators.
+>
+> **Next:** Chapter 5: choosing the main model.
+>
+> **My update for the tech lead, in plain language:** *Before using anything complex, I tested the simple, well-established methods. They're good enough for several jobs and much easier to explain to the claims director and to regulators, so I'm keeping them there. Where they fall short, the next chapter's model takes over.*
 
 Before the boosted trees won the bake-off, Bernoulli's actuaries showed us their own toolbox: regression models priced claim severity, a nearest-neighbour lookup found "claims like this one", a linear SVM sorted adjuster notes, and PCA shrank our 1,024-dimension embeddings before anyone paid for a bigger vector database. These tools are old. That's why they're still asked about.
 
@@ -65,7 +69,7 @@ Strengths: simple, no assumptions, naturally multi-class. Weaknesses: each predi
 
 *The principal components are the eigenvectors of the covariance matrix, ordered by eigenvalue. Equivalently X = UΣVᵀ (SVD), components are the rows of Vᵀ. Project onto the top k to keep most of the variance in k dimensions.*
 
-> 🎛️ **Interactive figure:** Correlate two rating factors and watch one principal component take over. Open it on the [course site](https://arlbru.github.io/interview-forge/#classical).
+> 🎛️ **Interactive figure:** Correlate two rating factors and watch one principal component take over. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#classical).
 
 **Practical applications:** compressing embeddings (384 → 20 dimensions below, with 95% of the variance kept), visualising high-dimensional data, denoising, de-correlating features before regression, and speeding up KNN. **Caveats:** PCA is linear, scale-sensitive (standardise first), its components are hard to interpret, and it's unsupervised, so it can discard a low-variance direction that happens to be the most predictive one.
 

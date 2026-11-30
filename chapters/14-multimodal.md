@@ -8,13 +8,17 @@
 
 > **📁 The case file · Chapter 14** · claims stage: **Read**
 >
-> **The claims problem:** Claimants upload photos of the damage, and adjusters want them checked against the written claim.
+> **The business problem:** Claimants send photos of damage, and adjusters want them checked against the written claim.
 >
-> **What this chapter does for Bernoulli Re:** Uses vision-language models to compare a photo with the stated peril ('does this look like storm damage?'), read charts in loss reports, and flag images reused from earlier claims.
+> **What this chapter builds:** AI models that understand images and text together, so a photo can be compared with the description ("does this look like storm damage?") and charts in reports can be read without retyping.
 >
-> **In → out:** Damage photos and charts → evidence that supports or contradicts the claim
+> **Goes in → comes out:** Photos and charts → descriptions and checks against the written claim
 >
-> **Hands on to:** Chapter 15 prepares all this text for search.
+> **Why it matters to Bernoulli Re:** Catches inconsistent claims earlier and saves adjusters' time.
+>
+> **Next:** Chapter 15: splitting documents for search.
+>
+> **My update for the tech lead, in plain language:** *I've added a model that reads damage photos alongside the text. It's useful for checking information is consistent, but it can misread numbers, so anything it extracts is marked as 'read from an image' and checked against the text where possible.*
 
 Claimants upload photos: a ceiling stain, a scorched kitchen, a smashed window. Adjusters wanted the photos checked against the written claim ("does this look like storm damage?"), and the charts in loss reports read without retyping. Text-only models were half-blind. Multimodal models put images and words in the same space.
 

@@ -8,13 +8,17 @@
 
 > **📁 The case file · Chapter 13** · claims stage: **Read**
 >
-> **The claims problem:** Bordereaux, loss-adjuster reports and policy schedules arrive as PDFs: tables across pages, scanned forms, charts and running headers.
+> **The business problem:** Bordereaux, loss-adjuster reports and policy wordings arrive as PDFs, with tables spread across pages and charts saved as pictures.
 >
-> **What this chapter does for Bernoulli Re:** Extracts claims data reliably: stitched tables (a 70-row claims bordereau across pages), OCR for scans, captions for charts, and every value tagged with its page for audit.
+> **What this chapter builds:** A document-reading step that keeps tables intact across pages, removes repeated headers and footers, reads scanned pages, and records the page number of everything it extracts.
 >
-> **In → out:** Messy claim documents → clean, page-referenced text, tables and figures
+> **Goes in → comes out:** PDF files → clean text and tables, each with its page number
 >
-> **Hands on to:** Chapter 14 adds the photos claimants upload.
+> **Why it matters to Bernoulli Re:** If documents are read wrongly at the start, every answer built on them is wrong.
+>
+> **Next:** Chapter 14: reading photos.
+>
+> **My update for the tech lead, in plain language:** *Most bad answers traced back to the documents being read badly in the first place, so I've fixed the reading step: tables stay intact across pages, repeated headers are removed and every piece keeps its page number. I'll monitor how well each new document type is read, because a new layout from a supplier is the most common way this breaks.*
 
 The quarterly bordereaux was a 40-page PDF. The claims table ran across nine pages, the running header "CONFIDENTIAL" appeared 40 times, and a chart of losses by peril existed only as pixels. Naive text extraction produced soup: rows separated from their column names, and the header showing up as the most "relevant" sentence in the corpus.
 

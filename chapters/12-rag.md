@@ -14,13 +14,17 @@
 
 > **📁 The case file · Chapter 12** · claims stage: **Read**
 >
-> **The claims problem:** Adjusters ask 'is gradual seepage covered under the 2026 wording?' and need an answer they can quote back to the policyholder.
+> **The business problem:** Adjusters ask questions like "Is gradual seepage covered under the 2026 policy wording?" An AI model answering from memory can sound confident and be wrong.
 >
-> **What this chapter does for Bernoulli Re:** Builds retrieval-augmented generation over the policy library: find the right clauses, answer only from them, cite the page, and say 'not found' rather than guess.
+> **What this chapter builds:** A question-answering assistant that first finds the relevant pages of Bernoulli Re's own documents, then answers using only those pages, quotes its sources, and says "not found" when the documents don't contain the answer.
 >
-> **In → out:** A coverage question → a cited answer from the actual policy wording
+> **Goes in → comes out:** A question plus the document library → an answer with references, or an honest "not found"
 >
-> **Hands on to:** Chapter 13 tackles the messy PDFs those wordings live in.
+> **Why it matters to Bernoulli Re:** Answers can be checked against the source, which is essential for coverage decisions and audit.
+>
+> **Next:** Chapter 13: reading PDF documents correctly.
+>
+> **My update for the tech lead, in plain language:** *The assistant now answers only from our own policy wordings, adjusters' reports and bordereaux, quotes the page it used, and says 'not found' when the answer isn't there. I chose this over retraining a model on our documents because the documents change and retraining wouldn't keep up, and because quotes make every answer checkable. The risk is answers that look sourced but aren't, so I check that each quote really appears on the page cited.*
 
 Adjusters asked: "Is gradual seepage covered under the 2026 wording?" An LLM on its own will answer fluently and possibly wrongly. Retrieval-augmented generation (Lewis et al., 2020) turns a closed-book exam into an open-book one. Find the right pages first, then answer only from them, and show your working.
 

@@ -14,13 +14,17 @@
 
 > **📁 The case file · Chapter 21** · claims stage: **Investigate**
 >
-> **The claims problem:** After 3,000 new 2027 policy wordings were uploaded, answers started quoting 2026 clauses.
+> **The business problem:** After 3,000 new 2027 policy wordings were loaded, adjusters said answers felt "off" and some quoted the 2026 wordings.
 >
-> **What this chapter does for Bernoulli Re:** Evaluates the claims Q&A stage by stage and traces regressions to their cause, here near-duplicate old wordings crowding out the new ones, with a graph of policy facts as an answer key.
+> **What this chapter builds:** A step-by-step way to find which part of the system caused the drop, using a fixed set of test questions with known answers, and a fix at the source (labelling each document with its policy year and removing near-duplicates).
 >
-> **In → out:** A quality complaint → the broken stage, the fix, and a test so it can't recur
+> **Goes in → comes out:** A quality complaint → the cause found and a test that stops it recurring
 >
-> **Hands on to:** Part III moves from reading claims to deciding on them, starting with Chapter 22.
+> **Why it matters to Bernoulli Re:** Quality problems are caught by measurement, not by users losing trust.
+>
+> **Next:** Part III, Chapter 22: deciding what to do with a claim.
+>
+> **My update for the tech lead, in plain language:** *Answer quality dropped during the 2027 policy renewals. Using our fixed test questions, I traced it to old and new versions of documents competing in search, and fixed it at the source by labelling documents by year and removing near-duplicates. The test questions now run automatically on every change, so we'd catch a repeat early.*
 
 In November, legal uploaded 3,000 renewal wordings for 2027. By Friday adjusters said answers felt "off", and some quoted 2026 clauses. Nothing in the code had changed. Everything in the data had. This is the most common way production RAG breaks, and the most common interview scenario.
 

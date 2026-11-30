@@ -4,6 +4,7 @@
 
 > 🌐 **Read the interactive course:** [arlbru.github.io/interview-forge](https://arlbru.github.io/interview-forge/) (served from [`docs/index.html`](docs/index.html))
 > 📖 **Read it here on GitHub:** start at the [Prelude](chapters/00-prelude.md)
+> 📈 **Same course, different business:** the [hedge-fund edition](https://github.com/ArlBru/interview-forge-hedge-fund) retells it inside a fictional multi-strategy hedge fund
 > 🗺️ **Find your question:** [question map](questions/README.md) (124 interview questions → chapters)
 
 From [A(rl)I-math](#credits), taught by **Arli Bru**: the mathematics of ML through history, philosophy, art and code.
@@ -27,16 +28,16 @@ The [interactive site](docs/index.html) adds 9 live figures (bias–variance, lo
 
 ## The claims problem, and where each chapter fits
 
-Bernoulli Re has two million historical claims, forty thousand new ones a year, and an investigations team that can review only 200 a month, while roughly one claim in seventy involves leakage (overpayment, error or fraud). The course builds the system that fixes this, following a claim through its lifecycle. Every chapter opens with a **📁 case file**: the claims problem at that point, what the chapter does for Bernoulli Re, its input → output, and what it hands to the next chapter.
+Bernoulli Re receives about forty thousand claims a year. Roughly one in seventy involves overpayment, a mistake or fraud, and its investigations team can only review 200 claims a month. The course builds a system that picks the right claims for that team, reads the policy documents and reports for them, and keeps a person in charge of the big decisions. Every chapter opens with a **📁 case file** in plain English: the business problem, what the chapter builds, what goes in and comes out, why it matters to Bernoulli Re, and the update an AI engineer would give their tech lead, in plain language.
 
-| Stage | What happens to the claim | Chapters |
+| Stage | What happens, in plain English | Chapters |
 |---|---|---|
-| **Notify** | a claim arrives (first notification of loss) | [Prelude](chapters/00-prelude.md), [Ch. 1](chapters/01-pipeline.md) |
-| **Triage** | score it: pay fast or look closer? | [Ch. 2](chapters/02-bias.md), [Ch. 3](chapters/03-loss.md), [Ch. 4](chapters/04-classical.md), [Ch. 5](chapters/05-trees.md), [Ch. 6](chapters/06-imbalance.md), [Ch. 7](chapters/07-experiments.md), [Ch. 8](chapters/08-fraud.md) |
-| **Read** | understand the policy, the documents and the photos | [Ch. 9](chapters/09-transformers.md), [Ch. 10](chapters/10-bert.md), [Ch. 11](chapters/11-llm.md), [Ch. 12](chapters/12-rag.md), [Ch. 13](chapters/13-pdfs.md), [Ch. 14](chapters/14-multimodal.md), [Ch. 15](chapters/15-chunking.md), [Ch. 16](chapters/16-embeddings.md), [Ch. 17](chapters/17-topk.md) |
-| **Investigate** | find similar claims, gather evidence, decide whom to refer | [Ch. 18](chapters/18-search.md), [Ch. 19](chapters/19-docintel.md), [Ch. 20](chapters/20-guardrails.md), [Ch. 21](chapters/21-degradation.md) |
-| **Decide & act** | pay, query or refer, with a human where it matters | [Ch. 22](chapters/22-rl.md), [Ch. 23](chapters/23-posttraining.md), [Ch. 24](chapters/24-agents.md), [Ch. 25](chapters/25-memory.md) |
-| **Run & improve** | keep it fast, safe, cheap and accurate in production | [Ch. 26](chapters/26-production.md), [Ch. 27](chapters/27-deploy.md), [Ch. 28](chapters/28-resilience.md), [Ch. 29](chapters/29-concurrency.md) |
+| **Notify** | A claim is reported | [Prelude](chapters/00-prelude.md) choose the right technique<br>[Ch. 1](chapters/01-pipeline.md) trusted, repeatable data |
+| **Triage** | Decide which claims need a closer look | [Ch. 2](chapters/02-bias.md) works on new claims<br>[Ch. 3](chapters/03-loss.md) learn from costly mistakes<br>[Ch. 4](chapters/04-classical.md) cost estimates and lookalikes<br>[Ch. 5](chapters/05-trees.md) the claim-scoring model<br>[Ch. 6](chapters/06-imbalance.md) flag what the team can review<br>[Ch. 7](chapters/07-experiments.md) prove it before switching<br>[Ch. 8](chapters/08-fraud.md) keep up with organised fraud |
+| **Read** | Understand the policy, the reports and the photos | [Ch. 9](chapters/09-transformers.md) read the adjusters' notes<br>[Ch. 10](chapters/10-bert.md) right tool for each text job<br>[Ch. 11](chapters/11-llm.md) predictable cost and answers<br>[Ch. 12](chapters/12-rag.md) Answers with references<br>[Ch. 13](chapters/13-pdfs.md) read pdfs correctly<br>[Ch. 14](chapters/14-multimodal.md) check the damage photos<br>[Ch. 15](chapters/15-chunking.md) searchable policy clauses<br>[Ch. 16](chapters/16-embeddings.md) secure document search<br>[Ch. 17](chapters/17-topk.md) right amount of evidence |
+| **Investigate** | Gather evidence on the suspicious claims | [Ch. 18](chapters/18-search.md) similar past claims<br>[Ch. 19](chapters/19-docintel.md) facts traceable to source<br>[Ch. 20](chapters/20-guardrails.md) block tampered documents<br>[Ch. 21](chapters/21-degradation.md) keep answers accurate |
+| **Decide & act** | Pay, ask for more information or refer, with a person approving the big decisions | [Ch. 22](chapters/22-rl.md) pay, query or refer<br>[Ch. 23](chapters/23-posttraining.md) follow company procedure<br>[Ch. 24](chapters/24-agents.md) Assistant with human approval<br>[Ch. 25](chapters/25-memory.md) remember the conversation |
+| **Run & improve** | Keep the system reliable, secure and affordable once it is live | [Ch. 26](chapters/26-production.md) fast and affordable at peak<br>[Ch. 27](chapters/27-deploy.md) launch and monitor<br>[Ch. 28](chapters/28-resilience.md) survive provider outages<br>[Ch. 29](chapters/29-concurrency.md) overnight work done on time |
 
 Part V (Chapters 30–33) and the finale turn the finished system into interview practice and your project story.
 

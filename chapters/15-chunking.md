@@ -14,13 +14,17 @@
 
 > **📁 The case file · Chapter 15** · claims stage: **Read**
 >
-> **The claims problem:** A coverage condition split across two chunks led the system to tell an adjuster a claim wasn't covered.
+> **The business problem:** A policy condition was split across two pieces of text, so the assistant read only half of it and gave a wrong answer.
 >
-> **What this chapter does for Bernoulli Re:** Chunks policy wordings and claim files on their natural structure (sections, clauses, table rows), and searches them with both meaning and exact terms such as policy numbers and clause references.
+> **What this chapter builds:** Rules for splitting documents into searchable passages along natural boundaries (sections and clauses), and a search that combines matching by meaning with exact matching of policy numbers and clause references.
 >
-> **In → out:** Parsed claim documents → searchable chunks that keep clauses intact
+> **Goes in → comes out:** Read documents → searchable passages that each make sense on their own
 >
-> **Hands on to:** Chapter 16 picks the embedding model and database to store them.
+> **Why it matters to Bernoulli Re:** Most answer-quality problems start here; getting it right avoids answers based on half a clause.
+>
+> **Next:** Chapter 16: choosing the search technology.
+>
+> **My update for the tech lead, in plain language:** *A wrong answer came from a condition being cut in half when we split the documents. I now split along section and clause boundaries and combine two kinds of search, one by meaning and one by exact reference numbers. I tested the settings on a set of questions with known answers rather than picking them by convention.*
 
 Our first chunker cut every 1,000 characters. One chunk ended with "Gradual seepage is excluded" and the next began "unless notified within 14 days". The retriever found the first half, and the LLM confidently told an adjuster the claim wasn't covered. Chunk boundaries are meaning boundaries, so choose them on purpose.
 

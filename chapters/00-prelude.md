@@ -12,13 +12,17 @@
 
 > **📁 The case file · Prelude** · claims stage: **Notify**
 >
-> **The claims problem:** Before building anything, the claims director needs to know which kind of AI each part of the problem calls for.
+> **The business problem:** The claims director asks whether this project is "AI", "machine learning" or "deep learning", and which one each part of it needs.
 >
-> **What this chapter does for Bernoulli Re:** Maps the claims problem onto ML families: leakage scoring is supervised classification, spotting odd claims with no labels is anomaly detection, reading adjuster notes and photos needs deep learning, and choosing which claims to investigate is a decision problem.
+> **What this chapter builds:** A plain map of the main types of machine learning and which business question each one answers: learning from past examples with known outcomes, finding unusual cases when there are no known outcomes, reading text and images, and choosing between actions.
 >
-> **In → out:** A business problem → the right family of methods for each part of it
+> **Goes in → comes out:** Each business question → the type of technique that suits it
 >
-> **Hands on to:** Chapter 1 builds the data foundation every one of those parts will share.
+> **Why it matters to Bernoulli Re:** Picking the wrong type of technique wastes months. This sets the plan before any money is spent.
+>
+> **Next:** Chapter 1: getting the data right.
+>
+> **My update for the tech lead, in plain language:** *I've mapped each part of the project to the type of technique it needs, so we don't use a heavy AI model where a simple statistical one will do. Nothing is built yet, so the only risk is choosing wrongly, which this map is meant to prevent. I'd like you to confirm the split before I start on the data.*
 
 On day one the claims director asked the question every executive asks: "Are we doing AI, machine learning or deep learning?" The honest answer was "all three, in different places, for different reasons". This prelude draws the map so the rest of the course has somewhere to sit.
 

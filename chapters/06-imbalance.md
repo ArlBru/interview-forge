@@ -16,13 +16,17 @@
 
 > **📁 The case file · Chapter 6** · claims stage: **Triage**
 >
-> **The claims problem:** Only about 1 claim in 70 involves leakage, so a model that flags nothing looks 98.5% 'accurate'.
+> **The business problem:** Only about 1 claim in 70 is a problem, so a model that never flags anything looks 98.5% "accurate" and is useless.
 >
-> **What this chapter does for Bernoulli Re:** Measures the triage model in the terms the investigations team lives by: of the claims we refer, how many are real (precision), how much leakage we catch (recall), and precision at their 200-a-month review capacity.
+> **What this chapter builds:** Measures that match how the investigations team works: of the claims we send them, how many really are problems; of all the problem claims, how many we catch; and how well the 200 claims a month they can review are chosen.
 >
-> **In → out:** Model scores → a referral threshold the investigations team can afford
+> **Goes in → comes out:** Model scores → a cut-off point that fits the team's capacity
 >
-> **Hands on to:** Chapter 7 proves that a new model is genuinely better before it replaces the old one.
+> **Why it matters to Bernoulli Re:** Investigators' time goes to the claims most likely to recover money, not to false alarms.
+>
+> **Next:** Chapter 7: proving a new model is better before switching.
+>
+> **My update for the tech lead, in plain language:** *Because only about 1 claim in 70 matters, 'accuracy' is meaningless here, so I've stopped reporting it. I now report how many of the 200 claims a month we flag turn out to be real, and how many real cases we miss. I set the cut-off to fit the investigations team's capacity; if their capacity changes, the cut-off should change with it.*
 
 The first dashboard proudly said 98.5% accuracy. The model predicted "legitimate" for every claim. With 1.5% positives, doing nothing scores 98.5%. Accuracy rewards you for agreeing with the majority, and on rare events the majority is the uninteresting class.
 
@@ -52,7 +56,7 @@ The first dashboard proudly said 98.5% accuracy. The model predicted "legitimate
 
 Note what F1 ignores: true negatives. That's exactly why it suits rare events. ROC-AUC uses the false-positive rate, FP / (FP + TN), and with a huge TN count, thousands of false alarms barely move it. That's why ROC-AUC can look rosy while precision is dreadful. In the figure below, move the prevalence: ROC-AUC doesn't budge, while PR-AUC collapses with the base rate. ROC-AUC measures ranking. PR-AUC measures how useful the top of the list is when positives are rare.
 
-> 🎛️ **Interactive figure:** Move the prevalence and the threshold. Watch accuracy lie and PR-AUC tell the truth.. Open it on the [course site](https://arlbru.github.io/interview-forge/#imbalance).
+> 🎛️ **Interactive figure:** Move the prevalence and the threshold. Watch accuracy lie and PR-AUC tell the truth.. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#imbalance).
 
 ### Metrics by task
 

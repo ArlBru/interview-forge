@@ -10,13 +10,17 @@
 
 > **📁 The case file · Chapter 16** · claims stage: **Read**
 >
-> **The claims problem:** Procurement wants 'the best vector database'. Bernoulli Re's real constraints are data residency, permissions and its existing platform.
+> **The business problem:** Procurement wants to buy "the best" search database, and compliance wants access to sensitive documents restricted.
 >
-> **What this chapter does for Bernoulli Re:** Chooses the embedding model by testing it on real adjuster questions, and the vector store by what the insurer can secure and run: permissions, residency, scale.
+> **What this chapter builds:** Criteria for choosing the model that turns text into searchable numbers and the database that stores them, tested on Bernoulli Re's own questions, with each user's access rights applied before any results are returned.
 >
-> **In → out:** Claims-document chunks → a governed, searchable index
+> **Goes in → comes out:** Passages → a search index that respects who may see what
 >
-> **Hands on to:** Chapter 17 decides how many chunks each answer should see.
+> **Why it matters to Bernoulli Re:** Avoids an expensive purchase that doesn't fit, and keeps confidential documents protected.
+>
+> **Next:** Chapter 17: how many passages to use per answer.
+>
+> **My update for the tech lead, in plain language:** *I've tested the search options on our own questions rather than relying on public rankings, and chosen the one that performs best at a cost we can run. Access rights are applied before results are returned, so nobody sees documents they're not entitled to. I'd like security to review that part before launch.*
 
 Procurement wanted a name: "Which is the best vector database?" The honest answer was "best for what?" An enterprise choice is mostly about constraints: data residency, permissions, existing platforms, operations staff. Benchmark scores come second.
 

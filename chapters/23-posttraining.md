@@ -8,13 +8,17 @@
 
 > **📁 The case file · Chapter 23** · claims stage: **Decide & act**
 >
-> **The claims problem:** The claims assistant must be polite, follow claims-handling procedure and decline what it shouldn't do, which a raw pre-trained model won't.
+> **The business problem:** The claims assistant must quote sources, admit when it doesn't know and decline what it shouldn't answer. A general AI model doesn't do this reliably.
 >
-> **What this chapter does for Bernoulli Re:** Explains how a base model becomes a claims assistant: supervised examples of good claim responses, preference tuning on handler feedback, and LoRA adapters for Bernoulli Re's tone and templates.
+> **What this chapter builds:** An explanation of how AI models are trained to follow instructions and preferred behaviour (first by examples, then by comparing good and bad answers), and when it is better to instruct or give documents than to retrain.
 >
-> **In → out:** A general model + claims examples → an assistant that follows the insurer's standards
+> **Goes in → comes out:** A general AI model → an assistant that follows Bernoulli Re's procedures
 >
-> **Hands on to:** Chapter 24 gives it tools and a human to answer to.
+> **Why it matters to Bernoulli Re:** The assistant behaves in line with the company's standards, and money isn't spent on retraining that isn't needed.
+>
+> **Next:** Chapter 24: giving the assistant tools and an approval step.
+>
+> **My update for the tech lead, in plain language:** *We don't need to retrain the AI model itself. Clear instructions, examples and our own documents get the behaviour we want (cite sources, admit uncertainty, refuse restricted topics) at a fraction of the cost. I'd only revisit retraining if those stop being enough.*
 
 A pre-trained model has read the internet and will happily continue any text, including a rude one. The model our adjusters use is polite, follows instructions and declines what it shouldn't do. Everything between those two states is post-training, and it's reinforcement learning (Chapter 22) meeting language.
 

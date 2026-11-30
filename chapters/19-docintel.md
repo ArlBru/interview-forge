@@ -12,13 +12,17 @@
 
 > **📁 The case file · Chapter 19** · claims stage: **Investigate**
 >
-> **The claims problem:** Compliance wants every number in an answer traceable to the exact place on the exact page.
+> **The business problem:** Compliance wants every number taken from documents to be traceable to its source, and the system must handle the full document library.
 >
-> **What this chapter does for Bernoulli Re:** Designs Bernoulli Re's claims document intelligence platform: ingestion at scale, field extraction with evidence (claim ID, peril, amount paid), human review of low-confidence fields, cited Q&A, and thousands of concurrent users.
+> **What this chapter builds:** A document platform that extracts key facts (claim number, cause of loss, amount paid) together with the exact quote and page they came from, checks them automatically, sends anything doubtful to a person, and logs every question and answer.
 >
-> **In → out:** Every claims document → structured, cited, audited claim data and answers
+> **Goes in → comes out:** The document library → a searchable database of facts, each with its source
 >
-> **Hands on to:** Chapter 20 protects it from manipulated documents.
+> **Why it matters to Bernoulli Re:** Every figure can be audited back to the page it came from, which satisfies compliance and regulators.
+>
+> **Next:** Chapter 20: protecting it from tampered documents.
+>
+> **My update for the tech lead, in plain language:** *The platform now extracts claim number, cause of loss and amount paid with the exact quote and page for each figure, checks them automatically and sends doubtful ones to a person. That makes every figure auditable. The trade-off is that some extractions wait for a human, which I think is right for anything that feeds a risk or payment decision.*
 
 Compliance gave us the acceptance test: "Every number the system gives me, I want to click and see the exact place on the exact page it came from." That one sentence shapes the whole design. Provenance isn't a feature added at the end. It's a field carried from parse to answer.
 

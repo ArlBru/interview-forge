@@ -10,13 +10,17 @@
 
 > **📁 The case file · Chapter 8** · claims stage: **Triage**
 >
-> **The claims problem:** Three months after launch, precision slipped every week: organised claimants changed amounts, email domains and bank accounts.
+> **The business problem:** A few months after launch the model got steadily worse, because organised fraudsters noticed what was being flagged and changed their behaviour.
 >
-> **What this chapter does for Bernoulli Re:** Treats claims fraud as adversarial: waits for labels to mature (fraud is confirmed weeks later), keeps a small random sample of claims paid without scrutiny for honest evaluation, and links claims through shared phones, addresses and bank details to expose rings.
+> **What this chapter builds:** Ways to keep up: wait until fraud has been confirmed before treating a case as fraud; keep a small random sample of claims checked regardless of score so the model's real performance stays measurable; and link claims that share phone numbers, addresses or bank accounts to expose organised groups.
 >
-> **In → out:** Claims plus their network of shared details → a scorer that keeps up with organised fraud
+> **Goes in → comes out:** Claims plus the links between them → a model that keeps pace with organised fraud
 >
-> **Hands on to:** Part II turns to the documents behind each claim, starting with Chapter 9.
+> **Why it matters to Bernoulli Re:** Fraud rings are where the largest losses are, and they adapt quickly.
+>
+> **Next:** Part II, Chapter 9: reading the documents.
+>
+> **My update for the tech lead, in plain language:** *Performance slipped after launch because organised fraudsters adapted to what we flag. I've changed three things: we wait for fraud to be confirmed before learning from a case, a small random sample of claims is reviewed whatever the score so we can measure honestly, and claims sharing phones, addresses or bank accounts are linked. The random checks cost some investigator time, which I'd like you to approve.*
 
 Three months after launch, the triage model's precision slipped every week. Nothing was broken. The fraudsters had read our rejections and adapted: smaller claims, new email domains, fresh bank accounts. Most ML assumes the world ignores your model. Fraud is the case where the world studies it. Lewis Carroll's Red Queen put it best: here, you must run as fast as you can just to stay in the same place.
 

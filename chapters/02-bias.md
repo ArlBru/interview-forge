@@ -10,13 +10,17 @@
 
 > **📁 The case file · Chapter 2** · claims stage: **Triage**
 >
-> **The claims problem:** The first leakage model scored 99.6% on last year's claims and fell apart on this month's notifications.
+> **The business problem:** The first model scored 99.6% on last year's claims but performed badly on this month's.
 >
-> **What this chapter does for Bernoulli Re:** Diagnoses why: the model memorised specific historical claims (variance) instead of learning what leakage looks like. Shows how to find the model that generalises to claims it has never seen.
+> **What this chapter builds:** A way to tell whether a model has learned real warning signs or has simply memorised past cases, and how to adjust it so it works on claims it has never seen.
 >
-> **In → out:** A model that memorises past claims → one that predicts new ones
+> **Goes in → comes out:** A model that memorises the past → a model that works on new claims
 >
-> **Hands on to:** Chapter 3 fixes how the model learns from its worst mistakes.
+> **Why it matters to Bernoulli Re:** A model that only looks good on old data gives false confidence and poor decisions.
+>
+> **Next:** Chapter 3: making the model learn from its worst mistakes.
+>
+> **My update for the tech lead, in plain language:** *The first model was memorising history rather than learning. I've switched to testing on a later period than it was trained on, and limited how complex the model can get. I'll know it's working if its scores on new data stay close to its scores on old data; a big gap means it's memorising again.*
 
 Our first triage model was a single deep decision tree. Training accuracy was 99.6%. On next month's claims it fell apart. It hadn't learned what suspicious looks like. It had memorised which claim IDs were suspicious last year, like a student who learns the past papers instead of the subject.
 
@@ -36,7 +40,7 @@ Imagine retraining your model on many different training sets drawn from the sam
 
 **Bias** is a model too simple to represent the truth: a straight line through a wave. **Variance** is a model so flexible it fits the noise, so every new sample gives a different wiggle. You can't drive both to zero with a fixed amount of data. Extra flexibility buys lower bias with higher variance. The idea was made famous by Geman, Bienenstock and Doursat in 1992.
 
-> 🎛️ **Interactive figure:** Drag the polynomial degree and watch train and test error separate. Open it on the [course site](https://arlbru.github.io/interview-forge/#bias).
+> 🎛️ **Interactive figure:** Drag the polynomial degree and watch train and test error separate. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#bias).
 
 ### Diagnose, then treat
 

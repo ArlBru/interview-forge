@@ -8,13 +8,17 @@
 
 > **📁 The case file · Chapter 7** · claims stage: **Triage**
 >
-> **The claims problem:** LightGBM beat logistic regression by a hair on one split. The claims director asks: is that real, or luck?
+> **The business problem:** A new model beat the old one by a very small margin in one test. The director asks whether that is real or luck.
 >
-> **What this chapter does for Bernoulli Re:** Designs the comparison: same claims, same folds, a corrected significance test, and an online trial on live notifications before switching.
+> **What this chapter builds:** A fair testing procedure: both models are tested on exactly the same claims, the result is checked with a statistical test that measures how likely it is to be chance, and the new model runs alongside the old one on live claims before it replaces it.
 >
-> **In → out:** Two candidate triage models → a defensible decision to ship one
+> **Goes in → comes out:** Two candidate models → an evidence-based decision on which one to use
 >
-> **Hands on to:** Chapter 8 faces what happens once fraudsters notice the new model.
+> **Why it matters to Bernoulli Re:** Changes are made because they are proven to help, not because one test looked good.
+>
+> **Next:** Chapter 8: when fraudsters adapt.
+>
+> **My update for the tech lead, in plain language:** *The new model's lead over the old one was small, so I ran a fair, repeated test on identical data before recommending it. I'll only recommend switching when the gain is bigger than what chance alone would produce, and after a trial running alongside the old model. That costs a few weeks, but it avoids switching on a fluke.*
 
 LightGBM beat logistic regression by 0.004 PR-AUC on one split. The claims director asked the only question that matters: "Is that real?" In 1935 Ronald Fisher designed an experiment to test a lady who said she could tell whether milk was poured into the cup before the tea. The logic hasn't changed: decide the test before you look, and ask how surprising the result would be if nothing were going on.
 
@@ -43,7 +47,7 @@ With a single shared test set, **McNemar's test (1947)** looks only at the disag
 
     χ² = (|b − c| − 1)² / (b + c)   with 1 degree of freedom
 
-> 🎛️ **Interactive figure:** McNemar's test: only the disagreements count. Open it on the [course site](https://arlbru.github.io/interview-forge/#experiments).
+> 🎛️ **Interactive figure:** McNemar's test: only the disagreements count. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#experiments).
 
 ### The code
 
