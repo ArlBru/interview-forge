@@ -88,6 +88,24 @@ print(f"k* = {k_star}  ({k_star * tokens_per_chunk:,} tokens, budget {budget:,})
 
 **Why this**
 
+Choose the number of passages from measurement: the smallest number that finds almost everything findable, within the cost budget, after a second ranking step has put the best ones first.
+
+**Where it breaks**
+
+- One fixed number for every kind of question: a simple lookup needs two passages, a comparison may need ten.
+- A number chosen before a large batch of new documents arrived.
+
+**How you'd know it's getting worse**
+
+- The trend in how often the right passage is found.
+- The passage actually quoted slipping further down the list.
+- Cost per answer.
+- More 'not found' or contradictory answers.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 k is chosen from data: the smallest k that reaches about 95% of achievable recall within the token budget, after a reranker has made the top of the list trustworthy.
 
 **Where it breaks**

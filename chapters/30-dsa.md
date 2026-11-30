@@ -302,7 +302,7 @@ print(clean[["claim_id", "paid", "paid_missing", "paid_outlier"]].to_string(inde
 
 📄 [`code/30-dsa/c48_python_basics.py`](../code/30-dsa/c48_python_basics.py). Output when run:
 
-    membership: list 8.50 ms vs set 2.3 µs | unique perils ['fire', 'flood']
+    membership: list 10.06 ms vs set 2.9 µs | unique perils ['fire', 'flood']
     lists can't be dict keys: unhashable type: 'list'
     numpy dtype: float64 | pandas dtypes: {'claim_id': 'str', 'paid': 'float64', 'peril': 'str'}
     pandas sits on numpy: ndarray
@@ -352,7 +352,7 @@ print("streamed total paid matches:", np.isclose(sum(b.paid.sum() for b in read_
 
 📄 [`code/30-dsa/c43_python.py`](../code/30-dsa/c43_python.py). Output when run:
 
-    loop 22 ms vs vectorised 3.2 ms  (same result: True)
+    loop 24 ms vs vectorised 3.0 ms  (same result: True)
     region  claims       paid
          E   50323 91569357.0
          N   49621 89074597.0
@@ -362,6 +362,24 @@ print("streamed total paid matches:", np.isclose(sum(b.paid.sum() for b in read_
     streamed total paid matches: True
 
 ### ⚖️ The trade-off card
+
+**Why this**
+
+Start with the simple, slow solution, then remove the repeated work with the right data structure.
+
+**Where it breaks**
+
+- Not clarifying edge cases, such as duplicate values, gives 'wrong' answers.
+- Data too big to fit in memory needs approximate methods.
+- Shared structures used by several tasks at once need protecting.
+- For small inputs, the simple approach is fine.
+
+**How you'd know it's getting worse**
+
+- Tests for edge cases written before saying 'done'.
+- In live systems, how often the cache helps and how much memory it uses.
+
+#### ⚙️ The technical version, for the interview
 
 **Why this**
 

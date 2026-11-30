@@ -114,6 +114,26 @@ print("nearest claims to CLM-123:", top_k(q))
 
 **Why this**
 
+Each stage spends effort where it matters: a cheap search across millions of items, then a careful ranking of a few hundred.
+
+**Where it breaks**
+
+- The system only learns from what it showed, so it should occasionally show something different.
+- People click what's at the top regardless of quality.
+- The fast first stage misses subtle matches, which is why the ranking stage exists.
+- Search indexes that aren't kept up to date.
+
+**How you'd know it's getting worse**
+
+- Response time at each stage, and how often it falls back.
+- Changes in the incoming data.
+- Quality in testing versus how often users find results useful.
+- An alert when real-world results drift away from test results.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 A funnel lets each stage spend compute where it matters: cheap ANN over millions of items, then expensive models over hundreds. Two towers make retrieval a dot product, so it's indexable.
 
 **Where it breaks**

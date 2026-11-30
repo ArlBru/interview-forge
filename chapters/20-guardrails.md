@@ -175,6 +175,25 @@ print(gate("delete_claim", {}, user))
 
 **Why this**
 
+No single protection stops every attack or made-up answer, but layers add up, and giving the system only the permissions it needs, with human approval, limits the damage if everything else fails.
+
+**Where it breaks**
+
+- Simple word filters are easy to get round with rewording or another language, so treat them as an alarm, not a wall.
+- Automatic checks that answers match their sources can miss subtle number errors.
+- Blocking too much frustrates users.
+
+**How you'd know it's getting worse**
+
+- How often answers stick to their sources, over time.
+- How many sentences have no supporting source.
+- Counts of blocked actions; a spike means an attack or a faulty rule.
+- Results of regular attack tests before each release.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 No single control stops injection or hallucination, but layers multiply. And least privilege with human approval caps the damage when everything else fails.
 
 **Where it breaks**

@@ -105,6 +105,25 @@ Run on a three-page test PDF I generated: a 70-row table that spans pages 1–2 
 
 **Why this**
 
+Splitting documents into typed pieces (text, table, figure), each with its page number, is what makes references and table questions possible. Simple rule-based reading is cheap and predictable; heavier AI reading is used only for pages that need it.
+
+**Where it breaks**
+
+- Tables without borders or with merged cells.
+- Rotated pages and handwriting.
+- Numbers read from chart images are approximate.
+- AI readers can invent numbers, so their output must be checked.
+
+**How you'd know it's getting worse**
+
+- Per-document checks: text per page, empty pages, tables found, scanning confidence.
+- An alert when a new document layout looks different from normal.
+- A small set of tables checked cell by cell.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Typed blocks (text, table, figure), each with page provenance, are what make citations and table questions possible. Rule-based parsers are cheap and deterministic. Escalate to layout models or VLMs only for the pages that need them.
 
 **Where it breaks**

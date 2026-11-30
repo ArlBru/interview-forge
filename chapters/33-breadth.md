@@ -224,6 +224,23 @@ A short, deliberate diet: one or two newsletters, papers with code for your area
 
 **Why this**
 
+Quick-fire questions are fast filters. A clear three-sentence answer with one trade-off shows depth without eating into the design round.
+
+**Where it breaks**
+
+- Reciting definitions with no 'why' or 'when not'.
+- Over-answering a quick question.
+- Knowing a little about everything but a lot about nothing.
+
+**How you'd know it's getting worse**
+
+- Count the cards you can't answer in 30 seconds and practise those first.
+- Re-test two days later.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Breadth questions are fast filters. A crisp three-sentence answer with a trade-off signals depth without stealing time from the design round.
 
 **Where it breaks**

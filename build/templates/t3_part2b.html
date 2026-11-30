@@ -26,11 +26,16 @@
  <div class="eq">NDCG@k = DCG@k / IDCG@k,   DCG@k = Σᵢ (2^relᵢ − 1) / log₂(i + 1)<span class="n">Offline ranking quality. Online, measure click-through, time to resolution and "useful" rate.</span></div>
  <h3>The code</h3>
  @@CODE:c08_search@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Each stage spends effort where it matters: a cheap search across millions of items, then a careful ranking of a few hundred.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>The system only learns from what it showed, so it should occasionally show something different.</li><li>People click what's at the top regardless of quality.</li><li>The fast first stage misses subtle matches, which is why the ranking stage exists.</li><li>Search indexes that aren't kept up to date.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Response time at each stage, and how often it falls back.</li><li>Changes in the incoming data.</li><li>Quality in testing versus how often users find results useful.</li><li>An alert when real-world results drift away from test results.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>A funnel lets each stage spend compute where it matters: cheap ANN over millions of items, then expensive models over hundreds. Two towers make retrieval a dot product, so it's indexable.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Feedback loops: the system only learns from what it showed, so log propensities and explore a little.</li><li>Position bias in clicks.</li><li>Two towers can't model fine query–item interactions, which is why the ranker exists.</li><li>Stale indexes.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>System: p99 latency per stage, timeouts and fallback rate.</li><li>Data: feature PSI, null rates, embedding drift.</li><li>Model: offline recall@k and NDCG on a fresh holdout; online CTR and "useful" rate by segment.</li><li>Alert on a widening gap between online and offline.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I'd build a multi-stage funnel. Ingestion: batch change-data-capture of the catalogue and outcomes into the lake, plus streaming interaction events, including impressions, through Kafka. Features: content, text embeddings, behaviour and recency, served from a feature store so training and serving match. Models: a two-tower retriever trained with in-batch negatives, plus BM25, for about 500 candidates from an ANN index. Then a LightGBM LambdaMART or cross-encoder ranker, then business re-ranking for diversity and permissions. Online: precomputed embeddings, cached queries, per-stage latency budgets and fallbacks, about 150 ms at p99. Monitoring at three levels: system latency, data drift with PSI, and model quality with offline NDCG and online CTR by segment. And I'd watch for feedback loops, because a recommender only learns from what it chose to show."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you handle 10× traffic?</dt><dd>Shard the ANN index, replicate the ranker horizontally, cache popular queries, and degrade gracefully by skipping the expensive re-ranker under load.</dd>
@@ -74,11 +79,16 @@
  </ul>
  <h3>The code: extraction that must prove itself</h3>
  @@CODE:c21_docintel@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Extracting each fact with its quote turns "the model said so" into "page 4 says so". Keeping structured facts in a database and documents in search answers both lookup and total questions properly.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Totals calculated across pages have no single quote, so reference the table instead.</li><li>Evidence that's reworded fails exact-match checks, so allow close matches.</li><li>The queue of items waiting for human review grows faster than people can clear it.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Accuracy of extracted facts on a checked sample.</li><li>How often checks fail, by document type.</li><li>The size and age of the human-review queue.</li><li>Whether users find the highlighted evidence really supports the answer.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Typed extraction plus evidence turns "the model said so" into "page 4 says so". Splitting SQL from retrieval answers both lookup and aggregate questions properly.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Values computed across pages, like totals, have no single quote: cite the table instead.</li><li>Paraphrased evidence fails exact-match checks: use fuzzy matching with a threshold.</li><li>The human-review queue grows faster than reviewers can clear it.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Field-level accuracy on a labelled sample.</li><li>Validation failure rate per template.</li><li>Review-queue size and age.</li><li>Citation click-through ("did the highlight support it?").</li><li>Dead-letter volume.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I design around provenance. Ingestion is event-driven: files land in object storage, a queue fans out to autoscaling parse workers that are idempotent by file hash, and failures go to a dead-letter queue. Parsing routes documents to layout parsers, OCR or vision models, and emits typed blocks with page and bounding box. Extraction is schema-first: an LLM fills a Pydantic model with an evidence quote and page per field. I validate types and business rules, check that the quote is really on that page, and send low-confidence cases to human review. Fields go to SQL for aggregate questions, chunks go to a hybrid index for open ones, and a router picks. Answers cite numbered sources mapped to page highlights. Permissions are enforced in retrieval, everything is audit-logged, and a golden set runs in CI so quality is measured, not hoped for."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you handle document versions?</dt><dd>Version metadata on every chunk, a "latest effective version" filter by default, and an explicit "as at date" query for history.</dd>
@@ -134,11 +144,16 @@
   <li><b>Privacy:</b> data minimisation, PII redaction, residency, retention limits, a lawful basis for processing, deletion on request, and no training on customer data without permission.</li>
   <li><b>Accountability:</b> human oversight for consequential decisions, audit trails, and an owner for every model. Regulation (for example GDPR and the EU AI Act) increasingly requires all of this for high-impact uses.</li>
  </ul>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>No single protection stops every attack or made-up answer, but layers add up, and giving the system only the permissions it needs, with human approval, limits the damage if everything else fails.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Simple word filters are easy to get round with rewording or another language, so treat them as an alarm, not a wall.</li><li>Automatic checks that answers match their sources can miss subtle number errors.</li><li>Blocking too much frustrates users.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>How often answers stick to their sources, over time.</li><li>How many sentences have no supporting source.</li><li>Counts of blocked actions; a spike means an attack or a faulty rule.</li><li>Results of regular attack tests before each release.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>No single control stops injection or hallucination, but layers multiply. And least privilege with human approval caps the damage when everything else fails.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Regex screens are easy to evade with paraphrase or other languages, so treat them as a tripwire, not a wall.</li><li>Lexical grounding checks miss paraphrased support and pass subtle numeric errors.</li><li>Over-blocking frustrates users.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Faithfulness score trend.</li><li>Unsupported-sentence rate.</li><li>Quarantine and blocked-tool-call counts, with spikes meaning an attack or a false-positive bug.</li><li>Red-team pass rate each release.</li><li>User reports of wrong answers.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Definition first: hallucination is fluent output not supported by sources. Prompt injection is untrusted text, often inside retrieved documents, being followed as instructions. For hallucination I ground and constrain: strong retrieval, answer only from numbered sources with citations, an allowed not-found, low temperature and structured outputs. Then I check: citations must exist and support each sentence, verified lexically or with an NLI or LLM judge, and faithfulness is measured in CI. For injection there's no complete fix, so I contain it. Instructions are separated from data, retrieved text is screened, tools are allowlisted with schema validation and run with the end user's permissions, and side effects need human approval. Output is never executed or rendered raw. Add PII redaction, ACLs at retrieval, audit logs and red-teaming. The trade-off is friction against safety, so I tune by blast radius: strict where actions have consequences, light where it's read-only."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Isn't a strong system prompt enough?</dt><dd>No. The model can't reliably tell instructions from data, which is why the defences that count are architectural: privileges, approvals, output handling.</dd>
@@ -187,11 +202,16 @@
   <li><b>Consistency:</b> detect contradictory facts across document versions before users do.</li>
  </ul>
  @@CODE:c30_graph_eval@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Measuring each stage against a fixed set of test questions turns "it feels worse" into a specific finding, and saved snapshots let us compare against the last version that worked.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>The test questions go out of date when new types of document arrive, so add questions each time.</li><li>If an AI model is used to mark answers, changing that model changes the marks, so keep it fixed.</li><li>A small set of test questions gives jumpy results.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Automatic quality checks before every change goes live.</li><li>A few test questions run every night.</li><li>Alerts when the kinds of questions or search results shift.</li><li>'Not found' and thumbs-down rates by document collection.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Per-stage metrics on a fixed golden set turn "it feels worse" into "reranker recall fell from 100% to 73% after the upload". Snapshots let you diff against the last good state.</p></div>
   <div><h4>Where it breaks</h4><ul><li>A stale golden set: new document types have no questions in it. Add some with every new corpus.</li><li>LLM judges drift when the judge model changes, so pin it and calibrate it.</li><li>Small golden sets give noisy metrics.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>CI gates on recall@k and faithfulness.</li><li>Nightly canary questions.</li><li>PSI alerts on top-1 similarity and query embeddings.</li><li>"Not found" and thumbs-down rates by document collection.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I evaluate each stage separately on a golden set of real questions with labelled source chunks and reference answers. Retrieval gets recall@k and MRR. Reranking gets the rank of the gold chunk. Generation gets faithfulness, relevance, correctness and citation accuracy, using an LLM judge calibrated on human labels. That runs in CI on every pipeline change and nightly on live samples, alongside online signals like thumbs-down, not-found rate and the distribution of top-1 similarity, with PSI alerts. When quality drops after new documents, I trace the gold chunk stage by stage against the last good index snapshot. Ingestion: parse failures, missing metadata, mixed embedding versions. Retrieval: near-duplicates and old versions crowding the top k, ANN recall falling as the index grows. Reranking: truncation and duplicates. Generation: conflicting versions in context. Then I fix the first stage that drops, and add the failing questions to the golden set."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Where does the golden set come from?</dt><dd>Real user questions from logs, labelled by domain experts, plus synthetic questions generated from new documents and then reviewed. Refresh it with each new collection.</dd>

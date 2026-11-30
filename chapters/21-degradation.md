@@ -184,6 +184,25 @@ for q, a in multi_hop_questions("Policy BRN-2026-H"):
 
 **Why this**
 
+Measuring each stage against a fixed set of test questions turns "it feels worse" into a specific finding, and saved snapshots let us compare against the last version that worked.
+
+**Where it breaks**
+
+- The test questions go out of date when new types of document arrive, so add questions each time.
+- If an AI model is used to mark answers, changing that model changes the marks, so keep it fixed.
+- A small set of test questions gives jumpy results.
+
+**How you'd know it's getting worse**
+
+- Automatic quality checks before every change goes live.
+- A few test questions run every night.
+- Alerts when the kinds of questions or search results shift.
+- 'Not found' and thumbs-down rates by document collection.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Per-stage metrics on a fixed golden set turn "it feels worse" into "reranker recall fell from 100% to 73% after the upload". Snapshots let you diff against the last good state.
 
 **Where it breaks**

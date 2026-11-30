@@ -163,6 +163,27 @@ print(answer("What is the CEO's salary?", retriever, reranker, llm)["answer"])
 
 **Why this**
 
+Keeping knowledge in documents we can update, restrict and quote, rather than inside the model, is cheaper than retraining and can be audited.
+
+**Where it breaks**
+
+- Questions that need a total over everything are better answered by a database query than by search.
+- Answers spread across many documents.
+- Documents that were read badly in the first place.
+- Several versions of the same document that disagree.
+- The model ignoring the pages it was given.
+
+**How you'd know it's getting worse**
+
+- How often the right page is found, on a fixed set of test questions.
+- How often answers stick to what the sources say.
+- How often the assistant answers 'not found'.
+- How often a quoted reference turns out not to support the answer.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 RAG keeps knowledge in documents you can update, permission and cite, rather than in model weights. It's cheaper than fine-tuning and auditable, which is what an enterprise needs.
 
 **Where it breaks**

@@ -189,6 +189,24 @@ for name in ["cross-entropy", "mse"]:
 
 **Why this**
 
+This way of scoring mistakes matches yes/no predictions, keeps the model learning from confident errors, and is the standard choice.
+
+**Where it breaks**
+
+- If some past outcomes were recorded wrongly, the model can chase those mistakes, so soften the scoring.
+- When the cases we care about are very rare, give them extra weight.
+- Calculated carelessly, the score can break numerically; standard tools avoid this.
+
+**How you'd know it's getting worse**
+
+- Training error stops improving while results stay poor.
+- The model stops making meaningful adjustments early in training.
+- Its stated probabilities stop matching how often things actually happen.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Cross-entropy is the likelihood of the labels, keeps gradients alive on confident mistakes and is convex for linear models. It's the default for classification.
 
 **Where it breaks**

@@ -84,13 +84,33 @@ if __name__ == "__main__":        # required for multiprocessing on macOS/Window
     I/O  sequential (40 calls)          8.01s
     I/O  threads (20 workers)           0.40s
     I/O  asyncio (one thread)           0.20s
-    CPU  sequential (8 parses)          1.76s
-    CPU  threads (GIL serialises)       1.63s
-    CPU  processes (process pool)       1.21s
+    CPU  sequential (8 parses)          1.30s
+    CPU  threads (GIL serialises)       1.80s
+    CPU  processes (process pool)       0.75s
 
 Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.
 
 ### ⚖️ The trade-off card
+
+**Why this**
+
+Match the approach to what's slowing us down: waiting on the network, waiting on older tools, or genuinely heavy computing. The overnight job now runs many requests at once within the provider's limits.
+
+**Where it breaks**
+
+- One slow step can freeze everything if it isn't handled properly.
+- Sending too many requests at once gets us throttled by the provider.
+- Running separate processes uses a lot more memory.
+- Tasks sharing data at the same time can corrupt it.
+
+**How you'd know it's getting worse**
+
+- Signs the system is stalling while it waits.
+- How often the provider refuses or times out requests.
+- Whether the computer is busy or idle while the job runs.
+- Memory use growing over time.
+
+#### ⚙️ The technical version, for the interview
 
 **Why this**
 

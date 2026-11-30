@@ -99,6 +99,26 @@ print("CFG output:", cfg(np.array([0.1, -0.2]), np.array([0.3, 0.0])))
 
 **Why this**
 
+Putting images and text in one shared space makes comparing and searching across them cheap, and lets us read charts and scanned forms that text-only tools miss.
+
+**Where it breaks**
+
+- The model can invent details and misread numbers in images, so check against the text.
+- Images can be manipulated or AI-generated, so check where they came from.
+- Images are expensive to process.
+- Our damage photos differ from the everyday photos these models learned from.
+
+**How you'd know it's getting worse**
+
+- Accuracy on a set of images with known correct answers.
+- Whether numbers read from images agree with the source tables.
+- How many images look artificially generated.
+- Processing cost per document.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 One embedding space for photos and text makes zero-shot checks and cross-modal search cheap. A VLM reads charts and scanned forms that text parsers miss (Chapter 13).
 
 **Where it breaks**

@@ -167,6 +167,26 @@ print("self-consistency:", self_consistency(fake_llm, p))
 
 **Why this**
 
+Go in order: first instruct a general model, then give it documents for knowledge, and only retrain it to change its behaviour. A small specialised model stays best for high-volume sorting, at a fraction of the cost.
+
+**Where it breaks**
+
+- Facts trained into a model go out of date and can't be referenced.
+- Instructions grow so long they become impossible to maintain.
+- Giving it documents can't teach it a new output format.
+- Small models can't read very long documents in one go.
+
+**How you'd know it's getting worse**
+
+- All three approaches are tested on the same set of questions.
+- Cost and speed are tracked per thousand requests.
+- Every change to the instructions is tested automatically before release.
+- The specialised model's accuracy is watched as the business changes.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 A ladder, in order: prompt, then RAG for knowledge, then fine-tune for behaviour. A fine-tuned BERT stays the right tool for high-volume classification, because it's a fraction of the cost and latency of an LLM.
 
 **Where it breaks**

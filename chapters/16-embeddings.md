@@ -70,6 +70,26 @@ The decision criteria: scale and p99 latency at your filter selectivity, hybrid 
 
 **Why this**
 
+Choose the model by testing it on our own questions within the security rules, and use the database our platform team already secures unless measurements show it can't cope.
+
+**Where it breaks**
+
+- Models that top public rankings can do poorly on our industry's language.
+- Heavy access filtering can make fast search miss results.
+- Switching to a newer model means re-processing every document.
+- Getting locked in to one supplier.
+
+**How you'd know it's getting worse**
+
+- How often the right passage is found, per model version.
+- Whether the fast search still finds what a slow, exhaustive search finds.
+- Response times as the library grows.
+- Old and new versions of the model mixed in one index.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Decide on a golden-set bake-off inside the governance limits, and default to the store your platform team already secures, unless measured scale or latency rules it out.
 
 **Where it breaks**

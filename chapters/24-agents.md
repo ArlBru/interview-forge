@@ -342,6 +342,26 @@ print("outbox undelivered:", db.execute("SELECT COUNT(*) FROM outbox WHERE sent=
 
 **Why this**
 
+The process needs pauses that survive restarts, steps that can be audited, and approval before money moves. The tool I chose provides these directly and keeps the steps under our control rather than the AI's.
+
+**Where it breaks**
+
+- Steps before the pause may run twice when the work resumes, so they must be safe to repeat.
+- If the saved state is only held in memory, a restart loses it.
+- Open-ended agents can loop, so cap the number of steps.
+- If people are asked to approve too often, they approve without reading.
+
+**How you'd know it's getting worse**
+
+- Success rate on a fixed set of test scenarios.
+- Steps and cost per task, and how often tasks loop or time out.
+- How often people override it: rising means it's getting worse; near zero may mean nobody is really checking.
+- How long tasks wait for approval.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 The process needed durable pauses, auditable steps and approvals before money moves. LangGraph provides checkpointing and interrupt/resume natively, while keeping the control flow explicit rather than leaving it to the LLM.
 
 **Where it breaks**

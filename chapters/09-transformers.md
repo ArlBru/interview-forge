@@ -120,6 +120,25 @@ print("eigenvalues of shared S >= 0:", np.all(np.linalg.eigvalsh(S) > -1e-9))
 
 **Why this**
 
+This design lets the model learn that relationships between words have a direction: what a word is looking for differs from what it offers to others.
+
+**Where it breaks**
+
+- Cost grows very quickly with the length of the text.
+- There's a fixed limit on how much text it can read at once.
+- It may handle text longer than it was trained on badly.
+- Where the model 'looks' is not a reliable explanation of why it answered.
+
+**How you'd know it's getting worse**
+
+- Quality falls as inputs get longer on long-document tests.
+- Training stops improving.
+- Internal signs that the model has stopped paying attention to the right words.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Separate projections let "what I'm looking for" differ from "what I advertise" and from "what I hand over". That asymmetry is what lets attention model directed relations.
 
 **Where it breaks**

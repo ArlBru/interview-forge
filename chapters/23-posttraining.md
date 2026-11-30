@@ -88,6 +88,25 @@ print("GRPO advantages:", np.round(grpo_advantages([1, 0, 0, 1, 1, 0]), 2))
 
 **Why this**
 
+Train by example for behaviour, by comparing good and bad answers for preferences, and by checkable rewards where answers can be verified. For most companies, a light adaptation of a strong existing model plus their own documents beats training anything bigger.
+
+**Where it breaks**
+
+- The model learns to please the scoring system rather than to be right.
+- It learns to agree with users too readily.
+- Narrow training can make it forget general skills.
+- Collecting good preference judgements is slow and expensive.
+
+**How you'd know it's getting worse**
+
+- How often the new version beats the old one, judged by people.
+- Tests of general skills after each round of training.
+- Answers getting steadily longer, a classic sign it's gaming the scoring.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 SFT for behaviour, DPO for cheap preference alignment, verifiable-reward RL where answers can be checked. For an enterprise, LoRA on a strong open model plus RAG usually beats training anything bigger.
 
 **Where it breaks**

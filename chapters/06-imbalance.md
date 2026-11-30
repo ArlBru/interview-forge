@@ -118,6 +118,24 @@ Notice that class_weight="balanced" moves the scores, so the default 0.5 thresho
 
 **Why this**
 
+Choose the cut-off for flagging based on what mistakes cost and on the investigations team's capacity of 200 claims a month. The number leadership cares about is how many of those flagged turn out to be real.
+
+**Where it breaks**
+
+- Measures that depend on how rare the cases are can't be compared across datasets with different rates.
+- Creating extra artificial examples of rare cases before splitting the data leaks information into the test.
+- Re-balancing the data makes the model's probabilities less realistic.
+
+**How you'd know it's getting worse**
+
+- Track weekly how many of the flagged cases turn out to be real.
+- Track whether the cases are getting rarer or more common.
+- Track how many cases are flagged, and whether the model's probabilities still match reality.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 PR-AUC to compare models, and precision and recall at a chosen threshold to operate one. The threshold comes from costs or review capacity. Investigators can check 200 a month, so precision@200 is the number the director cares about.
 
 **Where it breaks**

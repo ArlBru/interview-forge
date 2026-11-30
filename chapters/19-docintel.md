@@ -127,6 +127,25 @@ print(validate(json.dumps({**good, "peril": "Asteroid"}), pages)[1])
 
 **Why this**
 
+Extracting each fact with its quote turns "the model said so" into "page 4 says so". Keeping structured facts in a database and documents in search answers both lookup and total questions properly.
+
+**Where it breaks**
+
+- Totals calculated across pages have no single quote, so reference the table instead.
+- Evidence that's reworded fails exact-match checks, so allow close matches.
+- The queue of items waiting for human review grows faster than people can clear it.
+
+**How you'd know it's getting worse**
+
+- Accuracy of extracted facts on a checked sample.
+- How often checks fail, by document type.
+- The size and age of the human-review queue.
+- Whether users find the highlighted evidence really supports the answer.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Typed extraction plus evidence turns "the model said so" into "page 4 says so". Splitting SQL from retrieval answers both lookup and aggregate questions properly.
 
 **Where it breaks**

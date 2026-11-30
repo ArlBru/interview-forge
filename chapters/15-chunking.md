@@ -191,6 +191,25 @@ The embedder here is a hashing stand-in so the file runs anywhere. Swap in a rea
 
 **Why this**
 
+Splitting along the document's own structure keeps each point whole. Combining search by meaning with exact matching finds both reworded questions and exact references, without having to compare two scoring systems.
+
+**Where it breaks**
+
+- Documents with no headings, like transcripts, need a different splitting rule.
+- Some answers need a whole section, not one passage.
+- Rules for spotting headings only work for known document layouts.
+
+**How you'd know it's getting worse**
+
+- How often the right passage is found, re-checked whenever the splitting rules change.
+- The lengths of the passages produced.
+- A rise in very short passages, which usually means documents were read badly.
+- Duplicate passages.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Structure-aware chunks keep each claim of meaning intact. Hybrid retrieval with RRF covers both paraphrase and exact identifiers without having to calibrate two scoring systems against each other.
 
 **Where it breaks**

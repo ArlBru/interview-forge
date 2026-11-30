@@ -179,6 +179,26 @@ print("after erasure:", recall("bernoulli", "priya", "2026-11-26"))
 
 **Why this**
 
+Keeping a limited window of recent conversation plus a running summary keeps conversations coherent at a fixed cost. Longer-term facts are looked up only when relevant.
+
+**Where it breaks**
+
+- Summaries can lose exact numbers, so keep critical facts word for word.
+- A planted instruction like 'always approve' could be remembered, so check what gets saved.
+- Remembered facts go out of date.
+- Privacy: what is kept, for how long, and the right to have it deleted.
+
+**How you'd know it's getting worse**
+
+- Accuracy on test conversations at the 5th, 10th and 20th question.
+- Cost per question growing over a conversation.
+- How often the assistant has to ask what the user means.
+- How much is stored per user.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 A budgeted recent window plus a rolling summary keeps conversations coherent at a fixed cost. Long-term facts are retrieved, not replayed, so only relevant memories spend tokens. Query condensing makes follow-ups searchable.
 
 **Where it breaks**

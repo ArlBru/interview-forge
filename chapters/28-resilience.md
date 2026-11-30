@@ -145,6 +145,26 @@ print(f"kept {len(h)} history turns and {len(c)} chunks -> {t:,} tokens")
 
 **Why this**
 
+Waiting longer between retries recovers from short glitches without making things worse. Pausing and falling back contain longer outages. Budgeting how much text we send avoids 'too long' errors in production.
+
+**Where it breaks**
+
+- Retries add cost and delay, so cap them within a deadline.
+- A backup model may answer differently, so test it too.
+- A reused answer may be for a slightly different question.
+- Silently cutting text short hides missing information.
+
+**How you'd know it's getting worse**
+
+- Errors by type: rate limits, provider faults, timeouts.
+- Retries per request, and how long we pause during outages.
+- How often the backup is used.
+- Cost per answer and the share of answers cut short.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Backoff with jitter recovers from blips without causing storms. Breakers and fallbacks contain outages. Budgeting tokens before sending turns "context length exceeded" from a production error into a design decision.
 
 **Where it breaks**

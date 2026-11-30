@@ -296,6 +296,23 @@ The guide's advice for the general coding round: about 350 problems (roughly 35%
 
 **Why this**
 
+Writing the core methods from scratch shows you understand them; tests prove the code works.
+
+**Where it breaks**
+
+- Memorised code without the reasoning falls apart at the first follow-up question.
+- Forgetting edge cases or numerical stability.
+- Practising volume without going back to what you got wrong.
+
+**How you'd know it's getting worse**
+
+- A log of misses by type.
+- Time to a correct first version, tracked weekly.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Writing the classics from scratch proves you understand them; tests prove the code works; the pattern table turns 350 problems into 14 ideas.
 
 **Where it breaks**

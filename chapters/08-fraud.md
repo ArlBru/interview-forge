@@ -121,6 +121,25 @@ print(f"fraud rate: naive on allowed {naive:.3%} | IPS-corrected {ipw:.3%} | tru
 
 **Why this**
 
+Looking across all claims spots organised fraud before any single claim looks odd, and links like shared phones or bank accounts are hard for fraudsters to fake. Reviewing a small random sample of claims is the price of measuring honestly.
+
+**Where it breaks**
+
+- The random sample lets some fraud through on purpose, so budget for it.
+- Links between claims must only use information known at the time.
+- Very detailed models can be too slow for real-time decisions.
+
+**How you'd know it's getting worse**
+
+- Weekly: of the claims flagged, how many were confirmed fraud.
+- Complaints from genuine customers who were held up.
+- New clusters of linked claims, or many scores sitting just under the cut-off, which suggests fraudsters are testing it.
+- The fraud rate in the random sample against what the model expects.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 The network sees attacks before any single customer does. Graph and sequence signals are costly for attackers to fake. Exploration holdouts are the price of honest labels.
 
 **Where it breaks**

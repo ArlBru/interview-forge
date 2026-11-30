@@ -121,6 +121,24 @@ print(f"unsupervised anomalies flagged: {odd.sum()}  (leakage rate among them {y
 
 **Why this**
 
+Match the technique to the data and the question. For tables of numbers with known outcomes, a family of methods built from many simple decision rules usually works best. For text, images or audio, use a large pre-trained AI model. With no known outcomes, look for unusual cases first and have people check them.
+
+**Where it breaks**
+
+- Heavy AI models used on small tables of numbers usually do worse than simpler methods, and cost more.
+- Hand-written rules can't keep up with free text or images.
+- Groupings found without known outcomes can be accidents of the settings, not real patterns.
+
+**How you'd know it's getting worse**
+
+- Keep a simple method in every comparison as a yardstick.
+- If an expensive model's advantage over the simple one shrinks, so does the case for paying for it.
+- Check that groupings stay the same when the analysis is re-run.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Pick the family from the data and the question. Tabular with labels: start with gradient boosting. Text, images or audio: deep learning, usually a pre-trained model. No labels: clustering or anomaly detection to triage what to label first.
 
 **Where it breaks**

@@ -1204,6 +1204,24 @@ Injection via incoming email: taint tracking
 
 **Why this**
 
+One method applied to many problems beats memorised answers: the same steps (the business goal, how to measure success, data, model, running it, what can go wrong) work for every design.
+
+**Where it breaks**
+
+- Reciting a template without adapting it to the question.
+- Skipping the numbers: request volumes, costs, response times.
+- Designing the complicated version first.
+
+**How you'd know it's getting worse**
+
+- Score yourself against the checklist after each practice.
+- Time to a first complete sketch (aim for five minutes).
+- How many gaps the interviewer had to point out.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 One method applied to many problems beats memorised answers: framing, metrics, data, model, serving and failure modes transfer across every design.
 
 **Where it breaks**

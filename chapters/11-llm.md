@@ -108,6 +108,24 @@ print(f"MoE: total {(shared + experts * expert_params) / 1e9:.0f}B params, "
 
 **Why this**
 
+Knowing where the memory and time go tells us which cost lever to pull: some settings let more users share the hardware, others make answers faster.
+
+**Where it breaks**
+
+- Making answers consistent doesn't make them correct.
+- Some cost-saving settings slightly reduce quality.
+- Stretching a model to read longer text weakens its memory of the start.
+
+**How you'd know it's getting worse**
+
+- How long the first word takes to appear, and how fast the rest follows.
+- How much memory each conversation uses.
+- Quality on long-document tests as the amount of text grows.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 Knowing where memory and latency go (KV cache, decode steps) tells you which lever matters: GQA and KV quantisation for concurrency, speculative decoding for latency, MoE for quality per unit of compute.
 
 **Where it breaks**

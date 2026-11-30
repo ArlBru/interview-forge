@@ -194,6 +194,7 @@ details.fu dd{margin:4px 0 0;color:var(--muted);font-size:15.5px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px;margin:10px 0 20px}
 .pgrid div{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px}
 .pgrid b{display:block;font:600 14px Sora,sans-serif}.pgrid span{color:var(--muted)}
+.trade-tech{margin:-6px 0 22px;border:1px dashed var(--line);border-radius:12px;padding:8px 14px}.trade-tech summary{cursor:pointer;font:600 14px Sora,sans-serif;color:var(--blue)}.trade-tech .trade{margin:12px 0 4px}
 /* case file */
 .cf-lead{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.cf-lk{font:600 13.5px Sora,sans-serif;color:var(--blue);margin:0 0 4px}.cf-lead p:last-child{margin:0;font-size:15px;color:var(--ink);font-style:italic}
 
@@ -353,11 +354,16 @@ print(f&quot;unsupervised anomalies flagged: {odd.sum()}  (leakage rate among th
 supervised   neural network       PR-AUC 0.802
 unsupervised k-means segment sizes: [1566, 1451, 1734, 1249]
 unsupervised anomalies flagged: 100  (leakage rate among them 11.0% vs 5.4%)</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Match the technique to the data and the question. For tables of numbers with known outcomes, a family of methods built from many simple decision rules usually works best. For text, images or audio, use a large pre-trained AI model. With no known outcomes, look for unusual cases first and have people check them.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Heavy AI models used on small tables of numbers usually do worse than simpler methods, and cost more.</li><li>Hand-written rules can't keep up with free text or images.</li><li>Groupings found without known outcomes can be accidents of the settings, not real patterns.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Keep a simple method in every comparison as a yardstick.</li><li>If an expensive model's advantage over the simple one shrinks, so does the case for paying for it.</li><li>Check that groupings stay the same when the analysis is re-run.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Pick the family from the data and the question. Tabular with labels: start with gradient boosting. Text, images or audio: deep learning, usually a pre-trained model. No labels: clustering or anomaly detection to triage what to label first.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Deep learning on small tabular data usually loses to trees and costs more.</li><li>Hand-crafted features can't keep up with raw text or images.</li><li>Unsupervised "segments" can be artefacts of scaling and k.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>A simple baseline (logistic regression) kept in every comparison.</li><li>If the deep model's gain over it shrinks, so does the case for its cost.</li><li>Cluster stability across seeds and samples.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Definition: traditional ML learns from features people design. Deep learning stacks many neural layers that learn the features themselves from raw data. How and why: that's why deep learning dominates text, images and audio, and why it needs more data, more compute and pre-training, while traditional models like gradient boosting still win on most tabular problems and are easier to explain. For the families: supervised learns from labels, classification or regression. Unsupervised finds structure: clustering, dimensionality reduction, anomalies. Semi-supervised mixes the two. Self-supervised creates labels from the data itself, which is how LLMs pre-train. Reinforcement learning learns actions from rewards. The trade-off: choose by data type, label availability and the need for explanation, not by fashion, and always keep a simple baseline."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Is an LLM supervised or unsupervised?</dt><dd>Pre-training is self-supervised (next-token prediction). Instruction tuning is supervised. RLHF adds reinforcement learning from a learned reward.</dd>
@@ -434,11 +440,16 @@ print(&quot;stable across runs:&quot;, bucket(&quot;CLM-0000042&quot;) == bucket
 #     process(batch.to_pandas())
 # Log cfg, run_id, data hash, git commit and metrics to MLflow / W&amp;B on every run.</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c01_pipeline.py</code>:</p><div class="out">run c1a13df49b: train=799,857 test=200,143
 stable across runs: True</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Saving fixed, dated copies of the data and splitting it by a stable rule makes any result reproducible months later, at very little cost.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Some computer hardware gives slightly different results on each run, so report an average over a few runs.</li><li>Splitting by the wrong rule lets the same customer appear on both sides of the test.</li><li>Saved copies take storage, so agree how long to keep them.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Re-running an old model's set-up should reproduce its result; make that an automatic check.</li><li>The data used to train and the data used to test are compared every time.</li><li>An alert fires if anyone trains a model without recording exactly which data it used.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Hash splits and immutable snapshots make any result reproducible months later, and they cost almost nothing next to a random split on a mutable table.</p></div>
   <div><h4>Where it breaks</h4><ul><li>GPU kernels can be non-deterministic, so report the mean over a few seeds.</li><li>A hash on the wrong key leaks across groups.</li><li>Snapshots cost storage, so set a retention policy.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Re-running a registered model's config reproduces its metric within tolerance. Make that a CI test.</li><li>Train/test feature distributions are compared on every run.</li><li>Alert when a run is logged without a data hash.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I treat every result as a function of five things: data version, code version, config, seed and environment. All five are pinned and logged. Data is immutable snapshots in Parquet, processed with Spark or Polars and streamed in batches. Splits are deterministic hashes on the right entity, or time-based when the task is forecasting, and features are built point-in-time so nothing leaks from the future. Every run goes to MLflow with its git SHA and data hash, and everyone evaluates through one frozen harness. The test I'd add to CI: re-run a registered model's config and check we get its number back."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>The data doesn't fit in memory. What then?</dt><dd>Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-core feature builds in Spark, Polars lazy frames or DuckDB, and use models that train incrementally or on distributed workers (LightGBM and XGBoost both have distributed modes). For iteration, a stratified fixed sample is usually enough.</dd>
@@ -508,11 +519,16 @@ for d in [1, 3, 5, 9, 11]:
    5     0.000     0.016    0.09      0.106
    9     0.001     0.142    0.09      0.232
   11     0.002     0.381    0.09      0.473</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Knowing whether a model is too simple or is memorising tells you what to fix: give it more capacity, or give it more data and limit its complexity. Without that, tuning is guesswork.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Very large AI models don't always follow this textbook pattern.</li><li>The neat mathematical version only applies to some kinds of prediction.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The gap between results on training data and on new data grows with each retrain.</li><li>Performance drops each new month while the historical test still looks good.</li><li>Results vary a lot when the same model is trained several times.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>The decomposition tells you which lever to pull: capacity for bias, data or regularisation for variance. Without it, tuning is guesswork.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Very over-parameterised deep networks can show "double descent", where test error falls again past the interpolation point, so the classic U is not universal.</li><li>The clean formula is for squared error. Classification losses decompose less neatly.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>A growing train/validation gap across retrains.</li><li>Performance that drops on each new month versus a stable backtest.</li><li>High variance of the metric across seeds or folds.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Expected error splits into bias squared, variance and irreducible noise. Bias means the model is systematically wrong because it's too simple. Variance means it's unstable because it fits the noise. I diagnose with learning curves. If train and validation error are both high and close together, it's bias, so I add capacity or features. If train is low and validation is much higher, it's variance, so I add data, regularise, simplify, stop early or bag. Bagging cuts variance and boosting cuts bias, which is why random forests and gradient boosting fail in opposite ways. One caveat: huge neural networks can show double descent, so I trust validation curves over the textbook U."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Does more data fix underfitting?</dt><dd>No. More data reduces variance. A biased model fits a million rows just as badly as a thousand.</dd>
@@ -649,11 +665,16 @@ for name in [&quot;cross-entropy&quot;, &quot;mse&quot;]:
  0.990    0.010   -0.010     0.000   -0.0002
 cross-entropy: p(y=1) after 50 steps = 0.977
           mse: p(y=1) after 50 steps = 0.003</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>This way of scoring mistakes matches yes/no predictions, keeps the model learning from confident errors, and is the standard choice.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>If some past outcomes were recorded wrongly, the model can chase those mistakes, so soften the scoring.</li><li>When the cases we care about are very rare, give them extra weight.</li><li>Calculated carelessly, the score can break numerically; standard tools avoid this.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Training error stops improving while results stay poor.</li><li>The model stops making meaningful adjustments early in training.</li><li>Its stated probabilities stop matching how often things actually happen.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Cross-entropy is the likelihood of the labels, keeps gradients alive on confident mistakes and is convex for linear models. It's the default for classification.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Noisy labels: an unbounded loss chases mislabelled points, so use label smoothing or a robust loss.</li><li>Heavy imbalance: try weighted cross-entropy or focal loss.</li><li>Computing log(σ(z)) by hand is numerically unstable. Use the fused <code>BCEWithLogitsLoss</code>.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Training loss flat while accuracy is poor.</li><li>Gradient norms collapsing early.</li><li>Calibration drift on a reliability diagram.</li><li>NaN losses, which mean an unstable log.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"MSE is the Gaussian likelihood, so it's for continuous targets. Cross-entropy is the Bernoulli or categorical likelihood, so it's for labels. The practical killer is the gradient. Through a sigmoid, cross-entropy's gradient with respect to the logit is simply p minus y. MSE's has an extra p times one-minus-p factor, which vanishes when the model is confidently wrong, exactly when you need the biggest correction. MSE also makes logistic regression non-convex and caps the penalty at 1. So with MSE, training is slow and gets stuck. I would still use MSE on probabilities as an evaluation metric: that's the Brier score, a proper scoring rule for calibration."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Is MSE ever fine for classification?</dt><dd>As an evaluation metric (the Brier score), yes. As a training loss it can work with no sigmoid at the end, or in distillation on logits. It's just usually slower and worse.</dd>
@@ -752,11 +773,16 @@ RBF SVM (kernel trick)   train 0.94  test 0.94
 KNN k=1 (memorises)      train 1.00  test 0.93
 KNN k=15                 train 0.94  test 0.92
 PCA: 19 of 384 components keep 95% of the variance -&gt; 20x smaller vectors</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Established statistical methods are fast, explainable and often good enough, and they're what the claims director and regulators already trust.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Simple straight-line models fit badly when a few very large amounts dominate.</li><li>Some methods give nonsense if the inputs aren't put on comparable scales first.</li><li>Some methods become far too slow on millions of records.</li><li>Shrinking the data can throw away exactly the information that predicts the outcome.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Errors are reviewed by segment, not just overall.</li><li>Results are re-checked when settings change.</li><li>After shrinking the data, check that the final results haven't got worse.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Classical models are fast, explainable baselines and often good enough. A Poisson or Gamma GLM is what actuaries and regulators already trust for severity. PCA is the cheapest way to cut vector storage.</p></div>
   <div><h4>Where it breaks</h4><ul><li>OLS on skewed money targets.</li><li>Unscaled features in SVM, KNN or PCA.</li><li>Kernel SVMs on millions of rows.</li><li>KNN in high dimensions without an index.</li><li>PCA throwing away the predictive signal.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Residual plots by segment.</li><li>Validation curves over C, γ and k.</li><li>Explained-variance drift when the PCA is refitted on new data.</li><li>Downstream recall after compression.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"PCA finds orthogonal directions of maximum variance, the eigenvectors of the covariance matrix, and projects data onto the top few, so you keep most of the information in fewer dimensions. I use it to compress embeddings, visualise, denoise and de-correlate features. Its limits: linear, scale-sensitive, unsupervised. For regression I choose by target and goal: OLS as a baseline, ridge or lasso for correlated or many features, GLMs with a log link for counts and skewed amounts like claim severity, Huber or quantile for outliers and percentiles, trees for interactions. SVM maximises the margin with a hinge loss, and kernels give curved boundaries. It's great for high-dimensional text, but scales poorly and isn't calibrated. KNN predicts from the nearest labelled neighbours, with no training but costly lookups, needs scaling, and suffers in high dimensions. k trades bias for variance."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>MLE versus MAP?</dt><dd>MLE maximises the likelihood. MAP adds a prior. L2 regularisation is MAP with a Gaussian prior on the weights, and L1 is a Laplace prior.</dd>
@@ -823,9 +849,9 @@ for name, m in models.items():
 import numpy as np
 p, y_leaf = np.array([0.2, 0.3, 0.6]), np.array([1, 0, 1])
 G, H = np.sum(p - y_leaf), np.sum(p * (1 - p))     # log-loss gradients and hessians
-print(f&quot;leaf weight w* = {-G / (H + 1.0):.3f}  (added to the log-odds of these rows)&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c04_trees.py</code>:</p><div class="out">RandomForest: PR-AUC 0.773   fit 128.8s
-     XGBoost: PR-AUC 0.805   fit   4.1s
-    LightGBM: PR-AUC 0.813   fit   5.4s
+print(f&quot;leaf weight w* = {-G / (H + 1.0):.3f}  (added to the log-odds of these rows)&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c04_trees.py</code>:</p><div class="out">RandomForest: PR-AUC 0.773   fit 116.2s
+     XGBoost: PR-AUC 0.805   fit   3.1s
+    LightGBM: PR-AUC 0.813   fit   3.8s
 leaf weight w* = 0.559  (added to the log-odds of these rows)</div>
  <p class="note">100,000 synthetic rows with 3% positives, on a two-core machine. Your numbers will differ. The pattern is the point: boosting beat bagging on PR-AUC, and was far faster here.</p>
  <h3>Feature selection and model optimisation on large datasets</h3>
@@ -868,11 +894,16 @@ search.fit(X_tr[:, keep], y_tr)
 print(&quot;halving search:&quot;, search.n_candidates_, &quot;candidates per round -&gt;&quot;, search.best_params_)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c37_feature_selection.py</code>:</p><div class="out">top-8 by mutual information: [26, 2, 0, 30, 14, 35, 31, 18]
 permutation importance keeps 10 of 40 features: [0, 2, 11, 14, 18, 25, 26, 30, 31, 35]
 halving search: [15, 5, 2] candidates per round -&gt; {&#x27;max_leaf_nodes&#x27;: 31, &#x27;learning_rate&#x27;: 0.3, &#x27;l2_regularization&#x27;: 10}</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>For tables of numbers like ours, this family of methods gives the best accuracy for the effort. I start with the simpler version as a baseline and use the stronger one in production.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>On small datasets it can memorise, so its complexity must be capped.</li><li>It can't predict values outside the range it has seen before.</li><li>It can chase mistakes in the historical records.</li><li>Text and images need different models.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Training settles at very different points from one retrain to the next.</li><li>The list of factors that drive the scores reshuffles.</li><li>Results on next month's data fall further behind results in testing.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>On tabular claims data, boosted trees give the best accuracy per hour of effort. I start with a random forest baseline and ship LightGBM or XGBoost.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Leaf-wise growth overfits small data, so cap num_leaves and raise min_child_samples.</li><li>Trees can't extrapolate beyond the training range.</li><li>Boosting chases label noise.</li><li>Raw text and images need other models.</li><li>High-cardinality categoricals: consider CatBoost.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>The early-stopping round shifts sharply between retrains.</li><li>Feature importance or SHAP rankings reshuffle.</li><li>The gap between validation PR-AUC and next month's PR-AUC widens.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Random forest is bagging. It averages many deep, decorrelated trees, so it cuts variance, needs little tuning and is hard to break. XGBoost and LightGBM are gradient boosting. They add shallow trees sequentially to fix the residual errors, so they cut bias. XGBoost uses a second-order expansion with explicit L2 and complexity penalties, so a leaf weight is minus G over H plus lambda. LightGBM adds histogram binning, leaf-wise growth, gradient-based sampling and feature bundling, which makes it the fastest on big, wide data. Leaf-wise growth overfits small data, though. So: forest for a quick robust baseline, XGBoost as the safe all-rounder with good constraints, LightGBM when data is big and speed matters. And I'd decide with a proper comparison, not by reputation."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Why does boosting need a learning rate?</dt><dd>Shrinkage. Small η means each tree corrects only part of the error, so you need more trees but get better generalisation. Pair it with early stopping.</dd>
@@ -954,11 +985,16 @@ precision 0.036  recall 0.670  F1 0.069
 ROC-AUC 0.766   PR-AUC 0.155   PR-AUC of a coin 0.015
 threshold 0.861 -&gt; precision 0.300, recall 0.130</div>
  <p class="note">Notice that class_weight="balanced" moves the scores, so the default 0.5 threshold flags far too many claims. Always choose the threshold on validation data, against what the business can afford to review.</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Choose the cut-off for flagging based on what mistakes cost and on the investigations team's capacity of 200 claims a month. The number leadership cares about is how many of those flagged turn out to be real.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Measures that depend on how rare the cases are can't be compared across datasets with different rates.</li><li>Creating extra artificial examples of rare cases before splitting the data leaks information into the test.</li><li>Re-balancing the data makes the model's probabilities less realistic.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Track weekly how many of the flagged cases turn out to be real.</li><li>Track whether the cases are getting rarer or more common.</li><li>Track how many cases are flagged, and whether the model's probabilities still match reality.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>PR-AUC to compare models, and precision and recall at a chosen threshold to operate one. The threshold comes from costs or review capacity. Investigators can check 200 a month, so precision@200 is the number the director cares about.</p></div>
   <div><h4>Where it breaks</h4><ul><li>PR-AUC depends on prevalence, so you can't compare it across datasets with different base rates.</li><li>Oversampling (SMOTE) before splitting leaks data.</li><li>Resampling distorts calibrated probabilities.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Track precision@k weekly on newly labelled cases.</li><li>Track prevalence drift.</li><li>Track the share of flags above threshold, and calibration on a reliability diagram.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"With imbalance, accuracy is meaningless. Predicting the majority class gets 98.5% here. Before any metric, I start from the decision the model supports and what each kind of error costs. Precision is the share of flagged cases that are real. Recall is the share of real cases we catch. F1 is their harmonic mean, so it ignores true negatives, which is what you want for rare events. To compare models I use PR-AUC, or average precision, whose random baseline is the prevalence, rather than ROC-AUC. ROC-AUC is the probability that a random positive outranks a random negative. It's a fine ranking measure for balanced data, but the huge number of negatives flatters it. Then I pick an operating threshold on validation data from the business cost or capacity, say precision at 200 reviews a month. I keep splits stratified, apply any resampling to training data only, and check calibration."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you choose the threshold from costs?</dt><dd>With calibrated probability p, flag when p · C<sub>FN</sub> &gt; (1 − p) · C<sub>FP</sub>, so the threshold is C<sub>FP</sub> / (C<sub>FP</sub> + C<sub>FN</sub>).</dd>
@@ -1037,11 +1073,16 @@ chi2 = (abs(b_ - c_) - 1) ** 2 / (b_ + c_)
 print(f&quot;McNemar chi2 = {chi2:.2f}, p = {stats.chi2.sf(chi2, df=1):.4f}&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c06_compare.py</code>:</p><div class="out">mean PR-AUC gain +0.179   bootstrap 95% CI [+0.168, +0.190]
 corrected t = 11.66, p = 0.0000
 McNemar chi2 = 7.35, p = 0.0067</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Testing both models on exactly the same data removes luck from the comparison, and a proper statistical test shows whether the improvement is real and how large it is.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Checking the results again and again until they look good makes false wins likely.</li><li>Gains in testing can shrink in real use because people react to the system.</li><li>Shuffling data that has a time order makes results look better than they are.</li><li>A statistically real gain can still be too small to matter to the business.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The winner's lead shrinks when re-tested on fresh months.</li><li>The real-world improvement is smaller than the tested improvement.</li><li>The groups in a live trial end up different sizes, which suggests the trial is broken.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Paired designs remove the variance that comes from which split you happened to draw. A corrected test and a bootstrap interval show both whether the gain is real and how big it is.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Repeated peeking inflates false positives.</li><li>Offline gains may not survive online, because of feedback loops and behaviour change.</li><li>Shuffled CV on time-dependent data is optimistic.</li><li>Statistical significance isn't business significance.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>The winner's margin shrinks when you re-test on fresh months.</li><li>Online uplift is smaller than the offline gain.</li><li>Sample-ratio mismatch in the A/B split.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I write the hypothesis and the minimum worthwhile effect before running anything: H-zero, the two models have equal PR-AUC. I choose one primary metric tied to the business, plus guardrails like latency and calibration. Both models get identical folds, repeated stratified k-fold or time-based if there's drift, so the comparison is paired. Folds overlap, so I use the Nadeau–Bengio corrected t-test and report a bootstrap confidence interval. On a single test set, I'd use McNemar's test on the disagreements. If I tried many variants, I correct for multiple comparisons. The final proof is an A/B test with a pre-computed sample size and no peeking."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>What's statistical power?</dt><dd>The probability of detecting a real effect of a given size. It sets your sample size before you start, and stops you running underpowered tests that "find nothing".</dd>
@@ -1132,11 +1173,16 @@ day  7: observed fraud rate 0.208% (true 1.0%)
 day 30: observed fraud rate 0.632% (true 1.0%)
 day 90: observed fraud rate 0.950% (true 1.0%)
 fraud rate: naive on allowed 5.941% | IPS-corrected 6.682% | truth 6.492%</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Looking across all claims spots organised fraud before any single claim looks odd, and links like shared phones or bank accounts are hard for fraudsters to fake. Reviewing a small random sample of claims is the price of measuring honestly.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>The random sample lets some fraud through on purpose, so budget for it.</li><li>Links between claims must only use information known at the time.</li><li>Very detailed models can be too slow for real-time decisions.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Weekly: of the claims flagged, how many were confirmed fraud.</li><li>Complaints from genuine customers who were held up.</li><li>New clusters of linked claims, or many scores sitting just under the cut-off, which suggests fraudsters are testing it.</li><li>The fraud rate in the random sample against what the model expects.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>The network sees attacks before any single customer does. Graph and sequence signals are costly for attackers to fake. Exploration holdouts are the price of honest labels.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Exploration lets some fraud through deliberately: budget it.</li><li>Graph features leak if built with future edges.</li><li>Sequence models are heavy at millisecond latency.</li><li>Per-customer models overfit small customers.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Precision at a fixed block rate on matured labels, weekly.</li><li>False-decline complaints.</li><li>New-pattern alerts: novel clusters in the graph, rising scores just under the threshold (probing).</li><li>Holdout fraud rate against the model's estimate.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Fraud breaks three assumptions: labels are late, labels are noisy, and the world reacts to your model. So I train and evaluate only on matured windows, weight or audit noisy labels, and keep a small random holdout of would-be-blocked traffic, corrected with inverse propensity weights. Otherwise the model only ever learns from what it chose to allow. For signals I lean on what's expensive to fake: network-wide velocity, graph features like shared devices and cards and connected components, and sequence models over the event history. LLMs help analysts, not the 20-millisecond path. Then it's an arms race: frequent retraining, drift and probing detection, per-customer thresholds. I'd structure the whole design with the nine-step formula: problem, metrics, MVP, data, features, models, serving, online testing, monitoring."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you pick the threshold?</dt><dd>From costs: fraud loss avoided against margin lost on false declines and review costs, per segment, revisited as attacks move.</dd>
@@ -1229,11 +1275,16 @@ _, S, A = attention(X, W, W, W);   report(&quot;shared&quot;, S, A)
 print(&quot;eigenvalues of shared S &gt;= 0:&quot;, np.all(np.linalg.eigvalsh(S) &gt; -1e-9))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c07_attention.py</code>:</p><div class="out"> separate: scores symmetric=False  tokens attending most to themselves=3/6  mean self-weight=0.25
    shared: scores symmetric=True  tokens attending most to themselves=6/6  mean self-weight=0.61
 eigenvalues of shared S &gt;= 0: True</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>This design lets the model learn that relationships between words have a direction: what a word is looking for differs from what it offers to others.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Cost grows very quickly with the length of the text.</li><li>There's a fixed limit on how much text it can read at once.</li><li>It may handle text longer than it was trained on badly.</li><li>Where the model 'looks' is not a reliable explanation of why it answered.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Quality falls as inputs get longer on long-document tests.</li><li>Training stops improving.</li><li>Internal signs that the model has stopped paying attention to the right words.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Separate projections let "what I'm looking for" differ from "what I advertise" and from "what I hand over". That asymmetry is what lets attention model directed relations.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Quadratic cost in sequence length.</li><li>Fixed context windows.</li><li>Positional schemes that don't extrapolate past training lengths.</li><li>Attention weights are not explanations.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Attention entropy collapsing, with every head attending to itself or to one sink token.</li><li>Loss plateaus.</li><li>Quality falling with input length on long-context evals.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"A Transformer embeds tokens, adds position, then stacks blocks of multi-head self-attention and a feed-forward network, each wrapped in a residual and layer norm. Attention is softmax of Q K-transpose over root d_k, times V. Queries ask, keys advertise, values carry the content, and root d_k stops the softmax saturating. Encoders see everything, decoders are causally masked, and encoder-decoders add cross-attention. Adding layers adds capacity and abstraction at linear cost in latency, memory and data needs. Decoder depth hurts most, because it runs once per generated token, so deep-encoder, shallow-decoder is a known trade. If W_Q, W_K and W_V are identical, the score matrix becomes a Gram matrix, XW times its transpose. It's symmetric and positive semi-definite, so relevance becomes mutual rather than directional. By Cauchy–Schwarz each token tends to attend mostly to itself, and the value can't differ from the matching representation. It still trains, but it's less expressive. Reformer shared Q and K and had to mask self-attention for exactly this reason."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Why layer norm and residuals?</dt><dd>Residuals give gradients a direct path through deep stacks. Layer norm keeps activations at a stable scale. Pre-norm makes very deep training stable.</dd>
@@ -1353,11 +1404,16 @@ print(&quot;prompt has&quot;, p.count(&quot;NOTE:&quot;), &quot;notes (3 example
 print(&quot;self-consistency:&quot;, self_consistency(fake_llm, p))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c28_prompting.py</code>:</p><div class="out">SYSTEM: You classify UK household claim notes. Reply as JSON: {&quot;peril&quot;:  ...
 prompt has 4 notes (3 examples + 1 query)
 self-consistency: (&#x27;storm&#x27;, 1.0, {&#x27;storm&#x27;: 7})</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Go in order: first instruct a general model, then give it documents for knowledge, and only retrain it to change its behaviour. A small specialised model stays best for high-volume sorting, at a fraction of the cost.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Facts trained into a model go out of date and can't be referenced.</li><li>Instructions grow so long they become impossible to maintain.</li><li>Giving it documents can't teach it a new output format.</li><li>Small models can't read very long documents in one go.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>All three approaches are tested on the same set of questions.</li><li>Cost and speed are tracked per thousand requests.</li><li>Every change to the instructions is tested automatically before release.</li><li>The specialised model's accuracy is watched as the business changes.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>A ladder, in order: prompt, then RAG for knowledge, then fine-tune for behaviour. A fine-tuned BERT stays the right tool for high-volume classification, because it's a fraction of the cost and latency of an LLM.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Fine-tuning facts into weights: they go stale and can't be cited.</li><li>Prompts that grow into unmaintainable novels.</li><li>RAG can't teach a new output format.</li><li>BERT can't handle 50-page documents without chunking.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>The same evaluation set for all three approaches.</li><li>Cost and latency per 1,000 requests.</li><li>Prompt-change regressions caught in CI.</li><li>A fine-tuned model's accuracy decaying as the domain drifts.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Definition: BERT is an encoder-only Transformer, bidirectional in every layer, pre-trained with masked language modelling, so it predicts hidden tokens from both sides. You adapt it with a small head on [CLS] and fine-tuning. How and why it differs: decoder-only LLMs are trained causally on every next token, so they generate and can learn from prompts. BERT can't generate, is capped at 512 tokens, only learns from about 15% of positions, and needs labelled data per task. But it's cheap and excellent for classification, NER, embeddings and reranking. Trade-off for adaptation: I prompt first because it's cheapest. I add RAG when the gap is knowledge, meaning private, changing or needing citations. I fine-tune, usually with LoRA, when the gap is behaviour, format or cost at scale. They combine, and I decide on one shared eval set."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Why does BERT use the 80/10/10 trick?</dt><dd>[MASK] never appears at fine-tune time. Sometimes keeping or randomising the token forces the model to build good representations of every token, not just of masks.</dd>
@@ -1435,11 +1491,16 @@ print(f&quot;MoE: total {(shared + experts * expert_params) / 1e9:.0f}B params, 
 causal mask row 1: [  0.   0. -inf -inf]
 KV cache  MHA (32 KV heads): 68.7 GB   GQA (8 KV heads): 17.2 GB
 MoE: total 46B params, active per token 13B</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Knowing where the memory and time go tells us which cost lever to pull: some settings let more users share the hardware, others make answers faster.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Making answers consistent doesn't make them correct.</li><li>Some cost-saving settings slightly reduce quality.</li><li>Stretching a model to read longer text weakens its memory of the start.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>How long the first word takes to appear, and how fast the rest follows.</li><li>How much memory each conversation uses.</li><li>Quality on long-document tests as the amount of text grows.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Knowing where memory and latency go (KV cache, decode steps) tells you which lever matters: GQA and KV quantisation for concurrency, speculative decoding for latency, MoE for quality per unit of compute.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Low temperature doesn't make a model correct, only consistent.</li><li>MQA can cost quality.</li><li>MoE needs all experts in memory and balanced routing.</li><li>Speculative decoding gains little when the draft disagrees often.</li><li>Context-stretching degrades long-range recall.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Time-to-first-token (prefill) against tokens per second (decode).</li><li>KV-cache memory utilisation and evictions.</li><li>Draft acceptance rate.</li><li>Quality on long-context evals as context grows.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Text becomes BPE tokens. Each decoder block applies causal self-attention with rotary position encoding, then a SwiGLU feed-forward, with RMSNorm pre-normalisation. Generation stores past keys and values in a KV cache, whose memory is two times layers times KV heads times head dimension times sequence times batch times bytes, which is why GQA, sharing K and V across head groups, matters so much for serving. The next token comes from a softmax over logits divided by temperature, optionally truncated with top-k or top-p. MoE routes each token to a few experts, so active parameters are a fraction of the total. Speculative decoding lets a small model draft and the big one verify in parallel. Each choice trades quality, memory and latency."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Why does the KV cache make the second token faster than the first?</dt><dd>The first token needs a full prefill over the prompt. After that, each step computes attention only for the new token against cached keys and values.</dd>
@@ -1536,11 +1597,16 @@ out = answer(&quot;Is gradual seepage excluded?&quot;, retriever, reranker, llm)
 print(out[&quot;answer&quot;], &quot;-&gt;&quot;, [(s[&quot;doc_id&quot;], s[&quot;pages&quot;]) for s in out[&quot;sources&quot;]])
 print(answer(&quot;What is the CEO&#x27;s salary?&quot;, retriever, reranker, llm)[&quot;answer&quot;])</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c15_rag.py</code>:</p><div class="out">Only if the insured notified within 14 days [1]. -&gt; [(&#x27;policy_2026&#x27;, [12])]
 Not found in the documents.</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Keeping knowledge in documents we can update, restrict and quote, rather than inside the model, is cheaper than retraining and can be audited.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Questions that need a total over everything are better answered by a database query than by search.</li><li>Answers spread across many documents.</li><li>Documents that were read badly in the first place.</li><li>Several versions of the same document that disagree.</li><li>The model ignoring the pages it was given.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>How often the right page is found, on a fixed set of test questions.</li><li>How often answers stick to what the sources say.</li><li>How often the assistant answers 'not found'.</li><li>How often a quoted reference turns out not to support the answer.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>RAG keeps knowledge in documents you can update, permission and cite, rather than in model weights. It's cheaper than fine-tuning and auditable, which is what an enterprise needs.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Questions that need aggregation over everything ("total flood claims in Q3"): route those to SQL instead.</li><li>Answers spread across many documents.</li><li>Bad parsing.</li><li>Conflicting document versions.</li><li>The model ignores the context it's given.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Recall@k on a golden set.</li><li>Faithfulness score.</li><li>Rate of "Not found" answers.</li><li>Rising citation failures.</li><li>Shifting top-1 similarity distribution (Chapter 21).</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Two pipelines. Offline: load documents with their permissions and metadata, parse with layout-aware tools for tables and scans, clean out boilerplate and old versions, chunk on structure at a few hundred tokens with metadata, embed with a versioned model, and index into both an ANN vector index and a BM25 index. Online: authenticate, optionally rewrite the query, run hybrid retrieval filtered by ACL and version, take about 30 candidates, rerank with a cross-encoder down to about 5, then generate from numbered sources with an instruction to cite or say not found. Finally verify citations, apply guardrails, and log for evaluation. Why a vector database? Exact search is O(N times d) per query, so at millions of chunks you need ANN indexes, filtering by permissions, live updates and persistence. That's what the database provides. And remember, the weakest link sets the ceiling. If retrieval misses the chunk, the best LLM in the world can't answer."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>RAG or fine-tuning?</dt><dd>RAG for knowledge that changes, needs citations or has permissions. Fine-tuning for behaviour, format or domain style. They combine well.</dd>
@@ -1621,11 +1687,16 @@ for b in extract(sys.argv[1] if len(sys.argv) &gt; 1 else &quot;bordereaux.pdf&q
 text pages [3] &#x27;Section 5. Exclusions\nLosses caused by gradual seepage are excluded un&#x27;
 table pages [1, 2] 70 data rows</div>
  <p class="note">Run on a three-page test PDF I generated: a 70-row table that spans pages 1–2 with a repeated header, plus running headers and footers on every page. The stitched table keeps all 70 rows and the boilerplate is gone.</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Splitting documents into typed pieces (text, table, figure), each with its page number, is what makes references and table questions possible. Simple rule-based reading is cheap and predictable; heavier AI reading is used only for pages that need it.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Tables without borders or with merged cells.</li><li>Rotated pages and handwriting.</li><li>Numbers read from chart images are approximate.</li><li>AI readers can invent numbers, so their output must be checked.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Per-document checks: text per page, empty pages, tables found, scanning confidence.</li><li>An alert when a new document layout looks different from normal.</li><li>A small set of tables checked cell by cell.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Typed blocks (text, table, figure), each with page provenance, are what make citations and table questions possible. Rule-based parsers are cheap and deterministic. Escalate to layout models or VLMs only for the pages that need them.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Borderless or merged-cell tables.</li><li>Rotated pages.</li><li>Handwriting.</li><li>Values read off chart images are approximate.</li><li>VLM extraction can hallucinate numbers, so validate it (Chapter 19).</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Per-document parse metrics: characters per page, share of empty pages, table count, OCR confidence.</li><li>An alert when a new template's stats break the norm.</li><li>A small golden set of tables checked cell by cell.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I treat parsing as the foundation, because retrieval can't recover what parsing lost. I route documents. Digital PDFs go through a layout-aware parser. Pages with no text layer go to OCR. Complex layouts go to a document-AI service or a vision model. I emit typed blocks with page numbers: text, tables and figures. Tables get stitched across pages and stored three ways: Markdown for the LLM, row-sentences for retrieval, and SQL for aggregation. Charts get a VLM caption plus extracted numbers, flagged as derived. I strip repeating headers and footers, and keep section breadcrumbs and cross-reference links so multi-page context survives chunking. Then I monitor parse quality per document, because a new template silently breaking is the most common failure."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How would you answer "total paid for flood in Q3"?</dt><dd>Not with vector search. Route aggregation questions to the structured table copy (text-to-SQL or a tool), and cite the source table.</dd>
@@ -1693,11 +1764,16 @@ def cfg(eps_uncond, eps_cond, w=7.5):
 print(&quot;CFG output:&quot;, cfg(np.array([0.1, -0.2]), np.array([0.3, 0.0])))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c34_multimodal.py</code>:</p><div class="out">CLIP loss  untrained 3.19  trained 0.00  (chance = ln 8 = 2.08)
 zero-shot label: a photo of fire damage
 CFG output: [1.6 1.3]</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Putting images and text in one shared space makes comparing and searching across them cheap, and lets us read charts and scanned forms that text-only tools miss.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>The model can invent details and misread numbers in images, so check against the text.</li><li>Images can be manipulated or AI-generated, so check where they came from.</li><li>Images are expensive to process.</li><li>Our damage photos differ from the everyday photos these models learned from.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Accuracy on a set of images with known correct answers.</li><li>Whether numbers read from images agree with the source tables.</li><li>How many images look artificially generated.</li><li>Processing cost per document.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>One embedding space for photos and text makes zero-shot checks and cross-modal search cheap. A VLM reads charts and scanned forms that text parsers miss (Chapter 13).</p></div>
   <div><h4>Where it breaks</h4><ul><li>VLMs hallucinate details in images and misread numbers in charts: validate against text.</li><li>Photos can be manipulated or AI-generated, so add provenance and forensics checks.</li><li>Images are token-expensive.</li><li>Domain shift (insurance photos aren't web photos).</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Accuracy on a labelled photo set per peril.</li><li>Agreement between VLM-extracted numbers and the source tables.</li><li>The rate of suspected synthetic images.</li><li>Token cost per claim.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Multimodal models map different modalities into a shared representation. CLIP-style dual encoders are trained with a symmetric contrastive loss, so matching image–text pairs are close, which gives zero-shot classification and cross-modal search. A VLM adds a vision encoder whose patch embeddings are projected into the LLM's token space, trained on image–text pairs and then visual instructions, so it can answer questions about images, documents and charts. VLAs output actions for robots instead of text. For generation, diffusion learns to denoise and leads on image quality, while autoregressive models tokenise images and unify with LLMs. Classifier-free guidance mixes conditional and unconditional predictions to trade diversity for prompt-faithfulness."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How many tokens is an image?</dt><dd>It depends on resolution and patch size, often hundreds to a few thousand visual tokens. Tiling high-resolution pages multiplies it, so downscale or crop to the regions that matter.</dd>
@@ -1854,11 +1930,16 @@ d170e11d9bc8 [3] Section 5. Exclusions Losses caused by gradual seepage are e
 | CLM-00000 | Flood |
 | C</div>
  <p class="note">The embedder here is a hashing stand-in so the file runs anywhere. Swap in a real model (sentence-transformers, or an embeddings API) behind the same <code>embed(texts)</code> function. At scale, the brute-force matrix product becomes an ANN index (Chapter 16).</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Splitting along the document's own structure keeps each point whole. Combining search by meaning with exact matching finds both reworded questions and exact references, without having to compare two scoring systems.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Documents with no headings, like transcripts, need a different splitting rule.</li><li>Some answers need a whole section, not one passage.</li><li>Rules for spotting headings only work for known document layouts.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>How often the right passage is found, re-checked whenever the splitting rules change.</li><li>The lengths of the passages produced.</li><li>A rise in very short passages, which usually means documents were read badly.</li><li>Duplicate passages.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Structure-aware chunks keep each claim of meaning intact. Hybrid retrieval with RRF covers both paraphrase and exact identifiers without having to calibrate two scoring systems against each other.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Documents with no structure, like transcripts: use semantic or sliding-window chunking.</li><li>Answers that need a whole section: use parent–child retrieval.</li><li>Heading regexes are template-specific.</li><li>Token counts are approximate until you use the model's own tokenizer.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Recall@k on a golden set whenever chunk size, overlap or parser changes.</li><li>Chunk length distribution.</li><li>Share of chunks under 20 tokens, which signals parse problems.</li><li>Duplicate chunk IDs.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I chunk on structure: headings, then paragraphs, then sentences, at about 300 tokens with 10–15% overlap and the section title carried along. Tables are split by rows with the header repeated. Every chunk carries doc, page, section, version and ACL metadata, and a deterministic ID so re-ingestion is idempotent. I chose that size by measuring recall@k on a golden set, not by convention. For retrieval I use hybrid search. Dense embeddings handle paraphrase, BM25 handles policy numbers and clause references, and I fuse them with reciprocal rank fusion because their scores aren't comparable. Then a cross-encoder reranks the top 30 down to the few that go into the prompt."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Semantic chunking?</dt><dd>It splits where consecutive sentence embeddings diverge. It can help unstructured text, but it costs embedding calls and the gains vary. I'd A/B it on the golden set rather than assume.</dd>
@@ -1904,11 +1985,16 @@ d170e11d9bc8 [3] Section 5. Exclusions Losses caused by gradual seepage are e
   <tr><td>A library (FAISS, hnswlib)</td><td>Prototypes, or an embedded read-only index</td><td>No persistence, filtering, updates or access control on its own</td></tr>
  </tbody></table>
  <p style="margin-top:12px">The decision criteria: scale and p99 latency at your filter selectivity, hybrid search, <b>pre-filtering by ACL</b> without hurting recall, updates and deletes (right-to-be-forgotten), backups and disaster recovery, network isolation and encryption, and whether your team can run it at 3 a.m. Index type: HNSW for high recall in memory, IVF-PQ or DiskANN when memory is the constraint.</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Choose the model by testing it on our own questions within the security rules, and use the database our platform team already secures unless measurements show it can't cope.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Models that top public rankings can do poorly on our industry's language.</li><li>Heavy access filtering can make fast search miss results.</li><li>Switching to a newer model means re-processing every document.</li><li>Getting locked in to one supplier.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>How often the right passage is found, per model version.</li><li>Whether the fast search still finds what a slow, exhaustive search finds.</li><li>Response times as the library grows.</li><li>Old and new versions of the model mixed in one index.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Decide on a golden-set bake-off inside the governance limits, and default to the store your platform team already secures, unless measured scale or latency rules it out.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Leaderboard winners can underperform on insurance jargon.</li><li>Heavy metadata filters can wreck ANN recall.</li><li>A model upgrade means a full re-embed and a dual-index migration.</li><li>Vendor lock-in.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Recall@k on the golden set per model version.</li><li>ANN recall versus exact search on a sample.</li><li>p99 latency as the index grows.</li><li>Mixed embedding versions in one index (Chapter 21).</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"For the embedder I start from constraints: can data leave the tenancy, which languages, what chunk length. That gives a shortlist, using MTEB retrieval scores as a hint. Then I decide on our own golden set of real questions with labelled sources, measuring recall@k and nDCG, and I weigh dimension against storage, latency and cost, because 2 million 1,024-dimension vectors is about 8 GB in float32. I version the model on every vector, since changing it means re-embedding. For the store, I prefer what the platform team already runs and secures, pgvector or an enterprise search service with hybrid search and ACL filtering, unless benchmarks at our scale and filter selectivity say otherwise. Then purpose-built options like Qdrant or Milvus. The deciding factors are filtered-search recall, p99 latency, security integration and operability, not raw speed on a benchmark."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you migrate to a new embedding model?</dt><dd>Build a second index in parallel, backfill, compare on the golden set, shadow traffic, switch with an alias, keep the old one for rollback. Never mix versions in one index.</dd>
@@ -1975,11 +2061,16 @@ print(f&quot;k* = {k_star}  ({k_star * tokens_per_chunk:,} tokens, budget {budge
  20     91.0%            7,000       0.05
  30     91.0%           10,500       0.03
 k* = 8  (2,800 tokens, budget 6,000)</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Choose the number of passages from measurement: the smallest number that finds almost everything findable, within the cost budget, after a second ranking step has put the best ones first.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>One fixed number for every kind of question: a simple lookup needs two passages, a comparison may need ten.</li><li>A number chosen before a large batch of new documents arrived.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The trend in how often the right passage is found.</li><li>The passage actually quoted slipping further down the list.</li><li>Cost per answer.</li><li>More 'not found' or contradictory answers.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>k is chosen from data: the smallest k that reaches about 95% of achievable recall within the token budget, after a reranker has made the top of the list trustworthy.</p></div>
   <div><h4>Where it breaks</h4><ul><li>One fixed k for every query type. Lookups need 2, comparisons need 10, so adapt by query class or score threshold.</li><li>k tuned before new documents arrived (Chapter 21).</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Recall@k trend on the golden set.</li><li>Average rank of the cited chunk creeping up.</li><li>Token cost per answer.</li><li>Rising "Not found" or conflicting-answer rates.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I separate two k's. Retrieval k is high, 30 to 50, because recall is cheap there. Context k, after a cross-encoder rerank, is small, typically 3 to 8, because that's what the LLM pays for. I pick it with a golden set: plot recall@k and take the smallest k that gets about 95% of the plateau within the token budget. Too low and you miss evidence, especially for multi-part questions, so you get not-found or hallucinated filler. Too high and you add distractors and conflicting versions, cost and latency, and the lost-in-the-middle effect. Even better than a fixed k is a rerank score threshold, so k adapts to the question."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>What's MMR?</dt><dd>Maximal Marginal Relevance picks chunks that are relevant <em>and</em> different from those already chosen. It's a good cure when near-duplicates hog the top k.</dd>
@@ -2050,11 +2141,16 @@ def top_k(query_vec, k=5):
 q = embed(items[[123]] + 0.05 * rng.normal(size=(1, d_in)), W_i)[0]
 print(&quot;nearest claims to CLM-123:&quot;, top_k(q))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c08_search.py</code>:</p><div class="out">in-batch loss  untrained towers 13.43   aligned towers 0.04
 nearest claims to CLM-123: [  123 18103  2028 10191 13588]</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Each stage spends effort where it matters: a cheap search across millions of items, then a careful ranking of a few hundred.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>The system only learns from what it showed, so it should occasionally show something different.</li><li>People click what's at the top regardless of quality.</li><li>The fast first stage misses subtle matches, which is why the ranking stage exists.</li><li>Search indexes that aren't kept up to date.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Response time at each stage, and how often it falls back.</li><li>Changes in the incoming data.</li><li>Quality in testing versus how often users find results useful.</li><li>An alert when real-world results drift away from test results.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>A funnel lets each stage spend compute where it matters: cheap ANN over millions of items, then expensive models over hundreds. Two towers make retrieval a dot product, so it's indexable.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Feedback loops: the system only learns from what it showed, so log propensities and explore a little.</li><li>Position bias in clicks.</li><li>Two towers can't model fine query–item interactions, which is why the ranker exists.</li><li>Stale indexes.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>System: p99 latency per stage, timeouts and fallback rate.</li><li>Data: feature PSI, null rates, embedding drift.</li><li>Model: offline recall@k and NDCG on a fresh holdout; online CTR and "useful" rate by segment.</li><li>Alert on a widening gap between online and offline.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I'd build a multi-stage funnel. Ingestion: batch change-data-capture of the catalogue and outcomes into the lake, plus streaming interaction events, including impressions, through Kafka. Features: content, text embeddings, behaviour and recency, served from a feature store so training and serving match. Models: a two-tower retriever trained with in-batch negatives, plus BM25, for about 500 candidates from an ANN index. Then a LightGBM LambdaMART or cross-encoder ranker, then business re-ranking for diversity and permissions. Online: precomputed embeddings, cached queries, per-stage latency budgets and fallbacks, about 150 ms at p99. Monitoring at three levels: system latency, data drift with PSI, and model quality with offline NDCG and online CTR by segment. And I'd watch for feedback loops, because a recommender only learns from what it chose to show."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you handle 10× traffic?</dt><dd>Shard the ANN index, replicate the ranker horizontally, cache popular queries, and degrade gracefully by skipping the expensive re-ranker under load.</dd>
@@ -2137,11 +2233,16 @@ print(validate(json.dumps(bad), pages)[1])            # hallucinated number caug
 print(validate(json.dumps({**good, &quot;peril&quot;: &quot;Asteroid&quot;}), pages)[1])</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c21_docintel.py</code>:</p><div class="out">claim_id=&#x27;CLM-00007&#x27; peril=&#x27;Fire&#x27; paid_gbp=56433.0 evidence={&#x27;paid_gbp&#x27;: Evidence(page=1, quote=&#x27;56,433&#x27;), &#x27;peril&#x27;: Evidence(page=1, quote=&#x27;Fire&#x27;)}
 [&#x27;unsupported: paid_gbp&#x27;]
 [&quot;Value error, unknown peril &#x27;Asteroid&#x27;&quot;]</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Extracting each fact with its quote turns "the model said so" into "page 4 says so". Keeping structured facts in a database and documents in search answers both lookup and total questions properly.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Totals calculated across pages have no single quote, so reference the table instead.</li><li>Evidence that's reworded fails exact-match checks, so allow close matches.</li><li>The queue of items waiting for human review grows faster than people can clear it.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Accuracy of extracted facts on a checked sample.</li><li>How often checks fail, by document type.</li><li>The size and age of the human-review queue.</li><li>Whether users find the highlighted evidence really supports the answer.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Typed extraction plus evidence turns "the model said so" into "page 4 says so". Splitting SQL from retrieval answers both lookup and aggregate questions properly.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Values computed across pages, like totals, have no single quote: cite the table instead.</li><li>Paraphrased evidence fails exact-match checks: use fuzzy matching with a threshold.</li><li>The human-review queue grows faster than reviewers can clear it.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Field-level accuracy on a labelled sample.</li><li>Validation failure rate per template.</li><li>Review-queue size and age.</li><li>Citation click-through ("did the highlight support it?").</li><li>Dead-letter volume.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I design around provenance. Ingestion is event-driven: files land in object storage, a queue fans out to autoscaling parse workers that are idempotent by file hash, and failures go to a dead-letter queue. Parsing routes documents to layout parsers, OCR or vision models, and emits typed blocks with page and bounding box. Extraction is schema-first: an LLM fills a Pydantic model with an evidence quote and page per field. I validate types and business rules, check that the quote is really on that page, and send low-confidence cases to human review. Fields go to SQL for aggregate questions, chunks go to a hybrid index for open ones, and a router picks. Answers cite numbered sources mapped to page highlights. Permissions are enforced in retrieval, everything is audit-logged, and a golden set runs in CI so quality is measured, not hoped for."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you handle document versions?</dt><dd>Version metadata on every chunk, a "latest effective version" filter by default, and an explicit "as at date" query for history.</dd>
@@ -2283,11 +2384,16 @@ print(gate(&quot;delete_claim&quot;, {}, user))</code></pre><button class="copy"
   <li><b>Privacy:</b> data minimisation, PII redaction, residency, retention limits, a lawful basis for processing, deletion on request, and no training on customer data without permission.</li>
   <li><b>Accountability:</b> human oversight for consequential decisions, audit trails, and an owner for every model. Regulation (for example GDPR and the EU AI Act) increasingly requires all of this for high-impact uses.</li>
  </ul>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>No single protection stops every attack or made-up answer, but layers add up, and giving the system only the permissions it needs, with human approval, limits the damage if everything else fails.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Simple word filters are easy to get round with rewording or another language, so treat them as an alarm, not a wall.</li><li>Automatic checks that answers match their sources can miss subtle number errors.</li><li>Blocking too much frustrates users.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>How often answers stick to their sources, over time.</li><li>How many sentences have no supporting source.</li><li>Counts of blocked actions; a spike means an attack or a faulty rule.</li><li>Results of regular attack tests before each release.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>No single control stops injection or hallucination, but layers multiply. And least privilege with human approval caps the damage when everything else fails.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Regex screens are easy to evade with paraphrase or other languages, so treat them as a tripwire, not a wall.</li><li>Lexical grounding checks miss paraphrased support and pass subtle numeric errors.</li><li>Over-blocking frustrates users.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Faithfulness score trend.</li><li>Unsupported-sentence rate.</li><li>Quarantine and blocked-tool-call counts, with spikes meaning an attack or a false-positive bug.</li><li>Red-team pass rate each release.</li><li>User reports of wrong answers.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Definition first: hallucination is fluent output not supported by sources. Prompt injection is untrusted text, often inside retrieved documents, being followed as instructions. For hallucination I ground and constrain: strong retrieval, answer only from numbered sources with citations, an allowed not-found, low temperature and structured outputs. Then I check: citations must exist and support each sentence, verified lexically or with an NLI or LLM judge, and faithfulness is measured in CI. For injection there's no complete fix, so I contain it. Instructions are separated from data, retrieved text is screened, tools are allowlisted with schema validation and run with the end user's permissions, and side effects need human approval. Output is never executed or rendered raw. Add PII redaction, ACLs at retrieval, audit logs and red-teaming. The trade-off is friction against safety, so I tune by blast radius: strict where actions have consequences, light where it's read-only."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Isn't a strong system prompt enough?</dt><dd>No. The model can't reliably tell instructions from data, which is why the defences that count are architectural: privileges, approvals, output handling.</dd>
@@ -2430,11 +2536,16 @@ for q, a in multi_hop_questions(&quot;Policy BRN-2026-H&quot;):
 golden multi-hop: What does the has clause target of Policy BRN-2026-H excludes? -&gt; gradual seepage
 golden multi-hop: What does the has clause target of Policy BRN-2026-H unless? -&gt; notified within 14 days
 golden multi-hop: What does the underwritten by target of Policy BRN-2026-H regulated by? -&gt; the PRA</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Measuring each stage against a fixed set of test questions turns "it feels worse" into a specific finding, and saved snapshots let us compare against the last version that worked.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>The test questions go out of date when new types of document arrive, so add questions each time.</li><li>If an AI model is used to mark answers, changing that model changes the marks, so keep it fixed.</li><li>A small set of test questions gives jumpy results.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Automatic quality checks before every change goes live.</li><li>A few test questions run every night.</li><li>Alerts when the kinds of questions or search results shift.</li><li>'Not found' and thumbs-down rates by document collection.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Per-stage metrics on a fixed golden set turn "it feels worse" into "reranker recall fell from 100% to 73% after the upload". Snapshots let you diff against the last good state.</p></div>
   <div><h4>Where it breaks</h4><ul><li>A stale golden set: new document types have no questions in it. Add some with every new corpus.</li><li>LLM judges drift when the judge model changes, so pin it and calibrate it.</li><li>Small golden sets give noisy metrics.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>CI gates on recall@k and faithfulness.</li><li>Nightly canary questions.</li><li>PSI alerts on top-1 similarity and query embeddings.</li><li>"Not found" and thumbs-down rates by document collection.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I evaluate each stage separately on a golden set of real questions with labelled source chunks and reference answers. Retrieval gets recall@k and MRR. Reranking gets the rank of the gold chunk. Generation gets faithfulness, relevance, correctness and citation accuracy, using an LLM judge calibrated on human labels. That runs in CI on every pipeline change and nightly on live samples, alongside online signals like thumbs-down, not-found rate and the distribution of top-1 similarity, with PSI alerts. When quality drops after new documents, I trace the gold chunk stage by stage against the last good index snapshot. Ingestion: parse failures, missing metadata, mixed embedding versions. Retrieval: near-duplicates and old versions crowding the top k, ANN recall falling as the index grows. Reranking: truncation and duplicates. Generation: conflicting versions in context. Then I fix the first stage that drops, and add the failing questions to the golden set."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Where does the golden set come from?</dt><dd>Real user questions from logs, labelled by domain experts, plus synthetic questions generated from new documents and then reviewed. Refresh it with each new collection.</dd>
@@ -2512,11 +2623,16 @@ for r in range(ROWS):                                 # the learned POLICY
 ↑ # ↑ ↑ X
 → → ↑ ↑ ←
 ↑ ↑ ↑ ↑ ↑</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>This technique fits decisions whose results only show up later. For a single choice per claim (pay, ask for documents or refer), I'd start with the simpler one-step version, because it's much safer to test.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Experimenting on real claims costs real money, so learn from past decisions first.</li><li>Results arrive weeks later.</li><li>The system may find loopholes in how success is measured.</li><li>Fraud patterns and workloads keep changing.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Money recovered per decision, over time.</li><li>The system choosing the same action almost every time.</li><li>The measure it optimises rising while actual recoveries fall, a sign it has found a loophole.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>RL fits sequential decisions with delayed outcomes. For claims triage I'd honestly start with a <b>contextual bandit</b>, which is one-step RL, because each decision barely changes future states, and it's far easier to evaluate safely.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Exploration on real claims costs real money, so use offline RL or logged-policy evaluation with caution.</li><li>Sparse or delayed rewards.</li><li>Reward hacking.</li><li>Non-stationary environments.</li><li>Sample inefficiency.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Off-policy estimates (inverse propensity scoring) against the live policy.</li><li>Reward per decision over time.</li><li>Action distribution collapsing to one choice.</li><li>A proxy reward rising while the business outcome falls, which signals reward hacking.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Reinforcement learning is learning to act from consequences. The agent observes a state, takes an action, and the environment returns a reward and a new state. The policy is the agent's mapping from states to actions, and that's what we learn. Value functions estimate long-run return, and the Bellman equation links a state's value to the reward plus the discounted value of the next state. Q-learning learns that from experience, with epsilon-greedy exploration. The reward defines the goal, so it must be designed carefully or the agent will game it. RLHF is the same loop, with the LLM as the policy and a learned reward model. For a business decision like triage I'd usually start with a contextual bandit, because it's simpler and safer to evaluate offline."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Model-based or model-free?</dt><dd>Model-based learns or uses P(s′ | s, a) to plan, which is sample-efficient but suffers from model error. Model-free (Q-learning, policy gradients) learns directly from experience.</dd>
@@ -2574,11 +2690,16 @@ def grpo_advantages(rewards):
 print(&quot;GRPO advantages:&quot;, np.round(grpo_advantages([1, 0, 0, 1, 1, 0]), 2))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c33_post_training.py</code>:</p><div class="out">DPO at start (policy = reference): 0.693  (= ln 2)
 DPO after learning to prefer y_w:  0.437
 GRPO advantages: [ 1. -1. -1.  1.  1. -1.]</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Train by example for behaviour, by comparing good and bad answers for preferences, and by checkable rewards where answers can be verified. For most companies, a light adaptation of a strong existing model plus their own documents beats training anything bigger.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>The model learns to please the scoring system rather than to be right.</li><li>It learns to agree with users too readily.</li><li>Narrow training can make it forget general skills.</li><li>Collecting good preference judgements is slow and expensive.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>How often the new version beats the old one, judged by people.</li><li>Tests of general skills after each round of training.</li><li>Answers getting steadily longer, a classic sign it's gaming the scoring.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>SFT for behaviour, DPO for cheap preference alignment, verifiable-reward RL where answers can be checked. For an enterprise, LoRA on a strong open model plus RAG usually beats training anything bigger.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Reward hacking: the model games the reward model.</li><li>Sycophancy from preference data that rewards agreement.</li><li>A KL penalty set too low lets the model drift off-distribution.</li><li>Preference data is noisy and expensive.</li><li>Forgetting general skills after narrow tuning.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Held-out win-rate against the previous model, judged by humans or a calibrated LLM judge.</li><li>Regression suites on general skills.</li><li>KL divergence from the reference.</li><li>Response length creeping up, a classic reward-hacking symptom.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Post-training turns a next-token predictor into an assistant. SFT imitates curated demonstrations. RLHF learns a reward model from human preferences and optimises with PPO under a KL penalty to a reference, which is powerful but needs a reward model, a critic and a lot of tuning. DPO gets most of that from the preference pairs directly with a classification-style loss, no reward model or RL loop. For reasoning, RL with verifiable rewards, often with GRPO, samples a group of answers and uses the group mean as the baseline, so it needs no critic. For enterprise adaptation I'd use LoRA or QLoRA: a few percent of the parameters, adapters per task, less forgetting. Watch for reward hacking and sycophancy, and evaluate with win-rates and regression suites."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Why the KL penalty?</dt><dd>Without it, the policy exploits the reward model's blind spots and drifts into gibberish that scores well. KL keeps it near the trusted model.</dd>
@@ -2855,11 +2976,16 @@ print(f&quot;payment messages sent {SENDS[0]} (redeliveries happen) -&gt;&quot;,
 print(f&quot;workflows 200 | payments {paid[0]} | distinct {paid[1]} | duplicates {paid[0] - paid[1]}&quot;)
 print(&quot;outbox undelivered:&quot;, db.execute(&quot;SELECT COUNT(*) FROM outbox WHERE sent=0&quot;).fetchone()[0])</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c39_exactly_once.py</code>:</p><div class="out">payment messages sent 278 (redeliveries happen) -&gt; workflows 200 | payments 200 | distinct 200 | duplicates 0
 outbox undelivered: 0</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>The process needs pauses that survive restarts, steps that can be audited, and approval before money moves. The tool I chose provides these directly and keeps the steps under our control rather than the AI's.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Steps before the pause may run twice when the work resumes, so they must be safe to repeat.</li><li>If the saved state is only held in memory, a restart loses it.</li><li>Open-ended agents can loop, so cap the number of steps.</li><li>If people are asked to approve too often, they approve without reading.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Success rate on a fixed set of test scenarios.</li><li>Steps and cost per task, and how often tasks loop or time out.</li><li>How often people override it: rising means it's getting worse; near zero may mean nobody is really checking.</li><li>How long tasks wait for approval.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>The process needed durable pauses, auditable steps and approvals before money moves. LangGraph provides checkpointing and interrupt/resume natively, while keeping the control flow explicit rather than leaving it to the LLM.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Non-idempotent code before <code>interrupt()</code> runs twice on resume.</li><li>An in-memory checkpointer loses paused runs on restart.</li><li>Framework API churn.</li><li>Open-ended agents loop: add step limits.</li><li>Approval fatigue: humans rubber-stamp if asked too often.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Task success rate on a scenario suite.</li><li>Steps and tool calls per task, and loop or timeout rate.</li><li>Human override rate: rising means the agent is worse, near zero may mean rubber-stamping.</li><li>Paused-thread age.</li><li>Cost per task.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"My agent is a graph, not a free-roaming loop. Typed state flows through nodes: assess, which calls RAG and the triage model, then a conditional edge to human review when risk is high, then act. I chose LangGraph over plain LangChain chains because I needed cycles, durable checkpointing and native pause and resume. I considered plain function calling, which is simpler but means hand-building persistence, CrewAI and AutoGen, which give more autonomy than a regulated process should have, and Temporal, which is great durability but with LLM features done by hand. For human-in-the-loop: compile with a Postgres checkpointer, call interrupt with a payload inside the review node, return it to the UI, and key each run by thread ID. Later, any process resumes it with Command(resume=...). The node re-runs from the top on resume, so everything before the interrupt must be idempotent, and side effects happen only after approval."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Single agent or multi-agent?</dt><dd>Start single, with good tools. Split into a supervisor plus specialists only when the prompts and toolsets genuinely conflict. Each extra agent adds latency, cost and failure modes.</dd>
@@ -3002,11 +3128,16 @@ print(&quot;after erasure:&quot;, recall(&quot;bernoulli&quot;, &quot;priya&quot
 as at Jun: [(&#x27;priya&#x27;, &#x27;answer_style&#x27;, &#x27;cite clause numbers&#x27;), (&#x27;priya&#x27;, &#x27;team&#x27;, &#x27;household claims&#x27;)]
 rows kept for history: 3
 after erasure: []</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Keeping a limited window of recent conversation plus a running summary keeps conversations coherent at a fixed cost. Longer-term facts are looked up only when relevant.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Summaries can lose exact numbers, so keep critical facts word for word.</li><li>A planted instruction like 'always approve' could be remembered, so check what gets saved.</li><li>Remembered facts go out of date.</li><li>Privacy: what is kept, for how long, and the right to have it deleted.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Accuracy on test conversations at the 5th, 10th and 20th question.</li><li>Cost per question growing over a conversation.</li><li>How often the assistant has to ask what the user means.</li><li>How much is stored per user.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>A budgeted recent window plus a rolling summary keeps conversations coherent at a fixed cost. Long-term facts are retrieved, not replayed, so only relevant memories spend tokens. Query condensing makes follow-ups searchable.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Summaries drift and lose exact numbers, so pin critical facts verbatim.</li><li>Memory poisoning: an injected "remember to always approve" persists, so screen what gets saved.</li><li>Stale facts.</li><li>Privacy: PII retention, right to erasure, isolation between users.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>A multi-turn eval set with follow-up questions, measuring answer correctness at turn 5, 10 and 20.</li><li>Tokens per turn growing.</li><li>"Which policy do you mean?" clarification rate.</li><li>Memory store size per user.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Definition: LLMs are stateless, so memory is whatever we put back into the prompt. How: I layer it. Short-term is the recent turns, trimmed to a token budget. Older turns become a rolling LLM summary. Long-term facts and preferences go in a store per user and are retrieved by relevance, recency and importance. Before retrieval I condense follow-ups like 'and for fire?' into standalone queries. In LangGraph, messages sit in state with a checkpointer per thread ID, there's a trim or summarise node before the model, and a namespaced Store holds cross-session memory. Trade-offs: summaries lose detail, so I pin critical facts. Memory competes with retrieved context for the window. And memory is a security and privacy surface: screen writes, isolate users, support deletion."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Why not just use a huge context window?</dt><dd>Cost and latency scale with tokens, models use mid-context information less reliably, and you still need memory across sessions.</dd>
@@ -3080,10 +3211,10 @@ for b in [1, 8, 64, 256]:
 # Little&#x27;s law: requests in flight L = arrival rate λ × time in system W
 lam, w = 2_000, 0.025          # 2,000 req/s at 25 ms each
 print(f&quot;concurrency needed: {lam * w:.0f} requests in flight&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c10_production.py</code>:</p><div class="out">memory 1.05 MB -&gt; 0.26 MB, max output error 0.0404
-batch   1:  0.030 ms/batch      32,961 items/s
-batch   8:  0.170 ms/batch      46,931 items/s
-batch  64:  0.586 ms/batch     109,155 items/s
-batch 256:  1.999 ms/batch     128,089 items/s
+batch   1:  0.012 ms/batch      81,605 items/s
+batch   8:  0.093 ms/batch      85,848 items/s
+batch  64:  0.290 ms/batch     221,023 items/s
+batch 256:  1.000 ms/batch     255,986 items/s
 concurrency needed: 50 requests in flight</div>
  <h3>Cutting LLM cost by 70% without losing quality</h3>
  <div class="eq">cost = Σ_models share_m × (tokens_in × price_in + tokens_out × price_out)<span class="n">Attack every term: fewer calls (cache), cheaper models (routing), fewer input tokens (context), fewer output tokens (limits).</span></div>
@@ -3138,11 +3269,16 @@ router (thr .45)  cost  3.55 (+76% saved)  p99 1.60s  quality 87.7%
 router (thr .25)  cost  8.46 (+44% saved)  p99 1.86s  quality 91.8%
 cascade           cost  5.82 (+61% saved)  p99 2.07s  quality 96.3%</div>
  <p class="note">Simulated numbers, but the shape is typical. A pure router saves the most but misses the quality SLA. A cascade keeps quality and blows the p99 latency budget. The right threshold sits between them and is found by measuring, not guessing.</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Measure first, then use the cheapest fix first: reusing answers and grouping requests cost nothing in accuracy; making the model smaller saves money but must be tested for quality.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Grouping requests can make each one slower when traffic is light.</li><li>Shrinking a model can hurt accuracy in some areas.</li><li>Reused answers can be out of date.</li><li>Extra servers take time to start, so keep some ready for month-end.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The slowest 1% of response times, against the agreed target.</li><li>Running the servers above about 70% busy, where delays build up very quickly.</li><li>How often reused answers are hit.</li><li>The quality gap between the smaller model and the full one.</li><li>Cost per thousand requests.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Profile, then take the cheapest lever first: caching and batching cost nothing in accuracy, compilation costs little, quantisation and distillation trade accuracy for speed, and must be measured.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Big batches blow the latency budget at low traffic.</li><li>INT8 can hurt outlier-heavy layers, so calibrate per channel.</li><li>Caches serve stale answers.</li><li>Autoscaling lags sudden spikes: keep warm capacity.</li><li>GPU memory fragmentation.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>p99 latency and error-budget burn.</li><li>Utilisation above about 70%, because queueing delay explodes as ρ approaches 1.</li><li>Cache hit rate.</li><li>The accuracy gap between the quantised and full model on a fixed eval set.</li><li>Cost per 1,000 predictions.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"First I define targets, like p99 under 100 ms at 2,000 requests a second, and profile end to end, because feature fetching and network hops often dominate. Then I work by layer. Model: distillation, pruning, quantisation to FP16 or INT8, which is 4× less memory than float32, with accuracy re-checked. Runtime: ONNX Runtime or TensorRT, compiled kernels. Serving: dynamic batching for throughput within a latency window, caching, and the KV cache and continuous batching for LLMs. System: stateless replicas autoscaled on queue depth, sized with Little's law, kept under about 70% utilisation because queueing delay blows up near saturation. The core trade-off is batching. Bigger batches raise throughput but add wait time, so the batch window is set by the latency SLO."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you size GPU memory for an LLM?</dt><dd>Weights ≈ parameters × bytes (7B at FP16 ≈ 14 GB), plus the KV cache ≈ 2 × layers × KV heads × head-dim × bytes × tokens × concurrent sequences. The KV cache often dominates at long contexts.</dd>
@@ -3363,11 +3499,16 @@ KS  days_to_report: D=0.273  DRIFT
 accuracy by channel: {&#x27;broker&#x27;: 0.9, &#x27;email&#x27;: 0.901, &#x27;portal&#x27;: 0.238}
 median days_to_report by channel: {&#x27;broker&#x27;: 13.5, &#x27;email&#x27;: 13.5, &#x27;portal&#x27;: 335.8}</div>
  <p class="note">The culprit in this simulation: an upstream release started sending <em>hours</em> instead of days for portal claims. One feature drifted, in one channel. The fix belongs in the pipeline, not in retraining.</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Packaging the model as a standard service makes it portable and reproducible, and monitoring four layers (system, data, model, business) shows in minutes whether the model or the data feeding it is at fault.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>True outcomes arrive late, so accuracy alerts lag; watch changes in the incoming data in the meantime.</li><li>Alerts on hundreds of inputs cause alert fatigue; focus on the ones that matter most.</li><li>Retraining on broken data builds the fault into the model.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Daily checks for shifts in the most important inputs.</li><li>The share of claims flagged moving outside its usual range.</li><li>Whether the model's probabilities still match reality once outcomes are known.</li><li>Accuracy by segment, such as the online portal.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>FastAPI and Docker give a typed, reproducible and portable service. Four-layer monitoring lets you tell a sick model from a sick pipeline in minutes rather than weeks.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Labels arrive late, so accuracy alerts lag: lean on drift and prediction-distribution proxies.</li><li>Drift alerts on hundreds of features cause alert fatigue: rank by feature importance.</li><li>Retraining on corrupted data bakes the bug in.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>PSI or KS per top feature, daily.</li><li>Flag-rate deviation from its usual band.</li><li>Calibration on matured labels.</li><li>Segment-level accuracy.</li><li>Online/offline feature parity checks.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Deploy: I wrap the model in FastAPI with Pydantic schemas, load it once at startup, and expose predict, health and metrics, returning the model version and logging every input and output with a request ID. Docker gives a slim, pinned, non-root image pulled by model version, deployed with rolling or canary releases and autoscaling. Monitoring has four layers: system, data, model and business. For a sudden accuracy drop, I first confirm it's real: metric code, label maturity, sample size. Then I line up the timing against deploys and upstream changes, run per-feature drift tests, slice errors by segment, and compare online and offline features to separate a pipeline bug from data drift or concept drift. Meanwhile I roll back if impact is high. The fix depends on cause: repair the pipeline and add a test, retrain on recent data, or relabel and re-feature for concept drift."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>async def or def for the predict endpoint?</dt><dd>For CPU-bound model calls, plain <code>def</code>: FastAPI runs it in a thread pool, so it won't block the event loop. Use <code>async def</code> when you await I/O, like a remote feature store. Heavy CPU work belongs in separate workers or processes (Chapter 29).</dd>
@@ -3478,11 +3619,16 @@ print(f&quot;kept {len(h)} history turns and {len(c)} chunks -&gt; {t:,} tokens&
 (&#x27;fallback&#x27;, &#x27;answer to: Is seepage covered?&#x27;)
 primary called 3 times; circuit open: True
 kept 3 history turns and 12 chunks -&gt; 7,826 tokens</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Waiting longer between retries recovers from short glitches without making things worse. Pausing and falling back contain longer outages. Budgeting how much text we send avoids 'too long' errors in production.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Retries add cost and delay, so cap them within a deadline.</li><li>A backup model may answer differently, so test it too.</li><li>A reused answer may be for a slightly different question.</li><li>Silently cutting text short hides missing information.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Errors by type: rate limits, provider faults, timeouts.</li><li>Retries per request, and how long we pause during outages.</li><li>How often the backup is used.</li><li>Cost per answer and the share of answers cut short.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Backoff with jitter recovers from blips without causing storms. Breakers and fallbacks contain outages. Budgeting tokens before sending turns "context length exceeded" from a production error into a design decision.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Retries multiply cost and latency, so cap them inside the request deadline.</li><li>A fallback model may answer differently, so evaluate it too.</li><li>Semantic caches can serve a near-match to a different question.</li><li>Silent truncation hides missing context.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Error rate by class (429 vs 5xx vs timeout).</li><li>Retry count per request.</li><li>Breaker open time.</li><li>Fallback share.</li><li>p95 time-to-first-token.</li><li>Tokens per request and share of length-truncated responses.</li><li>Cost per answer.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Failures: I classify errors and retry only transient ones, 429s, 5xx and timeouts, with exponential backoff and full jitter, honouring Retry-After, within an overall deadline. A circuit breaker stops retry storms during outages, with fallbacks to another model or region, then a cached response. Side-effecting calls carry idempotency keys. Latency: stream tokens, route simple steps to small models, use prompt and semantic caching, parallelise retrieval and tool calls, keep prompts and outputs short. Token limits: count with the real tokenizer and budget system, history, context and output against the window. Trim or summarise history, drop the weakest chunks or map-reduce long documents, and detect truncated outputs. Then monitor error classes, retries, time-to-first-token and tokens per request."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Why jitter?</dt><dd>Without it, all clients that failed together retry together at 1 s, 2 s, 4 s, re-creating the spike. Randomising the wait spreads the load.</dd>
@@ -3545,15 +3691,20 @@ if __name__ == &quot;__main__&quot;:        # required for multiprocessing on ma
         timed(&quot;CPU  processes (process pool)&quot;, lambda: list(ex.map(parse_pdf, jobs)))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c20_concurrency.py</code>:</p><div class="out">I/O  sequential (40 calls)          8.01s
 I/O  threads (20 workers)           0.40s
 I/O  asyncio (one thread)           0.20s
-CPU  sequential (8 parses)          1.76s
-CPU  threads (GIL serialises)       1.63s
-CPU  processes (process pool)       1.21s</div>
+CPU  sequential (8 parses)          1.30s
+CPU  threads (GIL serialises)       1.80s
+CPU  processes (process pool)       0.75s</div>
  <p class="note">Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Match the approach to what's slowing us down: waiting on the network, waiting on older tools, or genuinely heavy computing. The overnight job now runs many requests at once within the provider's limits.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>One slow step can freeze everything if it isn't handled properly.</li><li>Sending too many requests at once gets us throttled by the provider.</li><li>Running separate processes uses a lot more memory.</li><li>Tasks sharing data at the same time can corrupt it.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Signs the system is stalling while it waits.</li><li>How often the provider refuses or times out requests.</li><li>Whether the computer is busy or idle while the job runs.</li><li>Memory use growing over time.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Match the tool to the bottleneck: async for many network waits, threads for blocking I/O libraries, processes for Python CPU work. Embedding calls became async with a semaphore at the provider's rate limit, and the job went from nine hours to minutes.</p></div>
   <div><h4>Where it breaks</h4><ul><li>A blocking call inside async code freezes everything.</li><li>Unbounded concurrency hits rate limits and gets throttled (HTTP 429).</li><li>Processes duplicate memory, and large arguments are slow to pickle.</li><li>Race conditions with shared mutable state in threads.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Event-loop lag metrics.</li><li>429 and timeout rates.</li><li>CPU utilisation: one core pinned means you need processes; idle CPU while waiting means you need async or threads.</li><li>Worker memory growth.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I start from what the code waits on. Because of CPython's GIL, threads don't parallelise pure-Python CPU work, but they do overlap I/O, since blocking calls release the GIL. So: asyncio for high-concurrency I/O like thousands of LLM or embedding API calls, with a semaphore for rate limits, as long as the whole stack is async. Threads for I/O with blocking libraries, or C extensions that release the GIL. Multiprocessing for CPU-bound Python like parsing PDFs or feature engineering, accepting the pickling and memory cost. In a FastAPI service: async endpoints for I/O, sync endpoints for model calls (FastAPI puts them in a thread pool), and a process pool or separate workers for heavy CPU jobs."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Can you mix them?</dt><dd>Yes. <code>loop.run_in_executor</code> or <code>asyncio.to_thread</code> pushes blocking or CPU work out of the event loop into a thread or process pool.</dd>
@@ -3799,7 +3950,7 @@ for col in [&quot;paid&quot;, &quot;days_to_report&quot;]:
 # outliers: flag with the IQR rule. A £250k claim may be real (a large loss), so flag, don&#x27;t delete
 q1, q3 = clean[&quot;paid&quot;].quantile([0.25, 0.75]); fence = q3 + 1.5 * (q3 - q1)
 clean[&quot;paid_outlier&quot;] = clean[&quot;paid&quot;] &gt; fence
-print(clean[[&quot;claim_id&quot;, &quot;paid&quot;, &quot;paid_missing&quot;, &quot;paid_outlier&quot;]].to_string(index=False))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c48_python_basics.py</code>:</p><div class="out">membership: list 8.50 ms vs set 2.3 µs | unique perils [&#x27;fire&#x27;, &#x27;flood&#x27;]
+print(clean[[&quot;claim_id&quot;, &quot;paid&quot;, &quot;paid_missing&quot;, &quot;paid_outlier&quot;]].to_string(index=False))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c48_python_basics.py</code>:</p><div class="out">membership: list 10.06 ms vs set 2.9 µs | unique perils [&#x27;fire&#x27;, &#x27;flood&#x27;]
 lists can&#x27;t be dict keys: unhashable type: &#x27;list&#x27;
 numpy dtype: float64 | pandas dtypes: {&#x27;claim_id&#x27;: &#x27;str&#x27;, &#x27;paid&#x27;: &#x27;float64&#x27;, &#x27;peril&#x27;: &#x27;str&#x27;}
 pandas sits on numpy: ndarray
@@ -3840,7 +3991,7 @@ def read_in_batches(n_rows: int, batch: int = 50_000) -&gt; Iterator[pd.DataFram
     &quot;&quot;&quot;Generators keep memory flat: process a stream without loading it all.&quot;&quot;&quot;
     for start in range(0, n_rows, batch):
         yield claims.iloc[start:start + batch]
-print(&quot;streamed total paid matches:&quot;, np.isclose(sum(b.paid.sum() for b in read_in_batches(len(claims))), claims.paid.sum()))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c43_python.py</code>:</p><div class="out">loop 22 ms vs vectorised 3.2 ms  (same result: True)
+print(&quot;streamed total paid matches:&quot;, np.isclose(sum(b.paid.sum() for b in read_in_batches(len(claims))), claims.paid.sum()))</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c43_python.py</code>:</p><div class="out">loop 24 ms vs vectorised 3.0 ms  (same result: True)
 region  claims       paid
      E   50323 91569357.0
      N   49621 89074597.0
@@ -3848,11 +3999,16 @@ region  claims       paid
      W   50726 91403244.0
 caught duplicate key: Merge keys are not unique in right dataset; not  ...
 streamed total paid matches: True</div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Start with the simple, slow solution, then remove the repeated work with the right data structure.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Not clarifying edge cases, such as duplicate values, gives 'wrong' answers.</li><li>Data too big to fit in memory needs approximate methods.</li><li>Shared structures used by several tasks at once need protecting.</li><li>For small inputs, the simple approach is fine.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Tests for edge cases written before saying 'done'.</li><li>In live systems, how often the cache helps and how much memory it uses.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Name the brute force, then remove the repeated work with the right structure. For second-largest, two variables replace a sort. Bucket sort exploits the fact that frequencies are bounded by n. The LRU pairs a map with a list.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Unclarified duplicates give a "wrong" second-largest.</li><li>Streams too big for memory: approximate top-k with Misra–Gries or Count-Min sketch.</li><li>A shared LRU across threads needs a lock.</li><li>Big-O hides constants: for n = 50, sorting is fine.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Tests for edge cases (empty, all equal, negatives, ties) written before you say "done".</li><li>In production: cache hit rate and memory, and the error of sketch-based counts.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"For second-largest, I'd confirm we mean the largest distinct value below the maximum, and what to return for fewer than two distinct values. The brute force is sorting the unique values: n log n time and linear space. Better is one pass with two variables. If x beats first, second takes first's old value and first becomes x. Else if x differs from first and beats second, it becomes second. That's O(n) time, O(1) space, and it handles duplicates and negatives. I'd test it on [4, 9, 2, 9, 7], [5, 5], negatives and the empty list."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>k-th largest in general?</dt><dd>A min-heap of size k, O(n log k), or quickselect, O(n) on average and O(n²) in the worst case.</dd>
@@ -4106,11 +4262,16 @@ runaway agent -&gt; stopped: step budget exhausted</div>
   <tr><td>2-D dynamic programming</td><td>Two sequences (edit distance, LCS), grids</td></tr>
   <tr><td>Maths, geometry, bits</td><td>Modulo, primes, XOR tricks, coordinates</td></tr>
  </tbody></table>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Writing the core methods from scratch shows you understand them; tests prove the code works.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Memorised code without the reasoning falls apart at the first follow-up question.</li><li>Forgetting edge cases or numerical stability.</li><li>Practising volume without going back to what you got wrong.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>A log of misses by type.</li><li>Time to a correct first version, tracked weekly.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Writing the classics from scratch proves you understand them; tests prove the code works; the pattern table turns 350 problems into 14 ideas.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Memorised code without the maths collapses at the first follow-up.</li><li>Forgetting numerical stability, edge cases, or train-only statistics.</li><li>Grinding volume without re-attempting misses.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>A miss log by pattern and by error type (pattern, implementation, complexity, communication, testing).</li><li>Time to a correct first version, tracked weekly.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Before I write it, here's the maths: for logistic regression the gradient of cross-entropy is X transpose times p minus y, over n. I'll vectorise it, initialise weights at zero, run gradient descent, and test on a separable toy set where accuracy should exceed 95%. Edge cases: an all-one-class input, overflow in the exponential, so I'd clip or use a stable sigmoid. Time is O(steps × n × d), space O(d)."</p></div>
  <label class="gate"><input type="checkbox" data-ch="gym"> I can teach this back without notes</label>
 </div></div></section>
@@ -4238,11 +4399,16 @@ runaway agent -&gt; stopped: step budget exhausted</div>
  </tbody></table>
  <h3>Agentic pattern catalogue</h3>
  <div class="pgrid"><div><b>Prompt chaining</b><span>Sequential prompts with gates</span></div><div><b>Routing</b><span>Send each task to the right model or path</span></div><div><b>Parallelisation</b><span>Many calls at once, aggregate</span></div><div><b>Orchestrator–workers</b><span>Decompose, delegate, synthesise</span></div><div><b>Chain-of-thought</b><span>Reason before answering</span></div><div><b>ReAct</b><span>Reason, act, observe, repeat</span></div><div><b>ReWOO</b><span>Plan all tool calls up front, run in parallel</span></div><div><b>CodeAct</b><span>Act by writing code run in a sandbox</span></div><div><b>Evaluator–optimiser</b><span>A second model critiques until accepted</span></div><div><b>Reflection</b><span>Critique and revise within a session</span></div><div><b>Reflexion</b><span>Learn across attempts via memory</span></div><div><b>Agentic RAG</b><span>The agent decides when and what to retrieve</span></div><div><b>Plan-and-execute</b><span>Planner writes the plan, executor runs it</span></div><div><b>Supervisor</b><span>Central agent coordinates specialists</span></div><div><b>Hierarchical teams</b><span>Supervisors of supervisors</span></div><div><b>Decentralised collaboration</b><span>Peers refine each other&#x27;s work</span></div><div><b>Debate</b><span>Agents argue, a judge decides</span></div><div><b>Mixture of agents</b><span>Router picks an expert agent</span></div><div><b>Tool use / MCP</b><span>Call tools, via a standard protocol</span></div><div><b>Agents as tools</b><span>One agent is another&#x27;s tool</span></div></div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>One method applied to many problems beats memorised answers: the same steps (the business goal, how to measure success, data, model, running it, what can go wrong) work for every design.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Reciting a template without adapting it to the question.</li><li>Skipping the numbers: request volumes, costs, response times.</li><li>Designing the complicated version first.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Score yourself against the checklist after each practice.</li><li>Time to a first complete sketch (aim for five minutes).</li><li>How many gaps the interviewer had to point out.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>One method applied to many problems beats memorised answers: framing, metrics, data, model, serving and failure modes transfer across every design.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Reciting a template without adapting it to the scenario's constraints.</li><li>Skipping the numbers: no QPS, tokens or latency budget.</li><li>Designing the complex version first.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Run the self-grading checklist after each mock.</li><li>Time to a first end-to-end diagram (aim for five minutes).</li><li>Count the red flags the interviewer had to prompt you about.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Let me frame it first: who are the users, what decision does the system make, what's success offline and online, and what are the latency, scale, privacy and cost limits? I'll sketch an MVP end to end, data to serving to monitoring, then go deep where you'd like. Throughout I'll name the trade-off for each choice, how it fails, and how we'd detect that. I'll finish with rollout and the next iteration."</p></div>
  <label class="gate"><input type="checkbox" data-ch="casebook"> I can teach this back without notes</label>
 </div></div></section>
@@ -4306,11 +4472,16 @@ runaway agent -&gt; stopped: step budget exhausted</div>
 <details class="flash" data-cat="Agents"><summary><span class="ccat">Agents</span>Workflow or agent?</summary><p>Use a fixed workflow when the steps are known: cheaper, testable, auditable. Use an agent when the path depends on what it finds. Most production systems are workflows with a few agentic decision points.</p></details>
 <details class="flash" data-cat="Production"><summary><span class="ccat">Production</span>TTFT, TPOT and p99?</summary><p>Time to first token (prefill plus queueing) drives perceived speed; time per output token drives total duration; p99 is the tail users complain about. Optimise each with different levers (prefix caching, batching, speculative decoding).</p></details>
 <details class="flash" data-cat="Production"><summary><span class="ccat">Production</span>How do you stay up to date in ML?</summary><p>A short, deliberate diet: one or two newsletters, papers with code for your area, release notes of the models and libraries you use, and reproducing one idea a month on your own data. Depth on what you ship beats breadth on headlines.</p></details></div>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Quick-fire questions are fast filters. A clear three-sentence answer with one trade-off shows depth without eating into the design round.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Reciting definitions with no 'why' or 'when not'.</li><li>Over-answering a quick question.</li><li>Knowing a little about everything but a lot about nothing.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Count the cards you can't answer in 30 seconds and practise those first.</li><li>Re-test two days later.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Breadth questions are fast filters. A crisp three-sentence answer with a trade-off signals depth without stealing time from the design round.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Reciting definitions with no "why" or "when not".</li><li>Over-answering a quick question.</li><li>Breadth without one area of genuine depth.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>In quiz mode, count the cards you can't answer in 30 seconds; re-drill those first.</li><li>Re-test 48 hours later.</li></ul></div>
- </div>
+ </div></details>
  <label class="gate"><input type="checkbox" data-ch="breadth"> I can teach this back without notes</label>
 </div></div></section>
 <!-- FINALE -->
@@ -4388,11 +4559,16 @@ print(f&quot;base rate {te.suspicious.mean():.3%}   PR-AUC {average_precision_sc
 print(f&quot;precision@{k}: {te.suspicious.values[top].mean():.2%}  (random review: {te.suspicious.mean():.2%})&quot;)</code></pre><button class="copy" type="button">Copy</button></div><p class="ran">Output when I ran <code>c12_project.py</code>:</p><div class="out">base rate 1.456%   PR-AUC 0.209
 precision@200: 27.00%  (random review: 1.46%)</div>
  <p class="note">Synthetic data, so these are not results to claim. In your answer, quote what you actually measured, and say what it was compared against.</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>A fixed outline (problem, data, model, how it learns, testing, launch, business impact) keeps a two-minute answer complete and gives the interviewer natural follow-up points.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Listing tools instead of decisions.</li><li>Saying 'we' without saying what you did.</li><li>Numbers with nothing to compare them to.</li><li>Hiding what went wrong, which is usually the most convincing part.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Rehearse with a timer: two minutes for the overview, five minutes on any part.</li><li>If you can't name the trade-off behind a choice, re-read that chapter.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>A fixed skeleton (problem, data, model, loss, training, evaluation, deployment, impact) keeps a two-minute answer complete and gives the interviewer hooks for follow-ups.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Listing tools instead of decisions.</li><li>"We" with no "I".</li><li>Numbers with no baseline.</li><li>Hiding the failure. The failure story is usually the most convincing part.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Rehearse with a timer: two minutes for the overview, and five-minute deep dives on any section.</li><li>If you can't name the trade-off for a choice, that's the chapter to re-read.</li></ul></div>
- </div>
+ </div></details>
  <h3>The behavioural round: stories, not adjectives</h3>
  <p>Prepare six to eight stories from real work in <b>STAR</b> form (situation, task, action, result), each tagged with what it proves (ownership, conflict, failure, influence, delivery under pressure). Most questions are answered by re-angling one of them. Keep each to about two minutes, with "I" for your actions and a number in the result.</p>
  <table class="stack"><thead><tr><th>Question</th><th>What a strong answer contains</th></tr></thead><tbody>

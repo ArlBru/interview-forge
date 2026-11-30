@@ -93,6 +93,23 @@ for d in [1, 3, 5, 9, 11]:
 
 **Why this**
 
+Knowing whether a model is too simple or is memorising tells you what to fix: give it more capacity, or give it more data and limit its complexity. Without that, tuning is guesswork.
+
+**Where it breaks**
+
+- Very large AI models don't always follow this textbook pattern.
+- The neat mathematical version only applies to some kinds of prediction.
+
+**How you'd know it's getting worse**
+
+- The gap between results on training data and on new data grows with each retrain.
+- Performance drops each new month while the historical test still looks good.
+- Results vary a lot when the same model is trained several times.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 The decomposition tells you which lever to pull: capacity for bias, data or regularisation for variance. Without it, tuning is guesswork.
 
 **Where it breaks**

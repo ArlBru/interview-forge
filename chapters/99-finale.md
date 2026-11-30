@@ -146,6 +146,24 @@ Synthetic data, so these are not results to claim. In your answer, quote what yo
 
 **Why this**
 
+A fixed outline (problem, data, model, how it learns, testing, launch, business impact) keeps a two-minute answer complete and gives the interviewer natural follow-up points.
+
+**Where it breaks**
+
+- Listing tools instead of decisions.
+- Saying 'we' without saying what you did.
+- Numbers with nothing to compare them to.
+- Hiding what went wrong, which is usually the most convincing part.
+
+**How you'd know it's getting worse**
+
+- Rehearse with a timer: two minutes for the overview, five minutes on any part.
+- If you can't name the trade-off behind a choice, re-read that chapter.
+
+#### ⚙️ The technical version, for the interview
+
+**Why this**
+
 A fixed skeleton (problem, data, model, loss, training, evaluation, deployment, impact) keeps a two-minute answer complete and gives the interviewer hooks for follow-ups.
 
 **Where it breaks**

@@ -101,11 +101,16 @@
  <p>Families also split by <em>how</em> they learn: parametric versus non-parametric, generative (models p(x, y)) versus discriminative (models p(y | x)), and single models versus ensembles.</p>
  <h3>The code: one dataset, several families</h3>
  @@CODE:c00_ml_map@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Match the technique to the data and the question. For tables of numbers with known outcomes, a family of methods built from many simple decision rules usually works best. For text, images or audio, use a large pre-trained AI model. With no known outcomes, look for unusual cases first and have people check them.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Heavy AI models used on small tables of numbers usually do worse than simpler methods, and cost more.</li><li>Hand-written rules can't keep up with free text or images.</li><li>Groupings found without known outcomes can be accidents of the settings, not real patterns.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Keep a simple method in every comparison as a yardstick.</li><li>If an expensive model's advantage over the simple one shrinks, so does the case for paying for it.</li><li>Check that groupings stay the same when the analysis is re-run.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Pick the family from the data and the question. Tabular with labels: start with gradient boosting. Text, images or audio: deep learning, usually a pre-trained model. No labels: clustering or anomaly detection to triage what to label first.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Deep learning on small tabular data usually loses to trees and costs more.</li><li>Hand-crafted features can't keep up with raw text or images.</li><li>Unsupervised "segments" can be artefacts of scaling and k.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>A simple baseline (logistic regression) kept in every comparison.</li><li>If the deep model's gain over it shrinks, so does the case for its cost.</li><li>Cluster stability across seeds and samples.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Definition: traditional ML learns from features people design. Deep learning stacks many neural layers that learn the features themselves from raw data. How and why: that's why deep learning dominates text, images and audio, and why it needs more data, more compute and pre-training, while traditional models like gradient boosting still win on most tabular problems and are easier to explain. For the families: supervised learns from labels, classification or regression. Unsupervised finds structure: clustering, dimensionality reduction, anomalies. Semi-supervised mixes the two. Self-supervised creates labels from the data itself, which is how LLMs pre-train. Reinforcement learning learns actions from rewards. The trade-off: choose by data type, label availability and the need for explanation, not by fashion, and always keep a simple baseline."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Is an LLM supervised or unsupervised?</dt><dd>Pre-training is self-supervised (next-token prediction). Instruction tuning is supervised. RLHF adds reinforcement learning from a learned reward.</dd>
@@ -140,11 +145,16 @@
  </ul>
  <h3>The code</h3>
  @@CODE:c01_pipeline@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Saving fixed, dated copies of the data and splitting it by a stable rule makes any result reproducible months later, at very little cost.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Some computer hardware gives slightly different results on each run, so report an average over a few runs.</li><li>Splitting by the wrong rule lets the same customer appear on both sides of the test.</li><li>Saved copies take storage, so agree how long to keep them.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Re-running an old model's set-up should reproduce its result; make that an automatic check.</li><li>The data used to train and the data used to test are compared every time.</li><li>An alert fires if anyone trains a model without recording exactly which data it used.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Hash splits and immutable snapshots make any result reproducible months later, and they cost almost nothing next to a random split on a mutable table.</p></div>
   <div><h4>Where it breaks</h4><ul><li>GPU kernels can be non-deterministic, so report the mean over a few seeds.</li><li>A hash on the wrong key leaks across groups.</li><li>Snapshots cost storage, so set a retention policy.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Re-running a registered model's config reproduces its metric within tolerance. Make that a CI test.</li><li>Train/test feature distributions are compared on every run.</li><li>Alert when a run is logged without a data hash.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I treat every result as a function of five things: data version, code version, config, seed and environment. All five are pinned and logged. Data is immutable snapshots in Parquet, processed with Spark or Polars and streamed in batches. Splits are deterministic hashes on the right entity, or time-based when the task is forecasting, and features are built point-in-time so nothing leaks from the future. Every run goes to MLflow with its git SHA and data hash, and everyone evaluates through one frozen harness. The test I'd add to CI: re-run a registered model's config and check we get its number back."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>The data doesn't fit in memory. What then?</dt><dd>Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-core feature builds in Spark, Polars lazy frames or DuckDB, and use models that train incrementally or on distributed workers (LightGBM and XGBoost both have distributed modes). For iteration, a stratified fixed sample is usually enough.</dd>
@@ -187,11 +197,16 @@
  <p style="margin-top:12px">Your main tool is the <b>learning curve</b>: train and validation error plotted against training-set size, alongside the <b>validation curve</b> against a complexity knob.</p>
  <h3>The code: measuring bias² and variance directly</h3>
  @@CODE:c02_bias_variance@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Knowing whether a model is too simple or is memorising tells you what to fix: give it more capacity, or give it more data and limit its complexity. Without that, tuning is guesswork.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Very large AI models don't always follow this textbook pattern.</li><li>The neat mathematical version only applies to some kinds of prediction.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The gap between results on training data and on new data grows with each retrain.</li><li>Performance drops each new month while the historical test still looks good.</li><li>Results vary a lot when the same model is trained several times.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>The decomposition tells you which lever to pull: capacity for bias, data or regularisation for variance. Without it, tuning is guesswork.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Very over-parameterised deep networks can show "double descent", where test error falls again past the interpolation point, so the classic U is not universal.</li><li>The clean formula is for squared error. Classification losses decompose less neatly.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>A growing train/validation gap across retrains.</li><li>Performance that drops on each new month versus a stable backtest.</li><li>High variance of the metric across seeds or folds.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Expected error splits into bias squared, variance and irreducible noise. Bias means the model is systematically wrong because it's too simple. Variance means it's unstable because it fits the noise. I diagnose with learning curves. If train and validation error are both high and close together, it's bias, so I add capacity or features. If train is low and validation is much higher, it's variance, so I add data, regularise, simplify, stop early or bag. Bagging cuts variance and boosting cuts bias, which is why random forests and gradient boosting fail in opposite ways. One caveat: huge neural networks can show double descent, so I trust validation curves over the textbook U."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Does more data fix underfitting?</dt><dd>No. More data reduces variance. A biased model fits a million rows just as badly as a thousand.</dd>
@@ -236,11 +251,16 @@
  <p>The loss decides <em>where</em> the valley is. The optimiser decides how you walk down. Pair them with a learning-rate schedule (warm-up, then cosine decay) and gradient clipping for stable Transformer training.</p>
  <h3>The code</h3>
  @@CODE:c03_loss@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>This way of scoring mistakes matches yes/no predictions, keeps the model learning from confident errors, and is the standard choice.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>If some past outcomes were recorded wrongly, the model can chase those mistakes, so soften the scoring.</li><li>When the cases we care about are very rare, give them extra weight.</li><li>Calculated carelessly, the score can break numerically; standard tools avoid this.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Training error stops improving while results stay poor.</li><li>The model stops making meaningful adjustments early in training.</li><li>Its stated probabilities stop matching how often things actually happen.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Cross-entropy is the likelihood of the labels, keeps gradients alive on confident mistakes and is convex for linear models. It's the default for classification.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Noisy labels: an unbounded loss chases mislabelled points, so use label smoothing or a robust loss.</li><li>Heavy imbalance: try weighted cross-entropy or focal loss.</li><li>Computing log(σ(z)) by hand is numerically unstable. Use the fused <code>BCEWithLogitsLoss</code>.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Training loss flat while accuracy is poor.</li><li>Gradient norms collapsing early.</li><li>Calibration drift on a reliability diagram.</li><li>NaN losses, which mean an unstable log.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"MSE is the Gaussian likelihood, so it's for continuous targets. Cross-entropy is the Bernoulli or categorical likelihood, so it's for labels. The practical killer is the gradient. Through a sigmoid, cross-entropy's gradient with respect to the logit is simply p minus y. MSE's has an extra p times one-minus-p factor, which vanishes when the model is confidently wrong, exactly when you need the biggest correction. MSE also makes logistic regression non-convex and caps the penalty at 1. So with MSE, training is slow and gets stuck. I would still use MSE on probabilities as an evaluation metric: that's the Brier score, a proper scoring rule for calibration."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Is MSE ever fine for classification?</dt><dd>As an evaluation metric (the Brier score), yes. As a training loss it can work with no sigmoid at the end, or in distillation on logits. It's just usually slower and worse.</dd>
@@ -289,11 +309,16 @@
  <p><b>Practical applications:</b> compressing embeddings (384 → 20 dimensions below, with 95% of the variance kept), visualising high-dimensional data, denoising, de-correlating features before regression, and speeding up KNN. <b>Caveats:</b> PCA is linear, scale-sensitive (standardise first), its components are hard to interpret, and it's unsupervised, so it can discard a low-variance direction that happens to be the most predictive one.</p>
  <h3>The code</h3>
  @@CODE:c27_classical@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Established statistical methods are fast, explainable and often good enough, and they're what the claims director and regulators already trust.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Simple straight-line models fit badly when a few very large amounts dominate.</li><li>Some methods give nonsense if the inputs aren't put on comparable scales first.</li><li>Some methods become far too slow on millions of records.</li><li>Shrinking the data can throw away exactly the information that predicts the outcome.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Errors are reviewed by segment, not just overall.</li><li>Results are re-checked when settings change.</li><li>After shrinking the data, check that the final results haven't got worse.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Classical models are fast, explainable baselines and often good enough. A Poisson or Gamma GLM is what actuaries and regulators already trust for severity. PCA is the cheapest way to cut vector storage.</p></div>
   <div><h4>Where it breaks</h4><ul><li>OLS on skewed money targets.</li><li>Unscaled features in SVM, KNN or PCA.</li><li>Kernel SVMs on millions of rows.</li><li>KNN in high dimensions without an index.</li><li>PCA throwing away the predictive signal.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Residual plots by segment.</li><li>Validation curves over C, γ and k.</li><li>Explained-variance drift when the PCA is refitted on new data.</li><li>Downstream recall after compression.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"PCA finds orthogonal directions of maximum variance, the eigenvectors of the covariance matrix, and projects data onto the top few, so you keep most of the information in fewer dimensions. I use it to compress embeddings, visualise, denoise and de-correlate features. Its limits: linear, scale-sensitive, unsupervised. For regression I choose by target and goal: OLS as a baseline, ridge or lasso for correlated or many features, GLMs with a log link for counts and skewed amounts like claim severity, Huber or quantile for outliers and percentiles, trees for interactions. SVM maximises the margin with a hinge loss, and kernels give curved boundaries. It's great for high-dimensional text, but scales poorly and isn't calibrated. KNN predicts from the nearest labelled neighbours, with no training but costly lookups, needs scaling, and suffers in high dimensions. k trades bias for variance."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>MLE versus MAP?</dt><dd>MLE maximises the likelihood. MAP adds a prior. L2 regularisation is MAP with a Gaussian prior on the weights, and L1 is a Laplace prior.</dd>
@@ -340,11 +365,16 @@
   <li><b>Scale:</b> tune on a stratified sample, train the final model on everything; LightGBM or XGBoost with histogram binning, distributed if needed. Cache feature matrices in Parquet.</li>
  </ul>
  @@CODE:c37_feature_selection@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>For tables of numbers like ours, this family of methods gives the best accuracy for the effort. I start with the simpler version as a baseline and use the stronger one in production.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>On small datasets it can memorise, so its complexity must be capped.</li><li>It can't predict values outside the range it has seen before.</li><li>It can chase mistakes in the historical records.</li><li>Text and images need different models.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Training settles at very different points from one retrain to the next.</li><li>The list of factors that drive the scores reshuffles.</li><li>Results on next month's data fall further behind results in testing.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>On tabular claims data, boosted trees give the best accuracy per hour of effort. I start with a random forest baseline and ship LightGBM or XGBoost.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Leaf-wise growth overfits small data, so cap num_leaves and raise min_child_samples.</li><li>Trees can't extrapolate beyond the training range.</li><li>Boosting chases label noise.</li><li>Raw text and images need other models.</li><li>High-cardinality categoricals: consider CatBoost.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>The early-stopping round shifts sharply between retrains.</li><li>Feature importance or SHAP rankings reshuffle.</li><li>The gap between validation PR-AUC and next month's PR-AUC widens.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Random forest is bagging. It averages many deep, decorrelated trees, so it cuts variance, needs little tuning and is hard to break. XGBoost and LightGBM are gradient boosting. They add shallow trees sequentially to fix the residual errors, so they cut bias. XGBoost uses a second-order expansion with explicit L2 and complexity penalties, so a leaf weight is minus G over H plus lambda. LightGBM adds histogram binning, leaf-wise growth, gradient-based sampling and feature bundling, which makes it the fastest on big, wide data. Leaf-wise growth overfits small data, though. So: forest for a quick robust baseline, XGBoost as the safe all-rounder with good constraints, LightGBM when data is big and speed matters. And I'd decide with a proper comparison, not by reputation."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>Why does boosting need a learning rate?</dt><dd>Shrinkage. Small η means each tree corrects only part of the error, so you need more trees but get better generalisation. Pair it with early stopping.</dd>
@@ -395,11 +425,16 @@
  <h3>The code</h3>
  @@CODE:c05_imbalance@@
  <p class="note">Notice that class_weight="balanced" moves the scores, so the default 0.5 threshold flags far too many claims. Always choose the threshold on validation data, against what the business can afford to review.</p>
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Choose the cut-off for flagging based on what mistakes cost and on the investigations team's capacity of 200 claims a month. The number leadership cares about is how many of those flagged turn out to be real.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Measures that depend on how rare the cases are can't be compared across datasets with different rates.</li><li>Creating extra artificial examples of rare cases before splitting the data leaks information into the test.</li><li>Re-balancing the data makes the model's probabilities less realistic.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Track weekly how many of the flagged cases turn out to be real.</li><li>Track whether the cases are getting rarer or more common.</li><li>Track how many cases are flagged, and whether the model's probabilities still match reality.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>PR-AUC to compare models, and precision and recall at a chosen threshold to operate one. The threshold comes from costs or review capacity. Investigators can check 200 a month, so precision@200 is the number the director cares about.</p></div>
   <div><h4>Where it breaks</h4><ul><li>PR-AUC depends on prevalence, so you can't compare it across datasets with different base rates.</li><li>Oversampling (SMOTE) before splitting leaks data.</li><li>Resampling distorts calibrated probabilities.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Track precision@k weekly on newly labelled cases.</li><li>Track prevalence drift.</li><li>Track the share of flags above threshold, and calibration on a reliability diagram.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"With imbalance, accuracy is meaningless. Predicting the majority class gets 98.5% here. Before any metric, I start from the decision the model supports and what each kind of error costs. Precision is the share of flagged cases that are real. Recall is the share of real cases we catch. F1 is their harmonic mean, so it ignores true negatives, which is what you want for rare events. To compare models I use PR-AUC, or average precision, whose random baseline is the prevalence, rather than ROC-AUC. ROC-AUC is the probability that a random positive outranks a random negative. It's a fine ranking measure for balanced data, but the huge number of negatives flatters it. Then I pick an operating threshold on validation data from the business cost or capacity, say precision at 200 reviews a month. I keep splits stratified, apply any resampling to training data only, and check calibration."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you choose the threshold from costs?</dt><dd>With calibrated probability p, flag when p · C<sub>FN</sub> &gt; (1 − p) · C<sub>FP</sub>, so the threshold is C<sub>FP</sub> / (C<sub>FP</sub> + C<sub>FN</sub>).</dd>
@@ -441,11 +476,16 @@
  </figure>
  <h3>The code</h3>
  @@CODE:c06_compare@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Testing both models on exactly the same data removes luck from the comparison, and a proper statistical test shows whether the improvement is real and how large it is.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>Checking the results again and again until they look good makes false wins likely.</li><li>Gains in testing can shrink in real use because people react to the system.</li><li>Shuffling data that has a time order makes results look better than they are.</li><li>A statistically real gain can still be too small to matter to the business.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>The winner's lead shrinks when re-tested on fresh months.</li><li>The real-world improvement is smaller than the tested improvement.</li><li>The groups in a live trial end up different sizes, which suggests the trial is broken.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>Paired designs remove the variance that comes from which split you happened to draw. A corrected test and a bootstrap interval show both whether the gain is real and how big it is.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Repeated peeking inflates false positives.</li><li>Offline gains may not survive online, because of feedback loops and behaviour change.</li><li>Shuffled CV on time-dependent data is optimistic.</li><li>Statistical significance isn't business significance.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>The winner's margin shrinks when you re-test on fresh months.</li><li>Online uplift is smaller than the offline gain.</li><li>Sample-ratio mismatch in the A/B split.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"I write the hypothesis and the minimum worthwhile effect before running anything: H-zero, the two models have equal PR-AUC. I choose one primary metric tied to the business, plus guardrails like latency and calibration. Both models get identical folds, repeated stratified k-fold or time-based if there's drift, so the comparison is paired. Folds overlap, so I use the Nadeau–Bengio corrected t-test and report a bootstrap confidence interval. On a single test set, I'd use McNemar's test on the disagreements. If I tried many variants, I correct for multiple comparisons. The final proof is an A/B test with a pre-computed sample size and no peeking."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>What's statistical power?</dt><dd>The probability of detecting a real effect of a given size. It sets your sample size before you start, and stops you running underpowered tests that "find nothing".</dd>
@@ -491,11 +531,16 @@
  <div class="eq">P(Y = 1 | X) observed only where decision = allow  ⇒  estimate with weights 1 / P(allow | x)<span class="n">Inverse propensity scoring: a 2% random holdout of would-be-blocked events, each weighted by 50, repairs the blind spot.</span></div>
  <h3>The code</h3>
  @@CODE:c31_fraud@@
- <div class="trade">
+ <div class="trade plain">
+  <div><h4>Why this</h4><p>Looking across all claims spots organised fraud before any single claim looks odd, and links like shared phones or bank accounts are hard for fraudsters to fake. Reviewing a small random sample of claims is the price of measuring honestly.</p></div>
+  <div><h4>Where it breaks</h4><ul><li>The random sample lets some fraud through on purpose, so budget for it.</li><li>Links between claims must only use information known at the time.</li><li>Very detailed models can be too slow for real-time decisions.</li></ul></div>
+  <div><h4>How you'd know it's getting worse</h4><ul><li>Weekly: of the claims flagged, how many were confirmed fraud.</li><li>Complaints from genuine customers who were held up.</li><li>New clusters of linked claims, or many scores sitting just under the cut-off, which suggests fraudsters are testing it.</li><li>The fraud rate in the random sample against what the model expects.</li></ul></div>
+ </div>
+ <details class="trade-tech"><summary>The technical version, for the interview</summary><div class="trade">
   <div><h4>Why this</h4><p>The network sees attacks before any single customer does. Graph and sequence signals are costly for attackers to fake. Exploration holdouts are the price of honest labels.</p></div>
   <div><h4>Where it breaks</h4><ul><li>Exploration lets some fraud through deliberately: budget it.</li><li>Graph features leak if built with future edges.</li><li>Sequence models are heavy at millisecond latency.</li><li>Per-customer models overfit small customers.</li></ul></div>
   <div><h4>How you'd know it's getting worse</h4><ul><li>Precision at a fixed block rate on matured labels, weekly.</li><li>False-decline complaints.</li><li>New-pattern alerts: novel clusters in the graph, rising scores just under the threshold (probing).</li><li>Holdout fraud rate against the model's estimate.</li></ul></div>
- </div>
+ </div></details>
  <div class="say"><h4>Say it in the room</h4><p>"Fraud breaks three assumptions: labels are late, labels are noisy, and the world reacts to your model. So I train and evaluate only on matured windows, weight or audit noisy labels, and keep a small random holdout of would-be-blocked traffic, corrected with inverse propensity weights. Otherwise the model only ever learns from what it chose to allow. For signals I lean on what's expensive to fake: network-wide velocity, graph features like shared devices and cards and connected components, and sequence models over the event history. LLMs help analysts, not the 20-millisecond path. Then it's an arms race: frequent retraining, drift and probing detection, per-customer thresholds. I'd structure the whole design with the nine-step formula: problem, metrics, MVP, data, features, models, serving, online testing, monitoring."</p></div>
  <details class="fu"><summary>Follow-ups they'll ask</summary><dl>
   <dt>How do you pick the threshold?</dt><dd>From costs: fraud loss avoided against margin lost on false declines and review costs, per segment, revisited as attacks move.</dd>
