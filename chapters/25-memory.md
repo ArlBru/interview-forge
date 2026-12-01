@@ -22,7 +22,7 @@
 >
 > **My update for the tech lead, in plain language:** *Follow-up questions like "and for fire?" now work, because the assistant rewrites them into full questions using the conversation so far. Longer-term, it remembers a few agreed facts per user. I need a decision from compliance on what it's allowed to remember and for how long.*
 
-New words in this chapter, explained in the glossary:[Conversational memory](glossary.md#g-memory)[Large language model (LLM)](glossary.md#g-llm)[AI agent, tools and human-in-the-loop](glossary.md#g-agent)[CrewAI, AutoGen and Temporal](glossary.md#g-otherframeworks)[Context window](glossary.md#g-context)[Prompt and prompt engineering](glossary.md#g-prompt)[Feature](glossary.md#g-feature)[Threads, processes and the GIL](glossary.md#g-threads)[Heap, hash map, LRU cache, union-find and Big-O](glossary.md#g-dsa)[Token](glossary.md#g-token)[Vector database and index](glossary.md#g-vectordb)[Query rewriting, multi-query and HyDE](glossary.md#g-hyde)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Checkpoint and durable state](glossary.md#g-checkpoint)[Prompt injection](glossary.md#g-injection)[PII, ACLs, data residency and audit trail](glossary.md#g-pii)[Reranker and top-k](glossary.md#g-rerank)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Drift](glossary.md#g-drift)[LangChain, LangGraph and LCEL](glossary.md#g-langgraph)[Latency](glossary.md#g-latency)[Throughput](glossary.md#g-throughput)
+New words in this chapter, explained in the glossary:[Conversational memory](glossary.md#g-memory)[Large language model (LLM)](glossary.md#g-llm)[AI agent, tools and human-in-the-loop](glossary.md#g-agent)[CrewAI, AutoGen and Temporal](glossary.md#g-otherframeworks)[Context window](glossary.md#g-context)[Prompt and prompt engineering](glossary.md#g-prompt)[Feature](glossary.md#g-feature)[Query rewriting, multi-query and HyDE](glossary.md#g-hyde)[Threads, processes and the GIL](glossary.md#g-threads)[Heap, hash map, LRU cache, union-find and Big-O](glossary.md#g-dsa)[Token](glossary.md#g-token)[Vector database and index](glossary.md#g-vectordb)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Attention heads, layers and parameters](glossary.md#g-multihead)[Checkpoint and durable state](glossary.md#g-checkpoint)[Prompt injection](glossary.md#g-injection)[PII, ACLs, data residency and audit trail](glossary.md#g-pii)[Reranker and top-k](glossary.md#g-rerank)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Drift](glossary.md#g-drift)[LangChain, LangGraph and LCEL](glossary.md#g-langgraph)[Latency](glossary.md#g-latency)[Throughput](glossary.md#g-throughput)
 
 An adjuster asked, "What's the excess for escape of water?", got a good answer, then typed "and for fire?" The assistant replied: "Could you tell me which policy you mean?" Every LLM call is stateless. The model remembers nothing between calls. "Memory" is entirely what *we* decide to put back into the next [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples."), so it's a design problem, not a [feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") you switch on.
 
@@ -34,12 +34,26 @@ An adjuster asked, "What's the excess for escape of water?", got a good answer, 
 
 ### Kinds of memory
 
+> **💡 In plain words**
+>
+> The AI itself forgets everything between messages, so "memory" is whatever the system saves and hands back. There are several kinds.
+>
+> **Short-term:** the recent conversation, either all of it, the last few exchanges, or as much as fits in a budget. **Summary memory:** older parts of the conversation condensed into a running summary. **Long-term:** facts and preferences kept across conversations, looked up when relevant; facts about the world, records of past conversations, and learned instructions are kept separately. **[Query condensing](glossary.md#g-hyde "Techniques that improve a question before searching: rewriting a follow-up into a full question, searching with several phrasings, or (HyDE) having the AI draft a hypothetical answer and searching for passages similar to that."):** turning a short follow-up like "and for fire?" into a full question before searching, so the search knows what it's about.
+
 - **Short-term (the [thread](glossary.md#g-threads "Ways to run work at the same time. Threads share memory inside one program; processes are separate programs. In Python, the GIL (global interpreter lock) means only one thread runs Python code at once, so heavy calculation needs separate processes, while waiting on networks suits threads or async. An event loop is the scheduler behind async.")):** recent turns of this conversation. Simplest is a full buffer, then a [sliding window](glossary.md#g-dsa "Standard data structures. A hash map finds an item by key instantly. A heap keeps the largest (or smallest) item on top. An LRU cache keeps recently used items and drops the oldest. Union-find groups connected items. Big-O describes how running time grows with the size of the input.") of the last k turns, then a **token-budgeted** window.
 - **Summary memory:** older turns compressed into a rolling summary by an LLM call, so long conversations keep their gist without their [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.").
 - **Long-term (across sessions):** durable facts and preferences ("Priya wants clause numbers") stored in a database or [vector store](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast."), retrieved by relevance when needed. This splits into *semantic* memory (facts), *episodic* memory (past interactions) and *procedural* memory (learned instructions).
-- **[Query condensing](glossary.md#g-hyde "Techniques that improve a question before searching: rewriting a follow-up into a full question, searching with several phrasings, or (HyDE) having the AI draft a hypothetical answer and searching for passages similar to that."):** rewriting "and for fire?" into a standalone question *before* retrieval. Without it, [RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references.") searches for the word "fire" with no policy attached.
+- **Query condensing:** rewriting "and for fire?" into a standalone question *before* retrieval. Without it, [RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references.") searches for the word "fire" with no policy attached.
 
 ### The maths
+
+> **💡 In plain words**
+>
+> Two formulas, in words.
+>
+> The first is a budget: the instructions, the summary, the recent conversation, remembered facts, retrieved documents and the answer must all fit within the AI's maximum input size. Memory competes with documents for the same space, so each gets a share.
+>
+> The second ranks which memories to include: a mix of how relevant a memory is to the current question, how recent it is (its weight halves after a set time, like radioactive decay), and how important it was marked. The [weights](glossary.md#g-multihead "A model's parameters (or weights) are the millions or billions of numbers it adjusts while learning. They're organised in layers stacked on top of each other; within each attention layer, several 'heads' each look for a different kind of relationship between words.") α, β, γ set the balance.
 
     T_system + T_summary + T_recent + T_facts + T_context + T_output ≤ W
 
@@ -50,6 +64,10 @@ An adjuster asked, "What's the excess for escape of water?", got a good answer, 
 *Ranking memories by relevance, freshness and importance, the recipe popularised by "Generative Agents" (Park et al., 2023).*
 
 ### In LangGraph
+
+> **💡 In plain words**
+>
+> How memory works in the framework used in this course. **Short-term:** the conversation is part of the workflow's saved state, stored per conversation ID, which is the same saving mechanism that makes approval pauses work. **Keeping it short:** a step trims old messages or replaces them with a summary before each AI call. **Long-term:** a separate store, organised per user, that any step can read from and write to, so facts survive from one conversation to the next.
 
 - **Short-term:** messages live in graph state, appended with the `add_messages` reducer. The [checkpointer](glossary.md#g-checkpoint "Saving the exact state of a task partway through, so it can pause and resume later, even after a restart.") persists them per `thread_id`, so the same mechanism that powers human-in-the-loop (Chapter 24) also gives every conversation its memory.
 - **Trimming and summarising:** a node that trims messages to a token budget or replaces old ones with a summary before the model call.
@@ -126,7 +144,13 @@ print("search  :", condense("and for fire?", ctx["recent"]))
 
 ### At scale: millions of sessions without growing the context
 
-- **Write path, asynchronous:** after a turn, an extraction job turns conversation into candidate facts (subject, attribute, value, source, confidence). Screen them for [injected](glossary.md#g-injection "An attack where hidden instructions are planted in text the AI will read, to make it do something it shouldn't.") instructions and [PII](glossary.md#g-pii "Data protection basics. PII is personally identifiable information. ACLs (access control lists) say who may see what. Data residency rules say which country data must stay in. An audit trail records who did what and when.") before storing.
+> **💡 In plain words**
+>
+> Remembering things for millions of users without the AI's input growing forever.
+>
+> **Writing memories, in the background:** after each conversation, a separate job extracts candidate facts, and screens out [planted instructions](glossary.md#g-injection "An attack where hidden instructions are planted in text the AI will read, to make it do something it shouldn't.") and personal data before saving. **Facts change:** each fact records when it was true and when it was learned, so a new value closes off the old one instead of piling up, and "what did we know in June?" can still be answered. **Keep users apart:** separate storage and [encryption](glossary.md#g-pii "Data protection basics. PII is personally identifiable information. ACLs (access control lists) say who may see what. Data residency rules say which country data must stay in. An audit trail records who did what and when.") per client and user, never search across users, and support deletion on request. **Keep it fresh:** older memories count for less, some expire, important ones are re-checked, and duplicates are merged. **Fixed budget:** each prompt includes only the top few memories, so the input never grows with history.
+
+- **Write path, asynchronous:** after a turn, an extraction job turns conversation into candidate facts (subject, attribute, value, source, confidence). Screen them for injected instructions and PII before storing.
 - **Conflicts and temporal validity:** store facts *bitemporally* (valid_from and valid_to in the world, recorded_at when we learned it). A new value for the same subject and attribute closes the old one rather than piling up, so "as at" questions still work.
 - **Isolation:** partition by tenant and user, enforce row-level security and per-tenant encryption keys, never search across users, and support hard deletion (right to erasure).
 - **Staleness:** recency decay in ranking, TTLs for volatile facts, re-verification for important ones, and periodic consolidation that merges duplicate memories.

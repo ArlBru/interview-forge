@@ -32,6 +32,14 @@ The nightly ingestion job [embedded](glossary.md#g-embedding "A list of numbers 
 
 ### The rule
 
+> **💡 In plain words**
+>
+> Which way of doing several things at once to choose, depending on what's slowing you down.
+>
+> **The GIL:** in standard Python, only one thread runs Python code at a time, so threads don't speed up pure calculation, though they do help while waiting. **asyncio:** best for thousands of tasks that mostly wait on the network, such as API calls; one worker juggles them all, but every piece of code involved must cooperate, and a single blocking step freezes everything. **Threads:** for waiting on older tools that can't cooperate, or a handful of tasks; be careful when they share data. **Separate processes:** for heavy calculation, such as reading thousands of PDFs; true parallel work on several processor cores, but each process costs memory and passing data between them is slow.
+>
+> **Amdahl's law** (the formula): the part of the job that can't be split caps the total speed-up. If 10% must run in sequence, no number of workers can make it more than 10 times faster.
+
 - **The GIL.** In standard CPython, only one thread executes Python bytecode at a time. Threads still [overlap](glossary.md#g-parentchild "Refinements to chunking. Overlap repeats a little text between neighbouring chunks so nothing is cut in half. Breadcrumbs attach the section title to each chunk. Parent–child retrieval searches small chunks but hands the AI the bigger section they came from.") while they wait on I/O, because blocking calls release the GIL, but they don't speed up pure-Python CPU work. (Free-threaded builds from Python 3.13 are changing this, but the default build still has the GIL.)
 - **asyncio:** I/O-bound work with high concurrency in one thread. Thousands of API calls, websockets, [FastAPI](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") handlers. Cheap tasks, explicit `await` points, but every library in the path must be async, and one blocking call stalls the whole event loop.
 - **Threading:** I/O-bound work with blocking libraries (requests, many database drivers, boto3), or a few concurrent tasks. Also fine for NumPy, PyTorch and pdfplumber-style C extensions that release the GIL. Watch shared state: use locks or queues.
@@ -84,11 +92,11 @@ if __name__ == "__main__":        # required for multiprocessing on macOS/Window
 📄 [`code/29-concurrency/c20_concurrency.py`](../code/29-concurrency/c20_concurrency.py). Output when run:
 
     I/O  sequential (40 calls)          8.01s
-    I/O  threads (20 workers)           0.41s
+    I/O  threads (20 workers)           0.40s
     I/O  asyncio (one thread)           0.20s
-    CPU  sequential (8 parses)          1.23s
-    CPU  threads (GIL serialises)       1.40s
-    CPU  processes (process pool)       0.67s
+    CPU  sequential (8 parses)          1.22s
+    CPU  threads (GIL serialises)       1.45s
+    CPU  processes (process pool)       0.92s
 
 Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.
 

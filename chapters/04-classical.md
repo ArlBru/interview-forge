@@ -24,7 +24,7 @@
 >
 > **My update for the tech lead, in plain language:** *Before using anything complex, I tested the simple, well-established methods. They're good enough for several jobs and much easier to explain to the claims director and to regulators, so I'm keeping them there. Where they fall short, the next chapter's model takes over.*
 
-New words in this chapter, explained in the glossary:[Statistical (classical) models: regression, GLMs, PCA](glossary.md#g-classical)[Classification and regression](glossary.md#g-classreg)[SVM, KNN, naive Bayes and kernels](glossary.md#g-svmknn)[Machine learning, AI and deep learning](glossary.md#g-ml)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Gaussian, Poisson and Bernoulli distributions](glossary.md#g-distributions)[Approximate nearest neighbour search (ANN, HNSW, IVF-PQ, DiskANN)](glossary.md#g-ann)[Embedding](glossary.md#g-embedding)[Vector database and index](glossary.md#g-vectordb)[Logistic regression, ridge and lasso](glossary.md#g-lr)[Feature](glossary.md#g-feature)[Outliers, z-score and IQR](glossary.md#g-outliers)[Neural network](glossary.md#g-neural)[Cosine similarity and dot product](glossary.md#g-cosine)[TF-IDF](glossary.md#g-tfidf)[Calibration](glossary.md#g-calibration)[Bias and variance](glossary.md#g-biasvar)[Scaling, normalising, encoding and imputation](glossary.md#g-preprocessing)[Supervised and unsupervised learning](glossary.md#g-supervised)[Clustering and anomaly detection](glossary.md#g-clustering)[Variance, covariance and eigenvectors](glossary.md#g-covariance)[Training, gradient and backpropagation](glossary.md#g-gradient)[Overfitting (memorising)](glossary.md#g-overfitting)[Activation function (ReLU) and residual connections](glossary.md#g-activation)[Training, validation and test data](glossary.md#g-split)[Drift](glossary.md#g-drift)[Precision and recall](glossary.md#g-precrec)[Label (outcome)](glossary.md#g-label)[Likelihood, MLE and MAP](glossary.md#g-likelihood)[Regularisation](glossary.md#g-regularisation)[Attention heads, layers and parameters](glossary.md#g-multihead)[t-SNE, ICA, Gaussian mixtures and LDA](glossary.md#g-unsup)
+New words in this chapter, explained in the glossary:[Statistical (classical) models: regression, GLMs, PCA](glossary.md#g-classical)[Classification and regression](glossary.md#g-classreg)[SVM, KNN, naive Bayes and kernels](glossary.md#g-svmknn)[Machine learning, AI and deep learning](glossary.md#g-ml)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Gaussian, Poisson and Bernoulli distributions](glossary.md#g-distributions)[Approximate nearest neighbour search (ANN, HNSW, IVF-PQ, DiskANN)](glossary.md#g-ann)[Embedding](glossary.md#g-embedding)[Vector database and index](glossary.md#g-vectordb)[Attention heads, layers and parameters](glossary.md#g-multihead)[Logistic regression, ridge and lasso](glossary.md#g-lr)[p99 (the slowest 1%)](glossary.md#g-p99)[Feature](glossary.md#g-feature)[Outliers, z-score and IQR](glossary.md#g-outliers)[Neural network](glossary.md#g-neural)[Cosine similarity and dot product](glossary.md#g-cosine)[TF-IDF](glossary.md#g-tfidf)[Calibration](glossary.md#g-calibration)[Bias and variance](glossary.md#g-biasvar)[Scaling, normalising, encoding and imputation](glossary.md#g-preprocessing)[Supervised and unsupervised learning](glossary.md#g-supervised)[Clustering and anomaly detection](glossary.md#g-clustering)[A/B test and shadow mode](glossary.md#g-abtest)[Variance, covariance and eigenvectors](glossary.md#g-covariance)[Training, gradient and backpropagation](glossary.md#g-gradient)[Overfitting (memorising)](glossary.md#g-overfitting)[Activation function (ReLU) and residual connections](glossary.md#g-activation)[Training, validation and test data](glossary.md#g-split)[Drift](glossary.md#g-drift)[Precision and recall](glossary.md#g-precrec)[Label (outcome)](glossary.md#g-label)[Likelihood, MLE and MAP](glossary.md#g-likelihood)[Regularisation](glossary.md#g-regularisation)[t-SNE, ICA, Gaussian mixtures and LDA](glossary.md#g-unsup)
 
 Before the [boosted trees](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes.") won the bake-off, [Bernoulli](glossary.md#g-distributions "Standard shapes for randomness. Gaussian (normal): the bell curve, for measurements. Poisson: for counts of events. Bernoulli: for yes/no outcomes.")'s actuaries showed us their own toolbox: regression models priced claim severity, a [nearest-neighbour](glossary.md#g-ann "Finding the closest embeddings to a query exactly means comparing against every one, which is too slow at scale. Approximate methods build shortcuts (HNSW builds a network of links between neighbours; IVF-PQ groups and compresses; DiskANN works from disk) to find almost-the-closest very fast.") lookup found "claims like this one", a linear SVM sorted adjuster notes, and PCA shrank our 1,024-dimension [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") before anyone paid for a bigger [vector database](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast."). These tools are old. That's why they're still asked about.
 
@@ -35,6 +35,14 @@ Before the [boosted trees](glossary.md#g-trees "A decision tree is a flowchart o
 > **The bridge.** PCA chooses the wall. Among all the ways to project high-dimensional data into fewer dimensions, it picks the directions where the shadow is widest, where the most variance survives. Like the prisoners, remember it's still a shadow: the projection can hide exactly the detail you needed.
 
 ### Regression techniques
+
+> **💡 In plain words**
+>
+> Regression means fitting a formula that predicts a number. The three formulas differ in how they treat the [weights](glossary.md#g-multihead "A model's parameters (or weights) are the millions or billions of numbers it adjusts while learning. They're organised in layers stacked on top of each other; within each attention layer, several 'heads' each look for a different kind of relationship between words.") (β) they learn.
+>
+> **OLS** (ordinary least squares) finds the weights that make the squared errors as small as possible: the classic line of best fit. **[Ridge](glossary.md#g-lr "Logistic regression is the classic simple model for yes/no outcomes. Ridge (L2) and lasso (L1) are versions that penalise large weights to avoid overfitting; lasso can switch unhelpful features off entirely. Huber is a version that isn't thrown by extreme values.")** adds a penalty (λ) that keeps all weights modest, which stops the fit going wild when inputs are similar to each other. **Lasso** uses a different penalty that pushes some weights all the way to zero, effectively deleting unhelpful inputs.
+>
+> The table is a menu: which technique to use for which job. The notable rows: logistic regression is, despite its name, for yes/no questions. GLMs handle counts and amounts that can't go negative and have a long tail of big values. Huber and quantile regression cope with extreme values, or predict a high [percentile](glossary.md#g-p99 "The time within which 99% of requests finish. It shows the experience of the unluckiest customers, which an average hides.") (such as "the loss we'd exceed only 1 day in 20") rather than the average.
 
     OLS: β̂ = (XᵀX)⁻¹Xᵀy   Ridge: β̂ = (XᵀX + λI)⁻¹Xᵀy   Lasso: min ‖y − Xβ‖² + λ‖β‖₁
 
@@ -51,6 +59,14 @@ Before the [boosted trees](glossary.md#g-trees "A decision tree is a flowchart o
 
 ### SVM: the widest street
 
+> **💡 In plain words**
+>
+> Imagine two groups of points on a map and you have to draw a road that separates them. An **SVM** (support vector machine) draws the **widest possible road** with each group kept to its own side. The points on the road's edges, the "support vectors", are the only ones that decide where it goes.
+>
+> The formula balances two wishes: a wide road (small ‖w‖) and few points on the wrong side or inside the road (the penalty, scaled by C). A large C insists on separating everything; a small C accepts a few exceptions for a wider, more general road.
+>
+> The **kernel trick** lets the road curve. Instead of separating points as they are, the SVM behaves as if they'd been moved into a richer space where a straight road works, without ever doing that move explicitly. SVMs are excellent for text classification, but slow on millions of records and don't give reliable probabilities.
+
     min ½‖w‖² + C Σ max(0, 1 − yᵢ(w·xᵢ + b))
 
 *Maximise the margin 2/‖w‖ between classes, with a hinge-loss penalty for points inside it. Only the points on the margin (support vectors) define the boundary.*
@@ -59,17 +75,33 @@ The **kernel trick** replaces [dot products](glossary.md#g-cosine "Ways to measu
 
 ### KNN: you are the company you keep
 
+> **💡 In plain words**
+>
+> **KNN** (k-nearest neighbours) predicts by asking: "which k past cases are most like this one, and what happened to them?". If most of the 5 most similar past claims were problems, this one probably is too.
+>
+> There's no training at all; all the work happens at prediction time, comparing the new case with every stored one. That's why it needs a fast lookup structure (the same idea as a vector database) once the data is large.
+>
+> The choice of k is the [bias](glossary.md#g-biasvar "Two opposite ways a model can be wrong. High bias: too simple, missing real patterns. High variance: too sensitive, chasing noise. Good models balance the two.")–variance trade-off again: k = 1 copies the single nearest case, quirks and all; k = 500 smooths everything into the average. Two cautions: inputs must be on comparable scales, or one big number dominates the "distance"; and with very many inputs, everything starts to look equally far away, so "nearest" stops meaning much. Don't confuse it with k-means, which groups unlabelled data.
+
     ŷ(x) = majority (or mean) of y over the k nearest neighbours of x
 
-*No training at all: a "lazy" learner. Small k gives low [bias](glossary.md#g-biasvar "Two opposite ways a model can be wrong. High bias: too simple, missing real patterns. High variance: too sensitive, chasing noise. Good models balance the two.") and high variance. Large k gives the opposite: Chapter 2 again.*
+*No training at all: a "lazy" learner. Small k gives low bias and high variance. Large k gives the opposite: Chapter 2 again.*
 
 Strengths: simple, no assumptions, naturally multi-class. Weaknesses: each prediction is O(n·d) unless you use an index (which is exactly what vector databases are, Chapter 16), it needs [scaled features](glossary.md#g-preprocessing "Preparing data before modelling. Scaling or standardising puts numbers on comparable scales; encoding turns categories (like 'sector') into numbers; imputation fills in missing values sensibly."), and it suffers from the curse of dimensionality (in high dimensions, everything is nearly equidistant). Don't confuse KNN with k-means: KNN is [supervised](glossary.md#g-supervised "Supervised learning learns from past examples where the right answer is known. Unsupervised learning looks for structure, such as groups or oddities, when no answers are recorded.") prediction, k-means is unsupervised [clustering](glossary.md#g-clustering "Clustering groups similar cases together without being told the groups. Anomaly detection finds cases that don't fit any normal pattern.").
 
 ### PCA: the most informative shadow
 
+> **💡 In plain words**
+>
+> Hold a 3-D object up to a lamp: its [shadow](glossary.md#g-abtest "An A/B test runs the old and new versions side by side on real traffic and compares outcomes. Shadow mode runs the new version silently alongside the old one, without acting on its answers.") on the wall is 2-D. Some angles give a shadow that shows the shape clearly; others give a meaningless blob. **PCA** finds the most informative angle for data with many columns, then keeps just a few "shadow" dimensions.
+>
+> The formulas say how: compute how every pair of columns varies together (the [covariance](glossary.md#g-covariance "Variance measures how spread out a quantity is. Covariance measures whether two quantities move together. Eigenvectors of the covariance matrix are the main directions in which the data spreads, which is what PCA finds.") matrix Σ), then find its main directions (eigenvectors). Each direction comes with a number (eigenvalue) saying how much of the data's spread it captures. Keep the top few and you keep most of the information in far fewer numbers.
+>
+> Uses: shrinking embeddings so they're cheaper to store (here, 384 numbers down to 20 while keeping 95% of the spread), drawing complex data on a 2-D chart, and removing noise. Cautions: it only finds straight-line structure, it's thrown by inputs on different scales, and the direction it drops for being "small" could be the one that predicts what you care about.
+
     Σ = XᵀX / (n − 1) (X centred),   Σvᵢ = λᵢvᵢ,   explained variance = λᵢ / Σⱼ λⱼ
 
-*The principal components are the [eigenvectors](glossary.md#g-covariance "Variance measures how spread out a quantity is. Covariance measures whether two quantities move together. Eigenvectors of the covariance matrix are the main directions in which the data spreads, which is what PCA finds.") of the covariance matrix, ordered by eigenvalue. Equivalently X = UΣVᵀ (SVD), components are the rows of Vᵀ. Project onto the top k to keep most of the variance in k dimensions.*
+*The principal components are the eigenvectors of the covariance matrix, ordered by eigenvalue. Equivalently X = UΣVᵀ (SVD), components are the rows of Vᵀ. Project onto the top k to keep most of the variance in k dimensions.*
 
 > 🎛️ **Interactive figure:** Correlate two rating factors and watch one principal component take over. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#classical).
 
@@ -181,7 +213,7 @@ Classical models are fast, explainable baselines and often good enough. A Poisso
 ### Follow-ups they'll ask
 
 [MLE](glossary.md#g-likelihood "Likelihood measures how probable the observed data is under a model. Maximum likelihood (MLE) picks the settings that make the data most probable. MAP does the same but also includes a prior belief about sensible settings.") versus MAP?  
-MLE maximises the likelihood. MAP adds a prior. L2 [regularisation](glossary.md#g-regularisation "Deliberately limiting how complicated a model can become, so it learns general patterns rather than noise.") is MAP with a Gaussian prior on the [weights](glossary.md#g-multihead "A model's parameters (or weights) are the millions or billions of numbers it adjusts while learning. They're organised in layers stacked on top of each other; within each attention layer, several 'heads' each look for a different kind of relationship between words."), and L1 is a Laplace prior.
+MLE maximises the likelihood. MAP adds a prior. L2 [regularisation](glossary.md#g-regularisation "Deliberately limiting how complicated a model can become, so it learns general patterns rather than noise.") is MAP with a Gaussian prior on the weights, and L1 is a Laplace prior.
 
 K-means versus KNN?  
 K-means: unsupervised, finds k cluster centres. KNN: supervised, predicts from k labelled neighbours. They share only the letter k and a distance metric.

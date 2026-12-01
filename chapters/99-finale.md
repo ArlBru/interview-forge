@@ -48,6 +48,10 @@ You've just built one. Every chapter was a section of this answer. Swap in your 
 
 ### The deep-dive kit
 
+> **💡 In plain words**
+>
+> Preparation for being questioned in depth about your own project. **Keep a decision log:** for every big choice, five lines: the options, the criteria (accuracy, speed, cost, explainability, team skills), the choice, the evidence, and *what would make you change your mind*. That last line turns a preference into a trade-off. **Walking through code:** the problem and who it's for, one architecture diagram, how data flows, the two or three hardest decisions, how it's tested, results against a baseline, limits and next steps. **Drawing the pipeline**: practise sketching it end to end from memory.
+
 **Justifying decisions: keep a decision log.** For every major choice, be ready with five lines: the options considered, the criteria (accuracy, latency, cost, explainability, team skills), the choice, the evidence (a number from an experiment), and *what would change your mind*. That last line is what makes it a trade-off rather than a preference.
 
 **Walking through a GitHub project**, in this order: the problem and who it's for (README first line), a one-diagram architecture, data flow from input to output, the two or three hardest technical decisions, how you tested it ([unit tests](glossary.md#g-cicd "CI (continuous integration) automatically runs tests every time code changes; CD (continuous delivery) automatically releases changes that pass. A regression suite checks that things that used to work still do."), evaluation set, CI), results against a baseline, known limits, and what's next. Keep the repo itself interview-ready: a clear README with a diagram, pinned dependencies, a one-command run, and tests.
@@ -181,6 +185,10 @@ A fixed skeleton (problem, data, model, loss, training, evaluation, deployment, 
 - If you can't name the trade-off for a choice, that's the chapter to re-read.
 
 ### The behavioural round: stories, not adjectives
+
+> **💡 In plain words**
+>
+> Prepare six to eight true stories from your work, each told as **situation, task, action, result** (STAR) and tagged with what it shows: ownership, handling conflict, recovering from failure, influencing others, delivering under pressure. Most behavioural questions can be answered by re-angling one of these stories. Keep each to about two minutes, say "I" for what you did, and end with a number. The table gives, for each common question, what a strong answer contains.
 
 Prepare six to eight stories from real work in **STAR** form (situation, task, action, result), each tagged with what it proves (ownership, conflict, failure, influence, delivery under pressure). Most questions are answered by re-angling one of them. Keep each to about two minutes, with "I" for your actions and a number in the result.
 

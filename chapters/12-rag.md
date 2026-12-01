@@ -26,7 +26,7 @@
 >
 > **My update for the tech lead, in plain language:** *The assistant now answers only from our own policy wordings, adjusters' reports and [bordereaux](glossary.md#g-bordereau "A regular report, often a spreadsheet or PDF, listing the policies written or claims paid under an agreement, sent from one insurance company to another."), quotes the page it used, and says 'not found' when the answer isn't there. I chose this over [retraining](glossary.md#g-retrain "Training a model again on more recent data so it keeps up with a changing world.") a model on our documents because the documents change and retraining wouldn't keep up, and because quotes make every answer checkable. The risk is answers that look sourced but aren't, so I check that each quote really appears on the page cited.*
 
-New words in this chapter, explained in the glossary:[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Chunking](glossary.md#g-chunk)[Embedding](glossary.md#g-embedding)[Vector database and index](glossary.md#g-vectordb)[Large language model (LLM)](glossary.md#g-llm)[Bordereau (plural bordereaux)](glossary.md#g-bordereau)[Retraining](glossary.md#g-retrain)[PII, ACLs, data residency and audit trail](glossary.md#g-pii)[Parsing](glossary.md#g-parse)[Multimodal model, OCR and vision-language model](glossary.md#g-multimodal)[Search by meaning and keyword search (hybrid search)](glossary.md#g-semantic)[Reranker and top-k](glossary.md#g-rerank)[Cross-encoder and bi-encoder (two towers)](glossary.md#g-crossenc)[Prompt and prompt engineering](glossary.md#g-prompt)[Guardrails](glossary.md#g-guardrails)[Hashing](glossary.md#g-hashing)[Token](glossary.md#g-token)[Cosine similarity and dot product](glossary.md#g-cosine)[Approximate nearest neighbour search (ANN, HNSW, IVF-PQ, DiskANN)](glossary.md#g-ann)[Query rewriting, multi-query and HyDE](glossary.md#g-hyde)[Precision and recall](glossary.md#g-precrec)[Temperature](glossary.md#g-temperature)[Latency](glossary.md#g-latency)[Hallucination](glossary.md#g-hallucination)[Golden set (evaluation set)](glossary.md#g-golden)[Monitoring and alerts](glossary.md#g-monitoring)[Drift](glossary.md#g-drift)[Parent–child retrieval, overlap and breadcrumbs](glossary.md#g-parentchild)[Faithfulness and LLM-as-judge](glossary.md#g-faithful)[CI/CD, tests and regression suites](glossary.md#g-cicd)[Attention heads, layers and parameters](glossary.md#g-multihead)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[GQA and MQA (sharing the attention memory)](glossary.md#g-gqa)[Context window](glossary.md#g-context)
+New words in this chapter, explained in the glossary:[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Chunking](glossary.md#g-chunk)[Embedding](glossary.md#g-embedding)[Vector database and index](glossary.md#g-vectordb)[Large language model (LLM)](glossary.md#g-llm)[Bordereau (plural bordereaux)](glossary.md#g-bordereau)[Retraining](glossary.md#g-retrain)[PII, ACLs, data residency and audit trail](glossary.md#g-pii)[Parsing](glossary.md#g-parse)[Multimodal model, OCR and vision-language model](glossary.md#g-multimodal)[Search by meaning and keyword search (hybrid search)](glossary.md#g-semantic)[Reranker and top-k](glossary.md#g-rerank)[Cross-encoder and bi-encoder (two towers)](glossary.md#g-crossenc)[Prompt and prompt engineering](glossary.md#g-prompt)[Guardrails](glossary.md#g-guardrails)[Label (outcome)](glossary.md#g-label)[Hashing](glossary.md#g-hashing)[Token](glossary.md#g-token)[Cosine similarity and dot product](glossary.md#g-cosine)[Approximate nearest neighbour search (ANN, HNSW, IVF-PQ, DiskANN)](glossary.md#g-ann)[Query rewriting, multi-query and HyDE](glossary.md#g-hyde)[Precision and recall](glossary.md#g-precrec)[Temperature](glossary.md#g-temperature)[Latency](glossary.md#g-latency)[Hallucination](glossary.md#g-hallucination)[Monitoring and alerts](glossary.md#g-monitoring)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Golden set (evaluation set)](glossary.md#g-golden)[Drift](glossary.md#g-drift)[Parent–child retrieval, overlap and breadcrumbs](glossary.md#g-parentchild)[Faithfulness and LLM-as-judge](glossary.md#g-faithful)[CI/CD, tests and regression suites](glossary.md#g-cicd)[Attention heads, layers and parameters](glossary.md#g-multihead)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[GQA and MQA (sharing the attention memory)](glossary.md#g-gqa)[Context window](glossary.md#g-context)
 
 Adjusters asked: "Is gradual seepage covered under the 2026 wording?" An LLM on its own will answer fluently and possibly wrongly. Retrieval-augmented generation (Lewis et al., 2020) turns a closed-book exam into an open-book one. Find the right pages first, then answer only from them, and show your working.
 
@@ -66,6 +66,14 @@ Adjusters asked: "Is gradual seepage covered under the 2026 wording?" An LLM on 
 
 ### Stage by stage
 
+> **💡 In plain words**
+>
+> A RAG system is a production line with nine stations. In plain words:
+>
+> 1\. **Loading:** bring in documents from every source, along with who may see them and their version and date; only reprocess files that changed. 2. **Parsing:** read each document's structure correctly. 3. **Chunking:** cut documents into passages that each make sense on their own. 4. **Embedding:** turn each passage into a list of numbers that captures its meaning. 5. **Indexing:** store those numbers, plus a keyword index and [labels](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened."), so searching is fast. 6. **Retrieval:** tidy up the question, search both by meaning and by keyword, and only include documents this user is allowed to see. 7. **Reranking:** a slower, more careful model re-orders the shortlist and keeps the best few. 8. **Generation:** the AI answers using only those passages, numbering its sources, and is allowed to say "not found". 9. **Checking:** verify every reference really supports its sentence, and log everything.
+>
+> Rosa's version: file the recipes properly, find the right cards, double-check them, answer from them, and show which card you used.
+
 - **Document loading.** Connectors for each source, carrying permissions (ACLs) and metadata (version, date, owner) along with the text. Incremental: [hash](glossary.md#g-hashing "A hash function turns any data into a short fixed code; the same input always gives the same code, and any change gives a different one. Used for consistent splits and to fingerprint datasets.") each file and re-process only what changed.
 - **Parsing.** The hard part, covered in Chapter 13: reading order, tables, scans, charts.
 - **Chunking.** Units small enough to be precise and big enough to make sense alone, typically 200–500 [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens."), split on structure, each carrying doc, page, section and version (Chapter 15).
@@ -78,6 +86,14 @@ Adjusters asked: "Is gradual seepage covered under the 2026 wording?" An LLM on 
 
 ### The maths
 
+> **💡 In plain words**
+>
+> Two formulas, in words.
+>
+> The first measures how similar a question and a passage are: compare the directions of their two lists of numbers. Pointing the same way scores 1; unrelated scores about 0. Retrieval simply returns the highest-scoring passages.
+>
+> The second is the big idea behind RAG. The chance of a good answer is built from two parts added up over the retrieved passages: how likely each passage is to be the right one, times how likely the AI is to answer correctly from it. The consequence is stated plainly underneath: **if the right passage isn't among those retrieved, no AI model, however good, can produce the right answer**. That's why most effort goes into retrieval.
+
     sim(q, d) = (e_q · e_d) / (‖e_q‖ ‖e_d‖)
 
 *Retrieval: rank chunks by cosine similarity of their embeddings.*
@@ -88,13 +104,33 @@ Adjusters asked: "Is gradual seepage covered under the 2026 wording?" An LLM on 
 
 ### Why use an LLM at all, instead of just returning documents?
 
+> **💡 In plain words**
+>
+> Search returns documents; people asked a question. The AI does the reading for them: it combines a definition on one page with an exception on another, pulls out the exact figure, handles follow-up questions, works through conditions ("this applies unless…"), and writes the answer in plain language.
+>
+> The costs are money, time and the risk of a confident wrong answer, which is why every answer must show its sources.
+>
+> Plain search is still better when people want to open a specific document, need a complete list, or must read the original themselves. Good products show both: an answer with references at the top, and the documents underneath.
+
 Retrieval returns *documents*. People asked a *question*. The LLM does what search can't: it synthesises across several chunks (a definition on page 3 and an exclusion on page 12), extracts the exact value, adapts to follow-ups, reasons about conditions ("covered unless notified within 14 days, and you notified on day 20"), and formats the answer for the reader. The trade-offs are cost, [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") and the risk of [hallucination](glossary.md#g-hallucination "When an AI model states something false with confidence, often a plausible-sounding detail it made up."), which is why the answer must cite. Plain search is still better for navigation ("open the 2026 wording"), exhaustive lists, and when users need to read the source themselves. Many products show both: an answer with citations above, the ranked documents below.
 
 ### The lifecycle, beyond the first deploy
 
-Build (ingest, parse, chunk, embed, index) → serve (retrieve, rerank, generate, verify) → evaluate ([golden set](glossary.md#g-golden "A fixed collection of test questions with known correct answers, used to measure an AI system every time something changes."), per-stage metrics) → [monitor](glossary.md#g-monitoring "Continuously measuring a live system, its inputs and its results, with alerts when something moves outside the normal range.") ([drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable."), feedback, cost) → maintain (incremental re-indexing, re-embedding on model upgrades, retiring superseded documents, refreshing the golden set) → improve (retrieval, prompts, models), and round again. Most of a RAG system's life is in the last four boxes.
+> **💡 In plain words**
+>
+> Building the system is only the start. The cycle is: **build** (bring documents in and index them) → **serve** (answer questions) → **evaluate** (score it on fixed test questions) → **[monitor](glossary.md#g-monitoring "Continuously measuring a live system, its inputs and its results, with alerts when something moves outside the normal range.")** (watch for change, feedback and cost) → **maintain** (update the index, re-process documents when the search model is upgraded, retire outdated documents, refresh the test questions) → **improve** → and round again.
+>
+> The point of the last sentence: most of the work over a system's life is in keeping it [accurate](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless."), not in building it.
+
+Build (ingest, parse, chunk, embed, index) → serve (retrieve, rerank, generate, verify) → evaluate ([golden set](glossary.md#g-golden "A fixed collection of test questions with known correct answers, used to measure an AI system every time something changes."), per-stage metrics) → monitor ([drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable."), feedback, cost) → maintain (incremental re-indexing, re-embedding on model upgrades, retiring superseded documents, refreshing the golden set) → improve (retrieval, prompts, models), and round again. Most of a RAG system's life is in the last four boxes.
 
 ### If RAG is on your CV, be ready to defend it
+
+> **💡 In plain words**
+>
+> If you claim RAG experience, an interviewer will probe each decision, and "it's the default" isn't an answer. The table pairs each likely question with the evidence you should have: how you chose the passage size (by testing on known questions), the search model (by comparing candidates on your own questions), the database (by your scale, filtering and security needs), how good retrieval was (actual numbers), how quality was measured (per stage, automatically on every change), and how you limited made-up answers (references, saying "not found", and checks).
+>
+> One lesson from a real interview behind this course: a candidate with RAG on their CV was asked to justify every one of these.
 
 | They'll ask            | Your evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 |------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -106,6 +142,14 @@ Build (ingest, parse, chunk, embed, index) → serve (retrieve, rerank, generate
 | Hallucinations         | Grounding, citations, abstention, verification (Chapter 20)                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### Why we need a vector database
+
+> **💡 In plain words**
+>
+> Strictly, you don't, at small scale. With a few thousand passages, you can compare the question against every passage directly, which is exact and simple.
+>
+> The problem is size. With 2 million passages of 1,024 numbers each, every question would need about 2 billion multiplications, with everything held in memory and no way to filter, update or back up.
+>
+> A vector database adds: **fast approximate search** (shortcuts that find almost-the-closest matches very quickly, with a setting to trade speed for accuracy); **filtering during search** (only this user's documents, only this year's version); **adding and deleting** without rebuilding everything; **operations** (saving to disk, copies, splitting across machines, backups, access control); and often **keyword search** in the same query.
 
 Strictly, you don't. A NumPy matrix of embeddings and one dot product is exact search, and it's fine for a few thousand chunks. Exact search costs O(N·d) per query, though. At 2 million chunks of 1,024 dimensions that's about 2 billion multiply-adds per question, with the whole matrix in memory, no persistence, no filtering and no updates. A vector database adds:
 

@@ -51,6 +51,14 @@ A language model only reads text. To make it "see" a ceiling stain photo, the pi
 
 ### Generating images: diffusion versus autoregressive
 
+> **💡 In plain words**
+>
+> Two ways to make an AI produce images.
+>
+> **Diffusion** (and its faster cousin, flow matching) starts from pure noise and removes it in many small steps until an image appears, like a photo slowly developing. It produces the best quality but needs many steps. **Autoregressive** generation turns an image into a sequence of tokens and predicts them one at a time, exactly as a language model writes text. It fits neatly alongside language models but is slow and can leave artefacts.
+>
+> The formula is **classifier-free guidance**: the model makes two predictions at each step, one with the instruction and one without, then pushes further in the direction the instruction suggests. The dial w controls how strongly: higher sticks closer to the instruction but gives less variety.
+
 |            | Diffusion / flow matching                                                                                                                                                                                                                                           | Autoregressive                                                                                                                                                                                                                                                                                   |
 |------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | How        | Learn to remove noise step by step (or learn a velocity field from noise to data)                                                                                                                                                                                   | Tokenise the image (VQ), predict the tokens in order                                                                                                                                                                                                                                             |

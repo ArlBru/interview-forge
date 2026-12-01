@@ -22,7 +22,7 @@
 >
 > **My update for the tech lead, in plain language:** *I changed how the model is penalised for mistakes, so a confident wrong answer about a claim costs it far more than an unsure one. This is the standard choice for yes/no predictions; the alternative we started with barely learned from the worst errors. The risk is low. I'll keep an eye on whether its probabilities stay realistic.*
 
-New words in this chapter, explained in the glossary:[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Classification and regression](glossary.md#g-classreg)[Neural network](glossary.md#g-neural)[Training, gradient and backpropagation](glossary.md#g-gradient)[Learning rate, epoch, optimiser (SGD, Adam)](glossary.md#g-optimiser)[Batching](glossary.md#g-batching)[Gaussian, Poisson and Bernoulli distributions](glossary.md#g-distributions)[Scaling, normalising, encoding and imputation](glossary.md#g-preprocessing)[Label (outcome)](glossary.md#g-label)[Softmax, sigmoid and logits](glossary.md#g-softmax)[Logistic regression, ridge and lasso](glossary.md#g-lr)[Attention heads, layers and parameters](glossary.md#g-multihead)[KL divergence (KL penalty)](glossary.md#g-kl)[Activation function (ReLU) and residual connections](glossary.md#g-activation)[Feature](glossary.md#g-feature)[Training, validation and test data](glossary.md#g-split)[Caching](glossary.md#g-cache)[Vanishing and exploding gradients, numerical stability](glossary.md#g-vanishing)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Machine learning, AI and deep learning](glossary.md#g-ml)[Cosine similarity and dot product](glossary.md#g-cosine)[Transformer and attention](glossary.md#g-transformer)[Likelihood, MLE and MAP](glossary.md#g-likelihood)[Dropout, label smoothing and normalisation](glossary.md#g-dropout)[Class imbalance (rare events)](glossary.md#g-imbalance)[Oversampling (SMOTE), class weights and focal loss](glossary.md#g-smote)[Calibration](glossary.md#g-calibration)[Drift](glossary.md#g-drift)[Brier score and reliability diagram](glossary.md#g-brier)[Quantisation and distillation](glossary.md#g-quantisation)[Outliers, z-score and IQR](glossary.md#g-outliers)
+New words in this chapter, explained in the glossary:[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Classification and regression](glossary.md#g-classreg)[Neural network](glossary.md#g-neural)[Training, gradient and backpropagation](glossary.md#g-gradient)[Learning rate, epoch, optimiser (SGD, Adam)](glossary.md#g-optimiser)[Batching](glossary.md#g-batching)[Gaussian, Poisson and Bernoulli distributions](glossary.md#g-distributions)[Scaling, normalising, encoding and imputation](glossary.md#g-preprocessing)[Label (outcome)](glossary.md#g-label)[Softmax, sigmoid and logits](glossary.md#g-softmax)[Logistic regression, ridge and lasso](glossary.md#g-lr)[Attention heads, layers and parameters](glossary.md#g-multihead)[KL divergence (KL penalty)](glossary.md#g-kl)[Activation function (ReLU) and residual connections](glossary.md#g-activation)[Training, validation and test data](glossary.md#g-split)[Feature](glossary.md#g-feature)[Vanishing and exploding gradients, numerical stability](glossary.md#g-vanishing)[Caching](glossary.md#g-cache)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Machine learning, AI and deep learning](glossary.md#g-ml)[Cosine similarity and dot product](glossary.md#g-cosine)[Transformer and attention](glossary.md#g-transformer)[Likelihood, MLE and MAP](glossary.md#g-likelihood)[Dropout, label smoothing and normalisation](glossary.md#g-dropout)[Class imbalance (rare events)](glossary.md#g-imbalance)[Oversampling (SMOTE), class weights and focal loss](glossary.md#g-smote)[Calibration](glossary.md#g-calibration)[Drift](glossary.md#g-drift)[Brier score and reliability diagram](glossary.md#g-brier)[Quantisation and distillation](glossary.md#g-quantisation)[Outliers, z-score and IQR](glossary.md#g-outliers)
 
 A colleague trained a neural triage model with MSE because "a loss is a loss". It plateaued, and it plateaued worst on exactly the claims it got confidently wrong: genuine leakage scored at p = 0.01. Those were the claims we most needed it to learn from.
 
@@ -33,6 +33,14 @@ A colleague trained a neural triage model with MSE because "a loss is a loss". I
 > **The bridge.** MSE puts a net under Icarus: the worst penalty is 1, so a confidently wrong model barely feels the fall and learns little from it. Cross-entropy lets the fall be as long as the arrogance deserves, and that steep slope is the gradient that teaches.
 
 ### The maths
+
+> **💡 In plain words**
+>
+> Two ways of scoring a model's mistakes. **MSE** (mean squared error) takes each gap between prediction and truth, squares it and averages. **Cross-entropy (CE)** looks at the probability the model gave to what actually happened, and charges minus the logarithm of it: small if the model gave the truth a high probability, enormous if it gave it nearly zero.
+>
+> The second formula compares how strongly each score pushes the model to correct itself. For cross-entropy, the push is simply "prediction minus truth". For MSE, the same push is multiplied by an extra factor that shrinks towards zero whenever the model is very confident, *including when it's confidently wrong*.
+>
+> The worked numbers make it concrete. The truth is "yes", the model said 0.1%. Cross-entropy pushes back with a strength of nearly 1; MSE with 0.002, about five hundred times weaker. So with MSE, the model barely learns from exactly the mistakes that matter most.
 
     MSE = (1/n) Σ (yᵢ − pᵢ)²   ·   CE = −(1/n) Σ [yᵢ log pᵢ + (1 − yᵢ) log(1 − pᵢ)]
      Both are maximum-likelihood losses, for different worlds. MSE is the negative log-likelihood of a Gaussian, so it suits real-valued targets. Cross-entropy is the negative log-likelihood of a Bernoulli (or categorical) outcome, so it suits labels. Now push the gradient back through a sigmoid, p = σ(z):
@@ -46,11 +54,19 @@ With y = 1 and p = 0.001, cross-entropy sends back a gradient of almost −1: a 
 
 ### Neural networks: layers, epochs, batches and the learning rate
 
-A **neural network** is a stack of layers, each a linear transformation followed by a [non-linearity](glossary.md#g-activation "An activation function adds a bend (non-linearity) after each layer so the network can learn curved, complex patterns; ReLU is the most common. Residual connections let information skip past layers, which makes very deep networks trainable."): h = σ(Wx + b). The **input layer** takes the claim's [features](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features."). **Hidden layers** learn intermediate representations (combinations like "late report AND high amount"). The **output layer** turns the last representation into a prediction (a sigmoid for P(leakage)). Without the non-linearities, any stack of layers would collapse into a single linear model.
+> **💡 In plain words**
+>
+> A neural network is a stack of simple steps. Each step multiplies its inputs by learned weights, adds them up, then bends the result slightly (the "[non-linearity](glossary.md#g-activation "An activation function adds a bend (non-linearity) after each layer so the network can learn curved, complex patterns; ReLU is the most common. Residual connections let information skip past layers, which makes very deep networks trainable.")"). Without that bend, a hundred stacked steps would be no more powerful than one.
+>
+> The vocabulary of training, using Rosa's kitchen. The [training data](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test).") is a pile of 10,000 recipe cards. A **batch** is a handful she reviews before adjusting her technique (256 cards). Each adjustment is an **iteration**. Going through the whole pile once is an **epoch**: 10,000 ÷ 256 ≈ 40 adjustments per epoch.
+>
+> The **learning rate** is how big each adjustment is. Too small and she improves painfully slowly. Too big and she over-corrects: too much salt today, too little tomorrow, never settling. Small batches give noisier but sometimes healthier adjustments; large batches give smoother ones. In practice the learning rate starts small, rises, then gradually falls.
+
+A **neural network** is a stack of layers, each a linear transformation followed by a non-linearity: h = σ(Wx + b). The **input layer** takes the claim's [features](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features."). **Hidden layers** learn intermediate representations (combinations like "late report AND high amount"). The **output layer** turns the last representation into a prediction (a sigmoid for P(leakage)). Without the non-linearities, any stack of layers would collapse into a single linear model.
 
     iterations per epoch = ⌈N / batch size⌉    w ← w − η ∇L_batch
 
-*An **epoch** is one full pass over the [training data](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test)."). A **batch** is the subset of rows used to compute one gradient. An **iteration** is one parameter update. 10,000 claims in batches of 256 gives 40 iterations per epoch.*
+*An **epoch** is one full pass over the training data. A **batch** is the subset of rows used to compute one gradient. An **iteration** is one parameter update. 10,000 claims in batches of 256 gives 40 iterations per epoch.*
 
 **The learning rate η** sets the step size. Too small and training crawls (and can stall on plateaus). Too large and each step overshoots the valley, so the loss oscillates or explodes. Batch size interacts with it: small batches give noisy gradients (a mild regulariser), large batches give smooth ones and usually tolerate a larger learning rate. In practice: warm-up then decay, a learning-rate finder sweep, and watching the loss curve.
 
@@ -90,11 +106,19 @@ for lr in [0.0005, 0.05, 1.2]:
 
 ### Backpropagation: the chain rule, run backwards
 
+> **💡 In plain words**
+>
+> Training needs to know, for every one of millions of weights, "if I nudge this weight, does the error go up or down, and by how much?". **Backpropagation** answers all of those questions in one backward sweep.
+>
+> The formula is the chain rule from school calculus: the effect of a weight deep inside the network equals a product of small local effects, passed back layer by layer from the error to that weight. The forward pass computes the prediction and remembers every intermediate value; the backward pass reuses them, so getting every answer costs about the same as one more prediction.
+>
+> Two failure modes follow. If many of those local effects are small, their product shrinks to nothing and the early layers stop learning (*[vanishing gradients](glossary.md#g-vanishing "Problems in training deep networks. Vanishing gradients: the learning signal shrinks to nothing on its way back through the layers. Exploding: it grows out of control. Numerical stability means calculating in ways that don't break on very large or tiny numbers.")*). If they're large, it explodes. Modern design choices, listed at the end, exist mainly to keep that product healthy.
+
     ∂L/∂W₁ = ∂L/∂z₂ · ∂z₂/∂a₁ · ∂a₁/∂z₁ · ∂z₁/∂W₁
 
 *A forward pass computes and [caches](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") every intermediate value. The backward pass multiplies local derivatives from the loss back to each weight: one sweep gives every gradient, for roughly the cost of a second forward pass.*
 
-That's why the loss choice matters so much: the very first factor, ∂L/∂z, is p − y for cross-entropy, and everything upstream inherits it. [Vanishing gradients](glossary.md#g-vanishing "Problems in training deep networks. Vanishing gradients: the learning signal shrinks to nothing on its way back through the layers. Exploding: it grows out of control. Numerical stability means calculating in ways that don't break on very large or tiny numbers.") happen when many small factors multiply (saturated sigmoids, deep plain RNNs). ReLU, residual connections, normalisation and careful initialisation keep them alive. Exploding gradients are tamed with clipping.
+That's why the loss choice matters so much: the very first factor, ∂L/∂z, is p − y for cross-entropy, and everything upstream inherits it. Vanishing gradients happen when many small factors multiply (saturated sigmoids, deep plain RNNs). ReLU, residual connections, normalisation and careful initialisation keep them alive. Exploding gradients are tamed with clipping.
 
 ```python
 # Backpropagation by hand: a 2-layer network, the chain rule, and a numerical gradient check
@@ -144,6 +168,14 @@ for step in range(2001):                                       # gradient descen
     step 2000  loss 0.005  train accuracy 1.00
 
 ### Descending the loss: the optimisers
+
+> **💡 In plain words**
+>
+> Picture the model's error as a hilly landscape, and training as walking downhill to the lowest valley. The **optimiser** is the walking strategy.
+>
+> **SGD** takes a step straight downhill each time. **Momentum** keeps some speed from previous steps, like a ball rolling, so it doesn't zigzag on bumpy ground. **Adam** also adjusts the step size separately for each weight, based on how big that weight's recent slopes have been; it's the usual default.
+>
+> The formulas just write these rules out: θ is the model's weights, η the step size, ∇L the slope, and m and s are Adam's running averages of the slope and its size. The last sentence: the loss decides *where* the valley is; the optimiser decides *how* you walk down it.
 
     SGD: θ ← θ − η∇L   Momentum: v ← βv + ∇L, θ ← θ − ηv   Adam: m ← β₁m + (1−β₁)g, s ← β₂s + (1−β₂)g², θ ← θ − η m̂ / (√ŝ + ε)
 
