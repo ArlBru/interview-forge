@@ -4,13 +4,13 @@
 
 *Asked in: Accenture · Round 2 · Q14*
 
-> How do you handle API failures, retries, latency and token limits in production?
+> How do you handle [API](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429).") failures, [retries](glossary.md#g-retry "Retrying repeats a failed request. Backoff waits longer between each retry. A circuit breaker stops sending requests altogether for a while when a service is clearly down."), [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") and [token](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.") limits in production?
 
 > **📁 The case file · Chapter 28** · claims stage: **Run & improve**
 >
 > **The business problem:** During a month-end peak the external AI provider started refusing requests, and instant automatic retries made the outage last twenty minutes.
 >
-> **What this chapter builds:** Standard protections: wait progressively longer between retries, stop sending requests while the provider is down, switch to a backup model or a saved answer, and make sure a repeated request can never pay a claim twice.
+> **What this chapter builds:** Standard protections: wait progressively longer between retries, stop sending requests while the provider is down, switch to a [backup model](glossary.md#g-fallback "A backup option the system switches to when the main one fails: another model, another provider or a saved answer.") or a [saved answer](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again."), and make sure a [repeated request can never](glossary.md#g-idempotency "Designing an action so that doing it twice has the same effect as doing it once. Essential when requests may be retried.") pay a claim twice.
 >
 > **Goes in → comes out:** A dependency that sometimes fails → a service that keeps working in a reduced form
 >
@@ -20,7 +20,9 @@
 >
 > **My update for the tech lead, in plain language:** *When the outside AI provider failed at month-end, our automatic retries made it worse. I've changed it to wait longer between retries, pause completely during an outage, fall back to a backup, and never repeat an action in the claims system twice. We now degrade gracefully instead of failing outright.*
 
-Month-end, 4:55 p.m. The LLM provider started returning HTTP 429 (rate limited), the assistant retried instantly, every replica did the same, and the retry storm kept the provider down for twenty minutes. The model was fine. The *plumbing* around it wasn't. A GenAI app is a distributed system with a slow, expensive, sometimes-unavailable dependency at its heart. Design for it.
+New words in this chapter, explained in the glossary:[API, service and rate limit](glossary.md#g-api)[Retry, backoff and circuit breaker](glossary.md#g-retry)[Latency](glossary.md#g-latency)[Token](glossary.md#g-token)[Fallback](glossary.md#g-fallback)[Caching](glossary.md#g-cache)[Idempotency](glossary.md#g-idempotency)[Large language model (LLM)](glossary.md#g-llm)[Training, validation and test data](glossary.md#g-split)[Model routing](glossary.md#g-routing)[Classification and regression](glossary.md#g-classreg)[Prompt and prompt engineering](glossary.md#g-prompt)[Embedding](glossary.md#g-embedding)[Chunking](glossary.md#g-chunk)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[AI agent, tools and human-in-the-loop](glossary.md#g-agent)[Context window](glossary.md#g-context)[p99 (the slowest 1%)](glossary.md#g-p99)[Monitoring and alerts](glossary.md#g-monitoring)[Queue](glossary.md#g-queue)[Batching](glossary.md#g-batching)
+
+Month-end, 4:55 p.m. The [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") provider started returning HTTP 429 (rate limited), the assistant retried instantly, every replica did the same, and the retry storm kept the provider down for twenty minutes. The model was fine. The *plumbing* around it wasn't. A GenAI app is a distributed system with a slow, expensive, sometimes-unavailable dependency at its heart. Design for it.
 
 ![Robert the Bruce and the spider](../art/resilience.svg)
 
@@ -36,7 +38,7 @@ Month-end, 4:55 p.m. The LLM provider started returning HTTP 429 (rate limited),
 - **Circuit breaker:** after repeated failures, stop calling for a cool-down, then send one probe (half-open).
 - **Fallbacks:** a second model or provider or region, then a cached answer, then an honest "try again shortly".
 - **Idempotency keys** on anything with side effects, so a retried request doesn't pay a claim twice.
-- **Validate outputs:** malformed JSON gets one repair retry with the validation error included.
+- **Validate outputs:** malformed JSON gets one repair retry with the [validation](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test).") error included.
 
 &nbsp;
 
@@ -51,9 +53,9 @@ Month-end, 4:55 p.m. The LLM provider started returning HTTP 429 (rate limited),
 ### Latency
 
 - **Stream tokens.** Users judge time-to-first-token, not total time.
-- **Use smaller models** where they suffice (routing, classification, query rewriting), and the big model only for the final answer.
-- **Cache:** provider prompt caching for long fixed prefixes, exact-match and semantic caches for repeated questions, cached embeddings.
-- **Do less:** fewer, better chunks (Chapter 17), shorter prompts, capped `max_tokens`, parallel tool calls and retrieval (Chapter 29), regional endpoints.
+- **Use smaller models** where they suffice ([routing](glossary.md#g-routing "Sending each request to the cheapest model that can handle it well, and only the hard ones to the expensive model."), [classification](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many)."), query rewriting), and the big model only for the final answer.
+- **Cache:** provider [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") caching for long fixed prefixes, exact-match and semantic caches for repeated questions, cached [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.").
+- **Do less:** fewer, better [chunks](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.") (Chapter 17), shorter prompts, capped `max_tokens`, [parallel](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") [tool calls](glossary.md#g-agent "An AI agent is an AI system that carries out steps on its own, using tools such as search or databases. Human-in-the-loop means a person must approve certain steps before they happen.") and retrieval (Chapter 29), regional endpoints.
 
 ### Token limits
 
@@ -165,7 +167,7 @@ Waiting longer between retries recovers from short glitches without making thing
 
 **Why this**
 
-Backoff with jitter recovers from blips without causing storms. Breakers and fallbacks contain outages. Budgeting tokens before sending turns "context length exceeded" from a production error into a design decision.
+Backoff with jitter recovers from blips without causing storms. Breakers and fallbacks contain outages. Budgeting tokens before sending turns "[context length](glossary.md#g-context "The maximum amount of text a language model can consider at once, including the question, any documents provided and its answer.") exceeded" from a production error into a design decision.
 
 **Where it breaks**
 
@@ -180,13 +182,13 @@ Backoff with jitter recovers from blips without causing storms. Breakers and fal
 - Retry count per request.
 - Breaker open time.
 - Fallback share.
-- p95 time-to-first-token.
+- [p95](glossary.md#g-p99 "The time within which 99% of requests finish. It shows the experience of the unluckiest customers, which an average hides.") time-to-first-token.
 - Tokens per request and share of length-truncated responses.
 - Cost per answer.
 
 ### 🎤 Say it in the room
 
-> "Failures: I classify errors and retry only transient ones, 429s, 5xx and timeouts, with exponential backoff and full jitter, honouring Retry-After, within an overall deadline. A circuit breaker stops retry storms during outages, with fallbacks to another model or region, then a cached response. Side-effecting calls carry idempotency keys. Latency: stream tokens, route simple steps to small models, use prompt and semantic caching, parallelise retrieval and tool calls, keep prompts and outputs short. Token limits: count with the real tokenizer and budget system, history, context and output against the window. Trim or summarise history, drop the weakest chunks or map-reduce long documents, and detect truncated outputs. Then monitor error classes, retries, time-to-first-token and tokens per request."
+> "Failures: I classify errors and retry only transient ones, 429s, 5xx and timeouts, with exponential backoff and full jitter, honouring Retry-After, within an overall deadline. A circuit breaker stops retry storms during outages, with fallbacks to another model or region, then a cached response. Side-effecting calls carry idempotency keys. Latency: stream tokens, route simple steps to small models, use prompt and semantic caching, parallelise retrieval and tool calls, keep prompts and outputs short. Token limits: count with the real tokenizer and budget system, history, context and output against the window. Trim or summarise history, drop the weakest chunks or map-reduce long documents, and detect truncated outputs. Then [monitor](glossary.md#g-monitoring "Continuously measuring a live system, its inputs and its results, with alerts when something moves outside the normal range.") error classes, retries, time-to-first-token and tokens per request."
 
 ### Follow-ups they'll ask
 
@@ -194,7 +196,7 @@ Why jitter?
 Without it, all clients that failed together retry together at 1 s, 2 s, 4 s, re-creating the spike. Randomising the wait spreads the load.
 
 How do you handle rate limits proactively?  
-A client-side token-bucket limiter on requests and tokens per minute, queueing with priorities (interactive before batch), and spreading batch work across off-peak hours.
+A client-side token-bucket limiter on requests and tokens per minute, [queueing](glossary.md#g-queue "A waiting line of tasks. When work arrives faster than it can be done, the queue grows, and so does the wait.") with priorities (interactive before [batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently.")), and spreading batch work across off-peak hours.
 
 ---
 [← Chapter 27](27-deploy.md) · [Contents](../README.md#chapters) · [Chapter 29 →](29-concurrency.md)

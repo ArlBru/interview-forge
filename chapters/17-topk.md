@@ -4,9 +4,9 @@
 
 *Asked in: PwC · Stage 1 · Q3 · Apple · R2 · Q3*
 
-> How do you choose Top-K in retrieval, and what gets worse when that number is too high or too low?
+> How do you choose [Top-K](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.") in retrieval, and what gets worse when that number is too high or too low?
 
-> How does cross-encoder reranking improve retrieval quality, and what are its latency trade-offs?
+> How does cross-encoder reranking improve retrieval quality, and what are its [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") trade-offs?
 
 > **📁 The case file · Chapter 17** · claims stage: **Read**
 >
@@ -22,7 +22,9 @@
 >
 > **My update for the tech lead, in plain language:** *I measured how many document passages each answer needs, instead of guessing. Too few misses conditions; too many raises costs and confuses the model. I've set it where the measured quality stops improving, and added a second ranking step so the best passages come first.*
 
-Someone set k = 3 "to save tokens". Answers that needed the definition *and* the exclusion clause got half the story. Someone else set k = 40 "to be safe". Costs tripled, latency doubled, and the LLM started quoting the wrong year's wording. Neither number was chosen. Both were guessed.
+New words in this chapter, explained in the glossary:[Reranker and top-k](glossary.md#g-rerank)[Latency](glossary.md#g-latency)[Token](glossary.md#g-token)[Large language model (LLM)](glossary.md#g-llm)[Chunking](glossary.md#g-chunk)[Golden set (evaluation set)](glossary.md#g-golden)[Precision and recall](glossary.md#g-precrec)[Hallucination](glossary.md#g-hallucination)[Probability score and threshold (cut-off)](glossary.md#g-score)[Embedding](glossary.md#g-embedding)[Transformer and attention](glossary.md#g-transformer)[Batching](glossary.md#g-batching)[Quantisation and distillation](glossary.md#g-quantisation)[Caching](glossary.md#g-cache)[Prompt and prompt engineering](glossary.md#g-prompt)
+
+Someone set k = 3 "to save [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.")". Answers that needed the definition *and* the exclusion clause got half the story. Someone else set k = 40 "to be safe". Costs tripled, latency doubled, and the [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") started quoting the wrong year's wording. Neither number was chosen. Both were guessed.
 
 ![Goldilocks and the three bowls](../art/topk.svg)
 
@@ -36,17 +38,17 @@ Someone set k = 3 "to save tokens". Answers that needed the definition *and* the
 
 *Recall rises with k and then plateaus. Precision falls roughly as 1/k. Tokens and cost grow linearly.*
 
-- **Too low:** missing evidence leads to "not found" answers, partial answers, and hallucination to fill the gap. Multi-part questions suffer most.
+- **Too low:** missing evidence leads to "not found" answers, partial answers, and [hallucination](glossary.md#g-hallucination "When an AI model states something false with confidence, often a plausible-sounding detail it made up.") to fill the gap. Multi-part questions suffer most.
 - **Too high:** distractors and conflicting versions in the context, higher cost and latency, context-window pressure, and the "lost in the middle" effect (Liu et al., 2023): models use information at the start and end of a long context better than in the middle.
-- **The fix is two dials, not one:** a high *retrieval* k (30–50) for recall, then a reranker and a small *context* k (3–8) for precision. Better still, a relevance-score cut-off, so easy questions get fewer chunks.
+- **The fix is two dials, not one:** a high *retrieval* k (30–50) for recall, then a reranker and a small *context* k (3–8) for precision. Better still, a relevance-score [cut-off](glossary.md#g-score "Most models output a score between 0 and 1, roughly the chance of the event. A threshold is the cut-off above which we act on it."), so easy questions get fewer chunks.
 
 > 🎛️ **Interactive figure:** Choose k: recall against tokens and distractors. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#topk).
 
 ### Cross-encoder reranking: precision at a price
 
-- **Bi-encoder** (retrieval): query and document are embedded *separately*, so document vectors are precomputed and search is one dot product per candidate. Fast, but the two never "read" each other.
-- **Cross-encoder** (reranking): query and document go through the Transformer *together*, so every query token attends to every document token. Much more precise relevance, but one full forward pass per (query, document) pair, computed at query time.
-- **Latency:** roughly k × the per-pair cost. Fifty pairs of 300 tokens on a GPU is tens of milliseconds batched, and seconds on a CPU one at a time. Mitigate by reranking only the top 20–50, batching pairs on a GPU, using a small or distilled reranker, caching frequent queries, or a middle ground like ColBERT's late interaction (precomputed token vectors, cheap token-level matching).
+- **Bi-encoder** (retrieval): query and document are [embedded](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") *separately*, so document vectors are precomputed and search is one dot product per candidate. Fast, but the two never "read" each other.
+- **Cross-encoder** (reranking): query and document go through the [Transformer](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") *together*, so every query token attends to every document token. Much more precise relevance, but one full forward pass per (query, document) pair, computed at query time.
+- **Latency:** roughly k × the per-pair cost. Fifty pairs of 300 tokens on a GPU is tens of milliseconds [batched](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently."), and seconds on a CPU one at a time. Mitigate by reranking only the top 20–50, batching pairs on a GPU, using a small or [distilled](glossary.md#g-quantisation "Two ways to make a model smaller and faster. Quantisation stores its numbers with less precision. Distillation trains a small model to copy a big one.") reranker, [caching](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") frequent queries, or a middle ground like ColBERT's late interaction (precomputed token vectors, cheap token-level matching).
 
 ### The code: choose k from your golden set
 
@@ -129,7 +131,7 @@ k is chosen from data: the smallest k that reaches about 95% of achievable recal
 What's MMR?  
 Maximal Marginal Relevance picks chunks that are relevant *and* different from those already chosen. It's a good cure when near-duplicates hog the top k.
 
-Where do you put the best chunk in the prompt?  
+Where do you put the best chunk in the [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.")?  
 At the start (or the end). Avoid burying it mid-context.
 
 ---

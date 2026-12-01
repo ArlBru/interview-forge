@@ -4,13 +4,13 @@
 
 *Asked in: PwC · Stage 1 · Q5*
 
-> In Python, when would you use threading, multiprocessing, or async I/O?
+> In Python, when would you use threading, multiprocessing, or [async](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") I/O?
 
 > **📁 The case file · Chapter 29** · claims stage: **Run & improve**
 >
 > **The business problem:** The overnight job that processes 400,000 documents doesn't finish before the working day starts.
 >
-> **What this chapter builds:** Doing many tasks at the same time instead of one after another, within the limits the AI provider allows, and designing the work queue so each task's effect happens exactly once, even after failures and retries.
+> **What this chapter builds:** Doing many tasks at the same time instead of one after another, within the limits the AI provider allows, and designing the work [queue](glossary.md#g-queue "A waiting line of tasks. When work arrives faster than it can be done, the queue grows, and so does the wait.") so each task's effect happens [exactly once](glossary.md#g-idempotency "Designing an action so that doing it twice has the same effect as doing it once. Essential when requests may be retried."), even after failures and [retries](glossary.md#g-retry "Retrying repeats a failed request. Backoff waits longer between each retry. A circuit breaker stops sending requests altogether for a while when a service is clearly down.").
 >
 > **Goes in → comes out:** A slow one-at-a-time process → a fast, safe, parallel one
 >
@@ -20,7 +20,9 @@
 >
 > **My update for the tech lead, in plain language:** *The overnight job was too slow because it handled one document at a time while waiting on the network. It now works on many at once, within the provider's limits, and finishes well before the working day. Each task records that it's done, so a retry never duplicates work.*
 
-The nightly ingestion job embedded 400,000 chunks with one API call at a time, and took nine hours. The fix wasn't a faster computer. The job spent 98% of its time waiting on the network. The question that picks the tool is: *what is my code waiting for, the network or the CPU?*
+New words in this chapter, explained in the glossary:[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Queue](glossary.md#g-queue)[Idempotency](glossary.md#g-idempotency)[Retry, backoff and circuit breaker](glossary.md#g-retry)[Embedding](glossary.md#g-embedding)[Chunking](glossary.md#g-chunk)[API, service and rate limit](glossary.md#g-api)[Parsing](glossary.md#g-parse)[Deployment, container and Docker](glossary.md#g-deploy)[Feature](glossary.md#g-feature)[Large language model (LLM)](glossary.md#g-llm)
+
+The nightly ingestion job [embedded](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") 400,000 [chunks](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.") with one [API](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429).") call at a time, and took nine hours. The fix wasn't a faster computer. The job spent 98% of its time waiting on the network. The question that picks the tool is: *what is my code waiting for, the network or the CPU?*
 
 ![Escoffier's kitchen](../art/concurrency.svg)
 
@@ -31,9 +33,9 @@ The nightly ingestion job embedded 400,000 chunks with one API call at a time, a
 ### The rule
 
 - **The GIL.** In standard CPython, only one thread executes Python bytecode at a time. Threads still overlap while they wait on I/O, because blocking calls release the GIL, but they don't speed up pure-Python CPU work. (Free-threaded builds from Python 3.13 are changing this, but the default build still has the GIL.)
-- **asyncio:** I/O-bound work with high concurrency in one thread. Thousands of API calls, websockets, FastAPI handlers. Cheap tasks, explicit `await` points, but every library in the path must be async, and one blocking call stalls the whole event loop.
+- **asyncio:** I/O-bound work with high concurrency in one thread. Thousands of API calls, websockets, [FastAPI](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") handlers. Cheap tasks, explicit `await` points, but every library in the path must be async, and one blocking call stalls the whole event loop.
 - **Threading:** I/O-bound work with blocking libraries (requests, many database drivers, boto3), or a few concurrent tasks. Also fine for NumPy, PyTorch and pdfplumber-style C extensions that release the GIL. Watch shared state: use locks or queues.
-- **Multiprocessing:** CPU-bound pure-Python work: parsing, tokenising, feature engineering. True parallelism across cores, at the cost of process start-up, pickling data between processes, and memory per worker.
+- **Multiprocessing:** CPU-bound pure-Python work: parsing, tokenising, [feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") engineering. True parallelism across cores, at the cost of process start-up, pickling data between processes, and memory per worker.
 
 &nbsp;
 
@@ -84,9 +86,9 @@ if __name__ == "__main__":        # required for multiprocessing on macOS/Window
     I/O  sequential (40 calls)          8.01s
     I/O  threads (20 workers)           0.40s
     I/O  asyncio (one thread)           0.20s
-    CPU  sequential (8 parses)          1.30s
-    CPU  threads (GIL serialises)       1.80s
-    CPU  processes (process pool)       0.75s
+    CPU  sequential (8 parses)          1.19s
+    CPU  threads (GIL serialises)       1.24s
+    CPU  processes (process pool)       0.65s
 
 Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.
 
@@ -132,7 +134,7 @@ Match the tool to the bottleneck: async for many network waits, threads for bloc
 
 ### 🎤 Say it in the room
 
-> "I start from what the code waits on. Because of CPython's GIL, threads don't parallelise pure-Python CPU work, but they do overlap I/O, since blocking calls release the GIL. So: asyncio for high-concurrency I/O like thousands of LLM or embedding API calls, with a semaphore for rate limits, as long as the whole stack is async. Threads for I/O with blocking libraries, or C extensions that release the GIL. Multiprocessing for CPU-bound Python like parsing PDFs or feature engineering, accepting the pickling and memory cost. In a FastAPI service: async endpoints for I/O, sync endpoints for model calls (FastAPI puts them in a thread pool), and a process pool or separate workers for heavy CPU jobs."
+> "I start from what the code waits on. Because of CPython's GIL, threads don't parallelise pure-Python CPU work, but they do overlap I/O, since blocking calls release the GIL. So: asyncio for high-concurrency I/O like thousands of [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") or embedding API calls, with a semaphore for rate limits, as long as the whole stack is async. Threads for I/O with blocking libraries, or C extensions that release the GIL. Multiprocessing for CPU-bound Python like parsing PDFs or feature engineering, accepting the pickling and memory cost. In a FastAPI service: async endpoints for I/O, sync endpoints for model calls (FastAPI puts them in a thread pool), and a process pool or separate workers for heavy CPU jobs."
 
 ### Follow-ups they'll ask
 

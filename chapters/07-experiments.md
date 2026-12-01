@@ -4,7 +4,7 @@
 
 *Asked in: AI Eng · Round 1 · Q7*
 
-> How would you design an ML experiment to compare two different models? Explain hypothesis, metrics, validation, and statistical significance.
+> How would you design an ML experiment to compare two different models? Explain hypothesis, metrics, [validation](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test)."), and statistical [significance](glossary.md#g-significance "A way to judge whether a difference is real or could easily be chance. The p-value is the probability of seeing a difference this large if there were really no difference.").
 
 > **📁 The case file · Chapter 7** · claims stage: **Triage**
 >
@@ -20,7 +20,9 @@
 >
 > **My update for the tech lead, in plain language:** *The new model's lead over the old one was small, so I ran a fair, repeated test on identical data before recommending it. I'll only recommend switching when the gain is bigger than what chance alone would produce, and after a trial running alongside the old model. That costs a few weeks, but it avoids switching on a fluke.*
 
-LightGBM beat logistic regression by 0.004 PR-AUC on one split. The claims director asked the only question that matters: "Is that real?" In 1935 Ronald Fisher designed an experiment to test a lady who said she could tell whether milk was poured into the cup before the tea. The logic hasn't changed: decide the test before you look, and ask how surprising the result would be if nothing were going on.
+New words in this chapter, explained in the glossary:[Training, validation and test data](glossary.md#g-split)[Statistical significance and p-value](glossary.md#g-significance)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Classification and regression](glossary.md#g-classreg)[Precision and recall](glossary.md#g-precrec)[Guardrails](glossary.md#g-guardrails)[Latency](glossary.md#g-latency)[Calibration](glossary.md#g-calibration)[Cross-validation](glossary.md#g-crossval)[A/B test and shadow mode](glossary.md#g-abtest)[Bias and variance](glossary.md#g-biasvar)[Drift](glossary.md#g-drift)[Data leakage](glossary.md#g-leakage)[Overfitting (memorising)](glossary.md#g-overfitting)
+
+[LightGBM](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes.") beat logistic [regression](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") by 0.004 PR-AUC on one split. The claims director asked the only question that matters: "Is that real?" In 1935 Ronald Fisher designed an experiment to test a lady who said she could tell whether milk was poured into the cup before the tea. The logic hasn't changed: decide the test before you look, and ask how surprising the result would be if nothing were going on.
 
 ![The lady tasting tea](../art/experiments.svg)
 
@@ -31,15 +33,15 @@ LightGBM beat logistic regression by 0.004 PR-AUC on one split. The claims direc
 ### The design, in order
 
 - **Hypothesis, written first.** H₀: the mean difference in PR-AUC between B and A is 0. H₁: B is better. State the minimum gain worth shipping (practical significance).
-- **Metrics.** One primary metric (PR-AUC, or precision@200), plus guardrails: latency, calibration, fairness across segments.
-- **Validation.** Both models on *identical* splits (paired), with repeated stratified k-fold, or rolling time-based folds if time matters. The same preprocessing inside each fold. A final held-out test used once.
+- **Metrics.** One primary metric (PR-AUC, or [precision@200](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged.")), plus [guardrails](glossary.md#g-guardrails "Checks and limits placed around an AI system: what goes in, what comes out, and what actions it may take."): [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer."), [calibration](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?"), fairness across segments.
+- **Validation.** Both models on *identical* splits (paired), with repeated stratified k-fold, or rolling time-based [folds](glossary.md#g-crossval "Testing a model several times on different slices of the data and averaging, so one lucky or unlucky slice doesn't decide the result.") if time matters. The same preprocessing inside each fold. A final held-out test used once.
 - **Significance.** A paired test on the per-fold differences, with a confidence interval, not just a p-value.
 - **Multiple comparisons.** Compared ten variants? Correct for it (Holm or Bonferroni), or you'll "discover" noise.
-- **Online.** Finally an A/B test with a fixed sample size from a power calculation, the right randomisation unit, a sample-ratio-mismatch check, and no peeking.
+- **Online.** Finally an [A/B](glossary.md#g-abtest "An A/B test runs the old and new versions side by side on real traffic and compares outcomes. Shadow mode runs the new version silently alongside the old one, without acting on its answers.") test with a fixed sample size from a power calculation, the right randomisation unit, a sample-ratio-mismatch check, and no peeking.
 
 ### The maths
 
-Cross-validation folds share training data, so the per-fold differences aren't independent and a naive t-test is overconfident. Nadeau and Bengio (2003) inflate the variance to correct for this:
+Cross-validation folds share training data, so the per-fold differences aren't independent and a naive t-test is overconfident. Nadeau and Bengio (2003) inflate the [variance](glossary.md#g-biasvar "Two opposite ways a model can be wrong. High bias: too simple, missing real patterns. High variance: too sensitive, chasing noise. Good models balance the two.") to correct for this:
 
     t = d̄ / √( (1/k + n_test/n_train) · s_d² )   with k − 1 degrees of freedom
 
@@ -135,7 +137,7 @@ Paired designs remove the variance that comes from which split you happened to d
 
 ### 🎤 Say it in the room
 
-> "I write the hypothesis and the minimum worthwhile effect before running anything: H-zero, the two models have equal PR-AUC. I choose one primary metric tied to the business, plus guardrails like latency and calibration. Both models get identical folds, repeated stratified k-fold or time-based if there's drift, so the comparison is paired. Folds overlap, so I use the Nadeau–Bengio corrected t-test and report a bootstrap confidence interval. On a single test set, I'd use McNemar's test on the disagreements. If I tried many variants, I correct for multiple comparisons. The final proof is an A/B test with a pre-computed sample size and no peeking."
+> "I write the hypothesis and the minimum worthwhile effect before running anything: H-zero, the two models have equal PR-AUC. I choose one primary metric tied to the business, plus guardrails like latency and calibration. Both models get identical folds, repeated stratified k-fold or time-based if there's [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable."), so the comparison is paired. Folds overlap, so I use the Nadeau–Bengio corrected t-test and report a bootstrap confidence interval. On a single test set, I'd use McNemar's test on the disagreements. If I tried many variants, I correct for multiple comparisons. The final proof is an A/B test with a pre-computed sample size and no peeking."
 
 ### Follow-ups they'll ask
 
@@ -146,7 +148,7 @@ p = 0.03. Ship it?
 Only if the effect size is worth its cost and complexity, the guardrails hold, and it wasn't one of twenty tries.
 
 Why not compare on the test set many times?  
-Every look leaks information. You end up overfitting to the test set. Keep it sealed for the final decision.
+Every look [leaks](glossary.md#g-leakage "When information that won't be available at prediction time sneaks into training, so the model looks far better in testing than it will in real life.") information. You end up [overfitting](glossary.md#g-overfitting "When a model learns the quirks of its training data so closely that it fails on new data. It has memorised rather than learned.") to the test set. Keep it sealed for the final decision.
 
 ---
 [← Chapter 6](06-imbalance.md) · [Contents](../README.md#chapters) · [Chapter 8 →](08-fraud.md)

@@ -2,15 +2,15 @@
 
 # Chapter 27 · Deploy it, watch it, and the Monday the accuracy fell
 
-*Asked in: Wipro · Round 1 · Q7 · Wipro · Round 2 · Q4 · Apple · R1 · Q5 · Accenture AI/ML · Deployment round · Core-18 · Q15 · Core-18 · Q16 · Core-18 · Q17*
+*Asked in: Wipro · Round 1 · Q7 · Wipro · Round 2 · Q4 · Apple · R1 · Q5 · round · Core-18 · Q15 · Core-18 · Q16 · Core-18 · Q17*
 
-> How do you deploy a model with FastAPI and Docker, and monitor it in production?
+> How do you deploy a model with FastAPI and Docker, and [monitor](glossary.md#g-monitoring "Continuously measuring a live system, its inputs and its results, with alerts when something moves outside the normal range.") it in production?
 
-> Your deployed model's accuracy suddenly drops. How do you investigate and fix it?
+> Your deployed model's [accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.") suddenly drops. How do you investigate and fix it?
 
 > How have you containerised an ML project? How would you deploy with Docker and Kubernetes and handle production inference? (And Apple: a model performs well in training but poorly in production. How do you debug it?)
 
-> How would you deploy a trained model as an API? What is model drift, and how would you monitor it?
+> How would you deploy a trained model as an [API](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429).")? What is model [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable."), and how would you monitor it?
 
 > **📁 The case file · Chapter 27** · claims stage: **Run & improve**
 >
@@ -24,7 +24,9 @@
 >
 > **Next:** Chapter 28: coping with outages of outside services.
 >
-> **My update for the tech lead, in plain language:** *Accuracy dropped sharply six weeks after launch with no change to the model. Monitoring showed that an upstream system started sending hours instead of days for claims from the online portal, and the drop was limited to the online portal. I fixed the data feed rather than retraining, and added an automatic check on that figure. This is why I want monitoring on the data coming in, not just on the model.*
+> **My update for the tech lead, in plain language:** *Accuracy dropped sharply six weeks after launch with no change to the model. Monitoring showed that an upstream system started sending hours instead of days for claims from the online portal, and the drop was limited to the online portal. I fixed the data feed rather than [retraining](glossary.md#g-retrain "Training a model again on more recent data so it keeps up with a changing world."), and added an automatic check on that figure. This is why I want monitoring on the data coming in, not just on the model.*
+
+New words in this chapter, explained in the glossary:[Deployment, container and Docker](glossary.md#g-deploy)[Monitoring and alerts](glossary.md#g-monitoring)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[API, service and rate limit](glossary.md#g-api)[Drift](glossary.md#g-drift)[Retraining](glossary.md#g-retrain)[Latency](glossary.md#g-latency)[Feature](glossary.md#g-feature)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Label (outcome)](glossary.md#g-label)[Throughput](glossary.md#g-throughput)[Queue](glossary.md#g-queue)[Batching](glossary.md#g-batching)[Large language model (LLM)](glossary.md#g-llm)[Prompt and prompt engineering](glossary.md#g-prompt)[A/B test and shadow mode](glossary.md#g-abtest)[Dataset and snapshot](glossary.md#g-dataset)[Chunking](glossary.md#g-chunk)[Token](glossary.md#g-token)[p99 (the slowest 1%)](glossary.md#g-p99)[Calibration](glossary.md#g-calibration)[Fallback](glossary.md#g-fallback)
 
 We shipped the triage model as a FastAPI service in a Docker image. Six weeks later, on a Monday, the weekly accuracy check went from 0.89 to 0.69. Nobody had touched the model. Something upstream had touched the data. The model was innocent, and the monitoring was what proved it.
 
@@ -36,9 +38,9 @@ We shipped the triage model as a FastAPI service in a Docker image. Six weeks la
 
 ### Deploying: the service
 
-- **FastAPI** gives typed request and response schemas (Pydantic, so bad input becomes a 422, not a crash), automatic OpenAPI docs, and async support. Load the model *once* at startup in the lifespan hook, never per request.
+- **FastAPI** gives typed request and response schemas (Pydantic, so bad input becomes a 422, not a crash), automatic OpenAPI docs, and [async](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") support. Load the model *once* at startup in the lifespan hook, never per request.
 - **Endpoints:** `/predict`, `/health` for readiness and liveness probes, `/metrics` for Prometheus. Return the model version with every prediction.
-- **Log every prediction** with request ID, inputs, output and model version. That log is the raw material for drift detection and for joining labels later.
+- **Log every prediction** with request ID, inputs, output and model version. That log is the raw material for drift detection and for joining [labels](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") later.
 - **Docker:** a slim base image, pinned dependencies, a non-root user, a healthcheck, and the model pulled from the registry by version. Run behind uvicorn with a few workers, then on Kubernetes, ECS or Azure Container Apps with autoscaling, a load balancer and rolling or canary deploys.
 
 ### The code: the service
@@ -139,12 +141,12 @@ The Dockerfile is shown for completeness and wasn't built in this environment. T
 
 ### Kubernetes and production inference
 
-- **Deployment** runs N replicas of the image. **Service** and **Ingress** route traffic to them. **HorizontalPodAutoscaler** scales on CPU, requests per second or queue depth.
+- **Deployment** runs N replicas of the image. **Service** and **Ingress** route traffic to them. **HorizontalPodAutoscaler** scales on CPU, [requests per second](glossary.md#g-throughput "How many requests a system can handle in a given time.") or [queue](glossary.md#g-queue "A waiting line of tasks. When work arrives faster than it can be done, the queue grows, and so does the wait.") depth.
 - **Probes:** readiness (don't send traffic until the model has loaded) and liveness (restart if hung).
 - **Resources:** CPU and memory requests and limits, GPU nodes via node selectors and tolerations. Model weights come from the registry or a mounted volume, not baked into a 10 GB image.
 - **Config and secrets:** ConfigMaps for settings, Secrets (or a vault) for keys.
 - **Releases:** rolling updates, canaries (Argo Rollouts or a service mesh), instant rollback.
-- **Serving stacks:** KServe, Seldon, BentoML or Ray Serve wrap models with autoscaling and batching. Triton or vLLM serve GPU models and LLMs.
+- **Serving stacks:** KServe, Seldon, BentoML or Ray Serve wrap models with autoscaling and [batching](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently."). Triton or vLLM serve GPU models and [LLMs](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.").
 - **Online versus batch inference:** real-time APIs for decisions in the request path, and batch jobs (Spark, scheduled jobs) for nightly scoring that's cheaper and easier to monitor.
 
     # k8s/triage.yaml: the triage API on Kubernetes (illustrative, not applied here)
@@ -180,20 +182,20 @@ The Dockerfile is shown for completeness and wasn't built in this environment. T
 
 ### MLOps: CI/CD, versioning and lifecycle
 
-- **CI:** on every change, run unit tests for code, data tests (schema, ranges, null rates, for example with Great Expectations), model tests (metric gates on the frozen evaluation set, fairness and latency checks) and, for GenAI, the golden-set evaluation of prompts and retrieval.
-- **CD:** build the image, deploy to staging, run smoke tests, then shadow or canary to production with automatic rollback.
+- **CI:** on every change, run unit tests for code, data tests (schema, ranges, null rates, for example with Great Expectations), model tests (metric gates on the frozen evaluation set, fairness and latency checks) and, for GenAI, the golden-set evaluation of [prompts](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") and retrieval.
+- **CD:** build the image, deploy to staging, run smoke tests, then [shadow](glossary.md#g-abtest "An A/B test runs the old and new versions side by side on real traffic and compares outcomes. Shadow mode runs the new version silently alongside the old one, without acting on its answers.") or canary to production with automatic rollback.
 - **CT (continuous training):** retraining pipelines triggered by schedule or drift, passing the same gates as a human-made model.
-- **Versioning everything:** code (git), data (snapshots, Chapter 1), models (registry with stage tags), prompts and retrieval configs (versioned like code), and the lineage that links them.
-- **Observability:** metrics, logs and traces per request (OpenTelemetry), LLM traces with prompts, retrieved chunks and token counts, and dashboards with owners.
+- **Versioning everything:** code (git), data ([snapshots](glossary.md#g-dataset "A dataset is a table of past records the computer learns from. A snapshot is a copy of that table frozen at one moment, saved with its date, so it can never change afterwards."), Chapter 1), models (registry with stage tags), prompts and retrieval configs (versioned like code), and the lineage that links them.
+- **Observability:** metrics, logs and traces per request (OpenTelemetry), LLM traces with prompts, retrieved [chunks](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.") and [token](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.") counts, and dashboards with owners.
 
 ### Monitoring: four layers
 
-| Layer    | Watch                                                                                   | Tooling                                |
-|----------|-----------------------------------------------------------------------------------------|----------------------------------------|
-| System   | Latency p50/p99, error rate, throughput, CPU, memory, restarts                          | Prometheus + Grafana, cloud monitoring |
-| Data     | Schema, nulls, ranges; feature drift (PSI, KS) against training; training-serving skew  | Evidently, WhyLabs, custom jobs        |
-| Model    | Prediction distribution, flag rate, calibration; accuracy and PR-AUC once labels arrive | Scheduled evaluation jobs              |
-| Business | Leakage recovered, investigator hit rate                                                | Dashboards with owners                 |
+| Layer    | Watch                                                                                                                                                                                                                                     | Tooling                                |
+|----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
+| System   | Latency p50/[p99](glossary.md#g-p99 "The time within which 99% of requests finish. It shows the experience of the unluckiest customers, which an average hides."), error rate, throughput, CPU, memory, restarts                          | Prometheus + Grafana, cloud monitoring |
+| Data     | Schema, nulls, ranges; feature drift (PSI, KS) against training; training-serving skew                                                                                                                                                    | Evidently, WhyLabs, custom jobs        |
+| Model    | Prediction distribution, flag rate, [calibration](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?"); accuracy and PR-AUC once labels arrive | Scheduled evaluation jobs              |
+| Business | Leakage recovered, investigator hit rate                                                                                                                                                                                                  | Dashboards with owners                 |
 
 ### The maths of "what changed?"
 
@@ -209,7 +211,7 @@ The Dockerfile is shown for completeness and wasn't built in this environment. T
 - **Where?** Slice errors by segment: channel, region, product. Drops are rarely uniform.
 - **Data, concept or bug?** Compare the same feature online and offline for the same records (training-serving skew). If the inputs are stable but the errors rose, suspect concept drift.
 
-**Fix by cause.** A pipeline bug: roll back or hotfix the transform, backfill, and add a schema or range test so it can't recur. Data drift: retrain on recent data and check it holds. Concept drift: new labels, possibly new features, and a retraining cadence. Meanwhile, roll back to the last good model or fall back to rules if the business impact is high.
+**Fix by cause.** A pipeline bug: roll back or hotfix the transform, backfill, and add a schema or range test so it can't recur. Data drift: retrain on recent data and check it holds. Concept drift: new labels, possibly new features, and a retraining cadence. Meanwhile, roll back to the last good model or [fall back](glossary.md#g-fallback "A backup option the system switches to when the main one fails: another model, another provider or a saved answer.") to rules if the business impact is high.
 
 ```python
 # Accuracy dropped. Is it the data (P(x)), the world (P(y|x)), or our own pipeline?

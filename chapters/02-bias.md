@@ -4,7 +4,7 @@
 
 *Asked in: AI Eng · Round 1 · Q1 · Apple · R1 · Q3 · Core-18 · Q4 · Core-18 · Q5*
 
-> Explain the bias-variance tradeoff. How do you identify and address overfitting and underfitting?
+> Explain the bias-variance tradeoff. How do you identify and address [overfitting](glossary.md#g-overfitting "When a model learns the quirks of its training data so closely that it fails on new data. It has memorised rather than learned.") and underfitting?
 
 > How would you identify and fix overfitting in a production ML model?
 
@@ -22,7 +22,9 @@
 >
 > **My update for the tech lead, in plain language:** *The first model was memorising history rather than learning. I've switched to testing on a later period than it was trained on, and limited how complex the model can get. I'll know it's working if its scores on new data stay close to its scores on old data; a big gap means it's memorising again.*
 
-Our first triage model was a single deep decision tree. Training accuracy was 99.6%. On next month's claims it fell apart. It hadn't learned what suspicious looks like. It had memorised which claim IDs were suspicious last year, like a student who learns the past papers instead of the subject.
+New words in this chapter, explained in the glossary:[Overfitting (memorising)](glossary.md#g-overfitting)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Bias and variance](glossary.md#g-biasvar)[Precision and recall](glossary.md#g-precrec)[Regularisation](glossary.md#g-regularisation)[Retraining](glossary.md#g-retrain)[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Training, validation and test data](glossary.md#g-split)[Feature](glossary.md#g-feature)[Classification and regression](glossary.md#g-classreg)[Cross-validation](glossary.md#g-crossval)[Training, gradient and backpropagation](glossary.md#g-gradient)[Neural network](glossary.md#g-neural)
+
+Our first triage model was a single deep [decision tree](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes."). Training [accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.") was 99.6%. On next month's claims it fell apart. It hadn't learned what suspicious looks like. It had memorised which claim IDs were suspicious last year, like a student who learns the past papers instead of the subject.
 
 ![Procrustes' bed and Funes the Memorious](../art/bias.svg)
 
@@ -32,7 +34,7 @@ Our first triage model was a single deep decision tree. Training accuracy was 99
 
 ### The maths
 
-Imagine retraining your model on many different training sets drawn from the same world. At a point x, the expected squared error splits exactly into three parts:
+Imagine [retraining](glossary.md#g-retrain "Training a model again on more recent data so it keeps up with a changing world.") your model on many different training sets drawn from the same world. At a point x, the expected squared error splits exactly into three parts:
 
     E[(y − f̂(x))²] = (E[f̂(x)] − f(x))² + E[(f̂(x) − E[f̂(x)])²] + σ²
 
@@ -44,12 +46,12 @@ Imagine retraining your model on many different training sets drawn from the sam
 
 ### Diagnose, then treat
 
-| Symptom                                       | Diagnosis              | Treatment                                                                                        |
-|-----------------------------------------------|------------------------|--------------------------------------------------------------------------------------------------|
-| High train error, validation close to it      | Underfitting (bias)    | More capacity, better features, less regularisation, train longer, boosting                      |
-| Low train error, much higher validation error | Overfitting (variance) | More data, regularisation (L1/L2, dropout), simpler model, early stopping, bagging, augmentation |
-| Validation curve still falling as data grows  | Variance-limited       | Collecting data will pay off                                                                     |
-| Both curves flat and high as data grows       | Bias-limited           | More data won't help. Change the model or the features.                                          |
+| Symptom                                                                                                                                                                                                                                     | Diagnosis              | Treatment                                                                                                                                                                                                                                        |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| High train error, [validation](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test).") close to it | Underfitting (bias)    | More capacity, better [features](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features."), less regularisation, train longer, boosting |
+| Low train error, much higher validation error                                                                                                                                                                                               | Overfitting (variance) | More data, regularisation (L1/L2, dropout), simpler model, early stopping, bagging, augmentation                                                                                                                                                 |
+| Validation curve still falling as data grows                                                                                                                                                                                                | Variance-limited       | Collecting data will pay off                                                                                                                                                                                                                     |
+| Both curves flat and high as data grows                                                                                                                                                                                                     | Bias-limited           | More data won't help. Change the model or the features.                                                                                                                                                                                          |
 
 Your main tool is the **learning curve**: train and validation error plotted against training-set size, alongside the **validation curve** against a complexity knob.
 
@@ -115,17 +117,17 @@ The decomposition tells you which lever to pull: capacity for bias, data or regu
 **Where it breaks**
 
 - Very over-parameterised deep networks can show "double descent", where test error falls again past the interpolation point, so the classic U is not universal.
-- The clean formula is for squared error. Classification losses decompose less neatly.
+- The clean formula is for squared error. [Classification](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") losses decompose less neatly.
 
 **How you'd know it's getting worse**
 
 - A growing train/validation gap across retrains.
 - Performance that drops on each new month versus a stable backtest.
-- High variance of the metric across seeds or folds.
+- High variance of the metric across seeds or [folds](glossary.md#g-crossval "Testing a model several times on different slices of the data and averaging, so one lucky or unlucky slice doesn't decide the result.").
 
 ### 🎤 Say it in the room
 
-> "Expected error splits into bias squared, variance and irreducible noise. Bias means the model is systematically wrong because it's too simple. Variance means it's unstable because it fits the noise. I diagnose with learning curves. If train and validation error are both high and close together, it's bias, so I add capacity or features. If train is low and validation is much higher, it's variance, so I add data, regularise, simplify, stop early or bag. Bagging cuts variance and boosting cuts bias, which is why random forests and gradient boosting fail in opposite ways. One caveat: huge neural networks can show double descent, so I trust validation curves over the textbook U."
+> "Expected error splits into bias squared, variance and irreducible noise. Bias means the model is systematically wrong because it's too simple. Variance means it's unstable because it fits the noise. I diagnose with learning curves. If train and validation error are both high and close together, it's bias, so I add capacity or features. If train is low and validation is much higher, it's variance, so I add data, regularise, simplify, stop early or bag. Bagging cuts variance and boosting cuts bias, which is why random forests and [gradient](glossary.md#g-gradient "Training is the repeated process of making a prediction, measuring the mistake and nudging the model to do better. The gradient says which direction to nudge each setting. Backpropagation is how a neural network works that out for every layer.") boosting fail in opposite ways. One caveat: huge [neural networks](glossary.md#g-neural "A model made of many layers of simple calculations, loosely inspired by the brain. Each layer transforms its inputs a little, and together they can learn very complex patterns.") can show double descent, so I trust validation curves over the textbook U."
 
 ### Follow-ups they'll ask
 

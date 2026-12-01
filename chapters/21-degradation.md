@@ -4,19 +4,19 @@
 
 *Asked in: PwC · Stage 1 · Q7 · PwC · Stage 2 · Q4 · Accenture GenAI · R2 · Q10 · Accenture AI/ML · R2 · Q6 · Accenture AI/ML · R2 · Q7 · Apple · R2 · Q5 · Core-18 · Q14*
 
-> How do you evaluate a RAG system and spot performance degradation in a pipeline that was previously working?
+> How do you evaluate a [RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references.") system and spot performance degradation in a pipeline that was previously working?
 
-> Debug a RAG system whose answer quality dropped after new documents were added. Trace the issue across ingestion, retrieval, reranking, and generation.
+> Debug a RAG system whose answer quality dropped after new documents were added. Trace the issue across ingestion, retrieval, [reranking](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top."), and generation.
 
-> How can a graph database help in RAG evaluation? Design an evaluation pipeline to detect hallucinations and retrieval failures.
+> How can a graph database help in RAG evaluation? Design an evaluation pipeline to detect [hallucinations](glossary.md#g-hallucination "When an AI model states something false with confidence, often a plausible-sounding detail it made up.") and retrieval failures.
 
-> How would you evaluate an LLM application and detect hallucinations?
+> How would you evaluate an [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") application and detect hallucinations?
 
 > **📁 The case file · Chapter 21** · claims stage: **Investigate**
 >
 > **The business problem:** After 3,000 new 2027 policy wordings were loaded, adjusters said answers felt "off" and some quoted the 2026 wordings.
 >
-> **What this chapter builds:** A step-by-step way to find which part of the system caused the drop, using a fixed set of test questions with known answers, and a fix at the source (labelling each document with its policy year and removing near-duplicates).
+> **What this chapter builds:** A step-by-step way to find which part of the system caused the drop, using a [fixed set of test questions](glossary.md#g-golden "A fixed collection of test questions with known correct answers, used to measure an AI system every time something changes.") with known answers, and a fix at the source (labelling each document with its policy year and removing near-duplicates).
 >
 > **Goes in → comes out:** A quality complaint → the cause found and a test that stops it recurring
 >
@@ -25,6 +25,8 @@
 > **Next:** Part III, Chapter 22: deciding what to do with a claim.
 >
 > **My update for the tech lead, in plain language:** *Answer quality dropped during the 2027 policy renewals. Using our fixed test questions, I traced it to old and new versions of documents competing in search, and fixed it at the source by labelling documents by year and removing near-duplicates. The test questions now run automatically on every change, so we'd catch a repeat early.*
+
+New words in this chapter, explained in the glossary:[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Reranker and top-k](glossary.md#g-rerank)[Hallucination](glossary.md#g-hallucination)[Large language model (LLM)](glossary.md#g-llm)[Golden set (evaluation set)](glossary.md#g-golden)[Classification and regression](glossary.md#g-classreg)[Chunking](glossary.md#g-chunk)[Precision and recall](glossary.md#g-precrec)[Label (outcome)](glossary.md#g-label)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Calibration](glossary.md#g-calibration)[Latency](glossary.md#g-latency)[Token](glossary.md#g-token)[Drift](glossary.md#g-drift)[Reinforcement learning, reward and policy](glossary.md#g-rl)[Parsing](glossary.md#g-parse)[Prompt and prompt engineering](glossary.md#g-prompt)[Dataset and snapshot](glossary.md#g-dataset)[Vector database and index](glossary.md#g-vectordb)[Embedding](glossary.md#g-embedding)[Batching](glossary.md#g-batching)[Search by meaning and keyword search (hybrid search)](glossary.md#g-semantic)[Monitoring and alerts](glossary.md#g-monitoring)[Deployment, container and Docker](glossary.md#g-deploy)
 
 In November, legal uploaded 3,000 renewal wordings for 2027. By Friday adjusters said answers felt "off", and some quoted 2026 clauses. Nothing in the code had changed. Everything in the data had. This is the most common way production RAG breaks, and the most common interview scenario.
 
@@ -36,31 +38,31 @@ In November, legal uploaded 3,000 renewal wordings for 2027. By Friday adjusters
 
 ### Evaluate each stage separately
 
-| Stage      | Metric                                                                                                       | Needs                                                      |
-|------------|--------------------------------------------------------------------------------------------------------------|------------------------------------------------------------|
-| Retrieval  | Recall@k, MRR, NDCG, context precision                                                                       | Golden questions with labelled source chunks               |
-| Reranking  | Recall@context-k, rank of the gold chunk                                                                     | The same golden set                                        |
-| Generation | Faithfulness (grounded in context), answer relevance, correctness against a reference, citation accuracy     | Reference answers; an LLM judge calibrated on human labels |
-| Online     | Thumbs-down and escalation rate, "Not found" rate, latency, tokens per answer, top-1 similarity distribution | Logs of every request                                      |
+| Stage      | Metric                                                                                                                                                                                                                                                                                                                                                                    | Needs                                                                                                                                                                                                        |
+|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Retrieval  | [Recall@k](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged."), MRR, NDCG, context precision                                                                                                                                                                                             | Golden questions with [labelled](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") source chunks                                              |
+| Reranking  | Recall@context-k, rank of the gold chunk                                                                                                                                                                                                                                                                                                                                  | The same golden set                                                                                                                                                                                          |
+| Generation | Faithfulness (grounded in context), answer relevance, correctness against a reference, citation [accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.")                                                                            | Reference answers; an LLM judge [calibrated](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") on human labels |
+| Online     | Thumbs-down and escalation rate, "Not found" rate, [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer."), [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.") per answer, top-1 similarity distribution | Logs of every request                                                                                                                                                                                        |
 
     MRR = (1/|Q|) Σ 1 / rank_q   ·   PSI = Σ (aᵢ − eᵢ) ln(aᵢ / eᵢ)
 
-*MRR rewards finding the gold chunk early. PSI on score or query distributions flags drift: above 0.25 is a significant shift.*
+*MRR [rewards](glossary.md#g-rl "Learning to make a sequence of decisions by trying actions and seeing their results. The reward is the score for each outcome; the policy is the learned rule for what to do in each situation.") finding the gold chunk early. PSI on score or query distributions flags drift: above 0.25 is a significant shift.*
 
-Frameworks such as RAGAS, DeepEval or TruLens compute these. The golden set and the per-stage breakdown are what make the numbers actionable. Run them in CI on every change to the parser, chunker, embedder, prompt or model, and nightly on a sample of real traffic, so degradation shows up as a red build rather than as complaints.
+Frameworks such as RAGAS, DeepEval or TruLens compute these. The golden set and the per-stage breakdown are what make the numbers actionable. Run them in CI on every change to the [parser](glossary.md#g-parse "Reading a document's structure correctly: which parts are headings, paragraphs, tables and figures, and in what order."), chunker, embedder, [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") or model, and nightly on a sample of real traffic, so degradation shows up as a red build rather than as complaints.
 
 ### Debugging: follow the gold chunk through the pipeline
 
-Take golden questions that used to pass. For each one, record whether its correct chunk survives each stage, then compare with the last good snapshot of the index (Chapter 1's immutable snapshots pay for themselves here). The first stage where survival drops is where to look.
+Take golden questions that used to pass. For each one, record whether its correct chunk survives each stage, then compare with the last good [snapshot](glossary.md#g-dataset "A dataset is a table of past records the computer learns from. A snapshot is a copy of that table frozen at one moment, saved with its date, so it can never change afterwards.") of the [index](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast.") (Chapter 1's immutable snapshots pay for themselves here). The first stage where survival drops is where to look.
 
 *Gold-chunk survival before → after the upload: retrieved@30 100% → 100%, reranked@5 100% → 73%, in prompt 100% → 55%, cited 100% → 55%.*
 
-| Stage      | What new documents typically break                                                                                                                                                                                   | Check and fix                                                                                                     |
-|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
-| Ingestion  | Scanned PDFs with no text; a new template that breaks parsing; boilerplate pages; missing version and date metadata; a different chunker config; a **different embedding model version** mixed into the index        | Parse stats per batch, empty or short chunk counts, an embedding-version census, re-ingest with the pinned config |
-| Retrieval  | Near-duplicates and superseded versions crowd the top k; generic text (tables of contents, T&Cs) matches everything; BM25 statistics shift; ANN recall falls as the index grows (ef_search too low); filters missing | Dedupe (MinHash), a "latest version" filter, MMR, ANN recall against exact search, raise ef_search                |
-| Reranking  | Longer new chunks truncated at the reranker's maximum length; duplicates scored identically and filling the shortlist; shortlist too small                                                                           | Rank of the gold chunk before and after rerank, chunk-length check, dedupe before rerank                          |
-| Generation | Context overflow and truncation; conflicting versions confuse the model; prompt doesn't mention recency; citations point to the old wording                                                                          | Prompt token counts, version-aware prompt ("prefer the latest effective date"), faithfulness on the failing set   |
+| Stage      | What new documents typically break                                                                                                                                                                                                                                                                                                                                                                                       | Check and fix                                                                                                                                                                                                                                          |
+|------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Ingestion  | Scanned PDFs with no text; a new template that breaks parsing; boilerplate pages; missing version and date metadata; a different chunker config; a **different [embedding](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") model version** mixed into the index                                           | Parse stats per [batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently."), empty or short chunk counts, an embedding-version census, re-ingest with the pinned config |
+| Retrieval  | Near-duplicates and superseded versions crowd the top k; generic text (tables of contents, T&Cs) matches everything; [BM25](glossary.md#g-semantic "Search by meaning finds text that says the same thing in different words. Keyword search finds exact words and codes. Hybrid search runs both and combines the results.") statistics shift; ANN recall falls as the index grows (ef_search too low); filters missing | Dedupe (MinHash), a "latest version" filter, MMR, ANN recall against exact search, raise ef_search                                                                                                                                                     |
+| Reranking  | Longer new chunks truncated at the reranker's maximum length; duplicates scored identically and filling the shortlist; shortlist too small                                                                                                                                                                                                                                                                               | Rank of the gold chunk before and after rerank, chunk-length check, dedupe before rerank                                                                                                                                                               |
+| Generation | Context overflow and truncation; conflicting versions confuse the model; prompt doesn't mention recency; citations point to the old wording                                                                                                                                                                                                                                                                              | Prompt token counts, version-aware prompt ("prefer the latest effective date"), faithfulness on the failing set                                                                                                                                        |
 
 ### The code
 
@@ -196,7 +198,7 @@ Measuring each stage against a fixed set of test questions turns "it feels worse
 
 - Automatic quality checks before every change goes live.
 - A few test questions run every night.
-- Alerts when the kinds of questions or search results shift.
+- [Alerts](glossary.md#g-monitoring "Continuously measuring a live system, its inputs and its results, with alerts when something moves outside the normal range.") when the kinds of questions or search results shift.
 - 'Not found' and thumbs-down rates by document collection.
 
 #### ⚙️ The technical version, for the interview
@@ -214,7 +216,7 @@ Per-stage metrics on a fixed golden set turn "it feels worse" into "reranker rec
 **How you'd know it's getting worse**
 
 - CI gates on recall@k and faithfulness.
-- Nightly canary questions.
+- Nightly [canary](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") questions.
 - PSI alerts on top-1 similarity and query embeddings.
 - "Not found" and thumbs-down rates by document collection.
 

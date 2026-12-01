@@ -2,9 +2,9 @@
 
 # Chapter 14 · Seeing the damage: multimodal models
 
-*Asked in: AIMLInterviews · multimodal & physical AI*
+*Asked in: & physical AI*
 
-> From the AIMLInterviews 2026 question list: How does a VLM combine a vision encoder with an LLM? What is a VLA model? How do diffusion and autoregressive generation differ? What is classifier-free guidance?
+> From the AIMLInterviews 2026 question list: How does a VLM combine a vision encoder with an [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.")? What is a VLA model? How do diffusion and autoregressive generation differ? What is classifier-free guidance?
 
 > **📁 The case file · Chapter 14** · claims stage: **Read**
 >
@@ -20,6 +20,8 @@
 >
 > **My update for the tech lead, in plain language:** *I've added a model that reads damage photos alongside the text. It's useful for checking information is consistent, but it can misread numbers, so anything it extracts is marked as 'read from an image' and checked against the text where possible.*
 
+New words in this chapter, explained in the glossary:[Multimodal model, OCR and vision-language model](glossary.md#g-multimodal)[Large language model (LLM)](glossary.md#g-llm)[Classification and regression](glossary.md#g-classreg)[Token](glossary.md#g-token)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Batching](glossary.md#g-batching)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Quantisation and distillation](glossary.md#g-quantisation)[Prompt and prompt engineering](glossary.md#g-prompt)[Label (outcome)](glossary.md#g-label)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Embedding](glossary.md#g-embedding)[Parsing](glossary.md#g-parse)[Hallucination](glossary.md#g-hallucination)
+
 Claimants upload photos: a ceiling stain, a scorched kitchen, a smashed window. Adjusters wanted the photos checked against the written claim ("does this look like storm damage?"), and the charts in loss reports read without retyping. Text-only models were half-blind. Multimodal models put images and words in the same space.
 
 ![The Shield of Achilles](../art/multimodal.svg)
@@ -30,8 +32,8 @@ Claimants upload photos: a ceiling stain, a scorched kitchen, a smashed window. 
 
 ### How vision meets language
 
-- **Contrastive dual encoders (CLIP, SigLIP):** an image encoder and a text encoder trained so matching pairs land close together. That enables zero-shot classification ("a photo of fire damage") and image–text search.
-- **Vision-language models (VLMs):** vision encoder → projector → LLM. Image patches become "visual tokens" the LLM reads alongside text (LLaVA-style). They're trained by image–text pre-training, then visual instruction tuning. Tasks: VQA, captioning, OCR and document understanding, charts and UIs, grounding.
+- **Contrastive dual encoders (CLIP, SigLIP):** an image encoder and a text encoder trained so matching pairs land close together. That enables zero-shot [classification](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") ("a photo of fire damage") and image–text search.
+- **Vision-language models (VLMs):** vision encoder → projector → LLM. Image patches become "visual [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.")" the LLM reads alongside text (LLaVA-style). They're trained by image–text [pre-training](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model."), then visual instruction tuning. Tasks: VQA, captioning, OCR and document understanding, charts and UIs, grounding.
 - **Other fusion styles:** cross-attention into a frozen LLM (Flamingo-style), early versus late fusion, and native "omni" models trained on all modalities together.
 - **Vision-language-action (VLA) models:** the same idea, but the output is robot actions, either as discrete action tokens or through a continuous diffusion or flow-matching head. This is the "physical AI" frontier: manipulation and general-purpose robot policies.
 
@@ -39,19 +41,19 @@ Claimants upload photos: a ceiling stain, a scorched kitchen, a smashed window. 
 
     L = ½ [ CE(softmax(S/τ), I) + CE(softmax(Sᵀ/τ), I) ],   S = image · textᵀ
 
-*CLIP's symmetric contrastive loss: in a batch of B pairs, the B matching pairs sit on the diagonal, and every other pairing is a negative.*
+*CLIP's symmetric contrastive loss: in a [batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently.") of B pairs, the B matching pairs sit on the diagonal, and every other pairing is a negative.*
 
 ### Generating images: diffusion versus autoregressive
 
-|            | Diffusion / flow matching                                                         | Autoregressive                                       |
-|------------|-----------------------------------------------------------------------------------|------------------------------------------------------|
-| How        | Learn to remove noise step by step (or learn a velocity field from noise to data) | Tokenise the image (VQ), predict the tokens in order |
-| Strengths  | Image and video quality; parallel refinement                                      | Unifies with LLMs; exact likelihood                  |
-| Weaknesses | Many steps (distillation and consistency models reduce them)                      | Slow token-by-token generation; tokeniser artefacts  |
+|            | Diffusion / flow matching                                                                                                                                                                                                                                           | Autoregressive                                       |
+|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------|
+| How        | Learn to remove noise step by step (or learn a velocity field from noise to data)                                                                                                                                                                                   | Tokenise the image (VQ), predict the tokens in order |
+| Strengths  | Image and video quality; [parallel](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") refinement | Unifies with LLMs; exact likelihood                  |
+| Weaknesses | Many steps ([distillation](glossary.md#g-quantisation "Two ways to make a model smaller and faster. Quantisation stores its numbers with less precision. Distillation trains a small model to copy a big one.") and consistency models reduce them)                 | Slow token-by-token generation; tokeniser artefacts  |
 
     ε̂ = ε(x_t, ∅) + w · (ε(x_t, c) − ε(x_t, ∅))
 
-*Classifier-free guidance: run the denoiser with and without the prompt c, and push further in the direction the prompt suggests. Larger w gives more faithful but less diverse images.*
+*Classifier-free guidance: run the denoiser with and without the [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") c, and push further in the direction the prompt suggests. Larger w gives more faithful but less diverse images.*
 
 ### The code
 
@@ -110,7 +112,7 @@ Putting images and text in one shared space makes comparing and searching across
 
 **How you'd know it's getting worse**
 
-- Accuracy on a set of images with known correct answers.
+- [Accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.") on a set of images with known correct answers.
 - Whether numbers read from images agree with the source tables.
 - How many images look artificially generated.
 - Processing cost per document.
@@ -119,11 +121,11 @@ Putting images and text in one shared space makes comparing and searching across
 
 **Why this**
 
-One embedding space for photos and text makes zero-shot checks and cross-modal search cheap. A VLM reads charts and scanned forms that text parsers miss (Chapter 13).
+One [embedding](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") space for photos and text makes zero-shot checks and cross-modal search cheap. A VLM reads charts and scanned forms that text [parsers](glossary.md#g-parse "Reading a document's structure correctly: which parts are headings, paragraphs, tables and figures, and in what order.") miss (Chapter 13).
 
 **Where it breaks**
 
-- VLMs hallucinate details in images and misread numbers in charts: validate against text.
+- VLMs [hallucinate](glossary.md#g-hallucination "When an AI model states something false with confidence, often a plausible-sounding detail it made up.") details in images and misread numbers in charts: validate against text.
 - Photos can be manipulated or AI-generated, so add provenance and forensics checks.
 - Images are token-expensive.
 - Domain shift (insurance photos aren't web photos).

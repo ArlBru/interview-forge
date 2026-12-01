@@ -4,13 +4,13 @@
 
 *Asked in: PwC · Stage 2 · Q3 · Wipro · Round 1 · Q3 · Accenture GenAI · R1 · Q6 · Accenture GenAI · R2 · Q9 · Accenture AI/ML · R1 · Q4 · Accenture AI/ML · R1 · Q7 · Apple · R2 · Q2*
 
-> Write Python for a document chunking and embedding pipeline, then justify the chunking strategy and retrieval approach.
+> Write Python for a document [chunking](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.") and [embedding](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") pipeline, then justify the chunking strategy and retrieval approach.
 
-> How do you decide chunk size and chunk overlap in a RAG pipeline?
+> How do you decide chunk size and chunk overlap in a [RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references.") pipeline?
 
-> Vector search vs keyword search vs hybrid search? What are the different retrieval strategies?
+> Vector search vs [keyword search](glossary.md#g-semantic "Search by meaning finds text that says the same thing in different words. Keyword search finds exact words and codes. Hybrid search runs both and combines the results.") vs hybrid search? What are the different retrieval strategies?
 
-> How would you improve retrieval accuracy? Why choose hybrid (BM25 + FAISS) over pure vector search?
+> How would you improve retrieval [accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.")? Why choose hybrid (BM25 + FAISS) over pure vector search?
 
 > **📁 The case file · Chapter 15** · claims stage: **Read**
 >
@@ -26,7 +26,9 @@
 >
 > **My update for the tech lead, in plain language:** *A wrong answer came from a condition being cut in half when we split the documents. I now split along section and clause boundaries and combine two kinds of search, one by meaning and one by exact reference numbers. I tested the settings on a set of questions with known answers rather than picking them by convention.*
 
-Our first chunker cut every 1,000 characters. One chunk ended with "Gradual seepage is excluded" and the next began "unless notified within 14 days". The retriever found the first half, and the LLM confidently told an adjuster the claim wasn't covered. Chunk boundaries are meaning boundaries, so choose them on purpose.
+New words in this chapter, explained in the glossary:[Chunking](glossary.md#g-chunk)[Embedding](glossary.md#g-embedding)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Search by meaning and keyword search (hybrid search)](glossary.md#g-semantic)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Large language model (LLM)](glossary.md#g-llm)[Token](glossary.md#g-token)[Golden set (evaluation set)](glossary.md#g-golden)[Prompt and prompt engineering](glossary.md#g-prompt)[Precision and recall](glossary.md#g-precrec)[Calibration](glossary.md#g-calibration)[Data leakage](glossary.md#g-leakage)[Vector database and index](glossary.md#g-vectordb)[Model routing](glossary.md#g-routing)[Reranker and top-k](glossary.md#g-rerank)[Parsing](glossary.md#g-parse)[Batching](glossary.md#g-batching)[Caching](glossary.md#g-cache)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[API, service and rate limit](glossary.md#g-api)[Idempotency](glossary.md#g-idempotency)[A/B test and shadow mode](glossary.md#g-abtest)
+
+Our first chunker cut every 1,000 characters. One chunk ended with "Gradual seepage is excluded" and the next began "unless notified within 14 days". The retriever found the first half, and the [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") confidently told an adjuster the claim wasn't covered. Chunk boundaries are meaning boundaries, so choose them on purpose.
 
 ![The Bayeux Tapestry](../art/chunking.svg)
 
@@ -37,7 +39,7 @@ Our first chunker cut every 1,000 characters. One chunk ended with "Gradual seep
 ### The strategy, and why
 
 - **Structure first.** Split on headings, then paragraphs, then sentences, never mid-sentence. Documents already tell you where ideas end.
-- **Size: about 200–400 tokens**, tuned on a golden set. Smaller is more precise to retrieve but loses context. Larger has more context but blurs the embedding and wastes prompt tokens.
+- **Size: about 200–400 [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.")**, tuned on a [golden set](glossary.md#g-golden "A fixed collection of test questions with known correct answers, used to measure an AI system every time something changes."). Smaller is more precise to retrieve but loses context. Larger has more context but blurs the embedding and wastes [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") tokens.
 - **Overlap of about 10–15%**, plus the section title carried into each piece, so a condition split across a boundary appears in both halves.
 - **Tables split by rows**, with the header repeated in every piece. A row without its column names is noise.
 - **Rich metadata**: doc, pages, section, version, date and ACL. That's what makes filtering and citations possible.
@@ -48,7 +50,7 @@ Our first chunker cut every 1,000 characters. One chunk ended with "Gradual seep
 - **Start from the question type.** Factoid lookups ("what's the excess?") favour small chunks (128–256 tokens). Explanatory or multi-clause questions favour larger ones (512 or more), or parent–child retrieval.
 - **Respect the limits.** Chunk size must fit the embedder's maximum input (often 512 tokens), and context k × chunk size must fit the LLM's token budget.
 - **Overlap** insures against splitting a fact across a boundary. Too little and conditions get orphaned. Too much and you get duplicate hits filling the top k, plus more storage and embedding cost. 10–20% is the usual range, and it matters less if you split on sentence boundaries.
-- **Then measure.** Grid-search size {256, 384, 512} × overlap {0, 10%, 20%} on the golden set. Pick by recall@k and answer faithfulness, then by cost.
+- **Then measure.** Grid-search size {256, 384, 512} × overlap {0, 10%, 20%} on the golden set. Pick by [recall@k](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged.") and answer faithfulness, then by cost.
 
 ### The retrieval, and why
 
@@ -57,26 +59,26 @@ Insurance text has two kinds of query. "Is seepage covered?" is a paraphrase pro
     BM25(q, d) = Σ_t IDF(t) · f(t,d)(k₁+1) / (f(t,d) + k₁(1 − b + b·|d|/avgdl))
      RRF(d) = Σ_{r ∈ retrievers} 1 / (k + rank_r(d)),   k = 60
 
-*Reciprocal Rank Fusion (Cormack et al., 2009): robust, needs no score calibration.*
+*Reciprocal Rank Fusion (Cormack et al., 2009): robust, needs no score [calibration](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?").*
 
 ### Vector versus keyword versus hybrid search
 
-|          | Keyword (BM25)                                 | Vector (dense)                       | Hybrid                              |
-|----------|------------------------------------------------|--------------------------------------|-------------------------------------|
-| Matches  | Exact terms, weighted by rarity                | Meaning, paraphrase, other languages | Both, fused by rank                 |
-| Wins on  | IDs, codes, names, clause numbers, rare jargon | Natural-language questions, synonyms | Mixed enterprise queries            |
-| Fails on | Synonyms ("leak" vs "escape of water")         | Exact identifiers, negation, numbers | Costs two indexes and fusion tuning |
+|          | Keyword (BM25)                                                                                                                                                                                                          | Vector (dense)                       | Hybrid                                                                                                                                                                                                     |
+|----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Matches  | Exact terms, weighted by rarity                                                                                                                                                                                         | Meaning, paraphrase, other languages | Both, fused by rank                                                                                                                                                                                        |
+| Wins on  | IDs, codes, names, clause numbers, rare jargon                                                                                                                                                                          | Natural-language questions, synonyms | Mixed enterprise queries                                                                                                                                                                                   |
+| Fails on | Synonyms ("[leak](glossary.md#g-leakage "When information that won't be available at prediction time sneaks into training, so the model looks far better in testing than it will in real life.")" vs "escape of water") | Exact identifiers, negation, numbers | Costs two [indexes](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast.") and fusion tuning |
 
 ### Retrieval strategies
 
-- **Query side:** rewriting and condensing follow-ups (Chapter 25), multi-query (several phrasings, results unioned), HyDE (embed a hypothetical answer), self-query (the LLM extracts metadata filters: "2026 household policies"), routing by query type.
+- **Query side:** rewriting and condensing follow-ups (Chapter 25), multi-query (several phrasings, results unioned), HyDE (embed a hypothetical answer), self-query (the LLM extracts metadata filters: "2026 household policies"), [routing](glossary.md#g-routing "Sending each request to the cheapest model that can handle it well, and only the hard ones to the expensive model.") by query type.
 - **Index side:** hybrid BM25 + dense, metadata filtering, parent–child (retrieve small, return the parent section), sentence-window, multi-vector (summaries or questions per chunk), graph-based retrieval (GraphRAG: entities and relations for multi-hop questions).
-- **Result side:** cross-encoder reranking (Chapter 17), MMR for diversity, contextual compression (keep only the relevant sentences), deduplication.
+- **Result side:** cross-encoder [reranking](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.") (Chapter 17), MMR for diversity, contextual compression (keep only the relevant sentences), deduplication.
 
 ### Improving retrieval accuracy, in order of bang for buck
 
 - Measure first: a golden set with recall@k and MRR, so every change is a number, not a feeling.
-- Fix parsing and chunking (Chapters 13 and 15): most "retrieval" failures start there.
+- Fix [parsing](glossary.md#g-parse "Reading a document's structure correctly: which parts are headings, paragraphs, tables and figures, and in what order.") and chunking (Chapters 13 and 15): most "retrieval" failures start there.
 - Add BM25 to make it hybrid, then a cross-encoder reranker.
 - Add metadata (version, date, product) and filter on it.
 - Rewrite queries: condense follow-ups, multi-query or HyDE for vague questions.
@@ -85,7 +87,7 @@ Insurance text has two kinds of query. "Is seepage covered?" is a paraphrase pro
 
 ### Embedding generation in production
 
-Batch the texts (hundreds per call), count tokens and truncate to the model's limit, normalise vectors if using cosine, cache by content hash so unchanged chunks are never re-embedded, store the model name and version with every vector, use async calls with rate limiting for APIs or GPU batching for self-hosted models, and backfill in idempotent jobs.
+[Batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently.") the texts (hundreds per call), count tokens and truncate to the model's limit, normalise vectors if using cosine, [cache](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") by content hash so unchanged chunks are never re-embedded, store the model name and version with every vector, use [async](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") calls with [rate limiting](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429).") for APIs or GPU batching for self-hosted models, and backfill in [idempotent](glossary.md#g-idempotency "Designing an action so that doing it twice has the same effect as doing it once. Essential when requests may be retried.") jobs.
 
 ### The code
 
@@ -233,7 +235,7 @@ Structure-aware chunks keep each claim of meaning intact. Hybrid retrieval with 
 ### Follow-ups they'll ask
 
 Semantic chunking?  
-It splits where consecutive sentence embeddings diverge. It can help unstructured text, but it costs embedding calls and the gains vary. I'd A/B it on the golden set rather than assume.
+It splits where consecutive sentence embeddings diverge. It can help unstructured text, but it costs embedding calls and the gains vary. I'd [A/B](glossary.md#g-abtest "An A/B test runs the old and new versions side by side on real traffic and compares outcomes. Shadow mode runs the new version silently alongside the old one, without acting on its answers.") it on the golden set rather than assume.
 
 Why not one huge chunk per section?  
 The embedding averages many ideas and matches nothing sharply, and you pay for irrelevant tokens. Retrieve small, read big (parent–child) gets both.

@@ -2,7 +2,7 @@
 
 # Chapter 24 · An agent that knows when to stop and ask
 
-*Asked in: PwC · Stage 2 · Q1 · PwC · Stage 1 · Q4 · Accenture GenAI · R2 · Q13 · Accenture AI/ML · R1 · Q1 · Apple · R3 · Q1 · Tutorial · build an agent from scratch*
+*Asked in: PwC · Stage 2 · Q1 · PwC · Stage 1 · Q4 · Accenture GenAI · R2 · Q13 · Accenture AI/ML · R1 · Q1 · Apple · R3 · Q1 · from scratch*
 
 > Explain an agentic AI architecture, why you used LangGraph or LangChain, and what alternatives you considered.
 
@@ -10,13 +10,13 @@
 
 > Explain LangChain and its architecture. How would you build an AI agent using LangGraph?
 
-> Design a distributed multi-agent system processing 100K+ concurrent workflows, with idempotency, state consistency, fault recovery and exactly-once business effects despite retries and partial failures.
+> Design a distributed multi-agent system processing 100K+ [concurrent](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") workflows, with [idempotency](glossary.md#g-idempotency "Designing an action so that doing it twice has the same effect as doing it once. Essential when requests may be retried."), state consistency, fault recovery and exactly-once business effects despite [retries](glossary.md#g-retry "Retrying repeats a failed request. Backoff waits longer between each retry. A circuit breaker stops sending requests altogether for a while when a service is clearly down.") and partial failures.
 
 > **📁 The case file · Chapter 24** · claims stage: **Decide & act**
 >
 > **The business problem:** For claims over £50,000 nothing may happen until an adjuster approves, and that approval may take minutes or days.
 >
-> **What this chapter builds:** An AI assistant that carries out the routine steps (looking up the policy, scoring the claim, finding similar cases, drafting a recommendation), then stops and waits for a person to approve. The waiting state is saved, so nothing is lost if a server restarts.
+> **What this chapter builds:** An AI assistant that carries out the routine steps (looking up the policy, scoring the claim, finding similar cases, drafting a recommendation), then stops and waits for a person to approve. The [waiting state is saved](glossary.md#g-checkpoint "Saving the exact state of a task partway through, so it can pause and resume later, even after a restart."), so nothing is lost if a server restarts.
 >
 > **Goes in → comes out:** A new claim → a reviewed, approved and fully logged decision
 >
@@ -26,7 +26,9 @@
 >
 > **My update for the tech lead, in plain language:** *The assistant now does the routine steps on its own and then stops for an adjuster before anything above £50,000 goes ahead. The waiting state is saved, so a restart doesn't lose anything or repeat an action. I chose a tool built for pause-and-resume over a simpler script because approvals can take days.*
 
-The final piece: an assistant that takes a new claim, looks up the policy (RAG), scores it (the triage model), searches similar claims, drafts a recommendation, and, for anything over £50,000, *waits* for an adjuster to approve before anything happens. The waiting is the hard part. A human might answer in four minutes or four days, and the server may restart in between.
+New words in this chapter, explained in the glossary:[AI agent, tools and human-in-the-loop](glossary.md#g-agent)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Idempotency](glossary.md#g-idempotency)[Retry, backoff and circuit breaker](glossary.md#g-retry)[Checkpoint and durable state](glossary.md#g-checkpoint)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Large language model (LLM)](glossary.md#g-llm)[API, service and rate limit](glossary.md#g-api)[Model routing](glossary.md#g-routing)[Guardrails](glossary.md#g-guardrails)[Feature](glossary.md#g-feature)[Batching](glossary.md#g-batching)[Prompt and prompt engineering](glossary.md#g-prompt)[Parsing](glossary.md#g-parse)[Embedding](glossary.md#g-embedding)[Vector database and index](glossary.md#g-vectordb)[BERT and GPT (two kinds of language model)](glossary.md#g-bert)[Chunking](glossary.md#g-chunk)[Calibration](glossary.md#g-calibration)[Training, gradient and backpropagation](glossary.md#g-gradient)[Queue](glossary.md#g-queue)[Latency](glossary.md#g-latency)
+
+The final piece: an assistant that takes a new claim, looks up the policy ([RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references.")), scores it (the triage model), searches similar claims, drafts a recommendation, and, for anything over £50,000, *waits* for an adjuster to approve before anything happens. The waiting is the hard part. A human might answer in four minutes or four days, and the server may restart in between.
 
 ![The Sorcerer's Apprentice](../art/agents.svg)
 
@@ -36,13 +38,13 @@ The final piece: an assistant that takes a new claim, looks up the policy (RAG),
 
 ### Agentic architecture
 
-An agent is an LLM in a control loop: it reasons about state, chooses a tool, observes the result and repeats until done. Around that core sits the engineering that makes it shippable:
+An agent is an [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") in a control loop: it reasons about state, chooses a tool, observes the result and repeats until done. Around that core sits the engineering that makes it shippable:
 
 - **State:** a typed object passed between steps (claim, retrieved clauses, scores, draft, decision).
-- **Tools:** retrieval, the triage model API, SQL, email, each with a schema and permissions.
-- **Control flow:** a single ReAct loop, a router, plan-and-execute, or a supervisor with specialist sub-agents. Prefer the *least* autonomy that does the job. A fixed workflow with one LLM decision point beats a free-roaming agent for auditability.
+- **Tools:** retrieval, the triage model [API](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429)."), SQL, email, each with a schema and permissions.
+- **Control flow:** a single ReAct loop, a [router](glossary.md#g-routing "Sending each request to the cheapest model that can handle it well, and only the hard ones to the expensive model."), plan-and-execute, or a supervisor with specialist sub-agents. Prefer the *least* autonomy that does the job. A fixed workflow with one LLM decision point beats a free-roaming agent for auditability.
 - **Memory and persistence:** checkpointed state per thread, so runs survive restarts and can be resumed, replayed or audited.
-- **Guardrails and humans:** approval gates before side effects (Chapter 20), step limits, timeouts, and tracing (LangSmith, OpenTelemetry).
+- **[Guardrails](glossary.md#g-guardrails "Checks and limits placed around an AI system: what goes in, what comes out, and what actions it may take.") and humans:** approval gates before side effects (Chapter 20), step limits, timeouts, and tracing (LangSmith, OpenTelemetry).
 
 #### The triage graph
 
@@ -56,14 +58,14 @@ An agent is an LLM in a control loop: it reasons about state, chooses a tool, ob
 
 ### Why LangGraph, and what else I considered
 
-| Option                          | Strength                                                                                                            | Why or why not here                                                                                        |
-|---------------------------------|---------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
-| LangGraph                       | Explicit graph of nodes and edges with cycles, typed state, built-in checkpointing, interrupt and resume, streaming | **Chosen.** Human approval and durable pause/resume were requirements, and an explicit graph is auditable. |
-| LangChain (chains, LCEL)        | Integrations and quick linear pipelines                                                                             | Good for the RAG chain inside a node. Weak for long-running, branching, resumable flows.                   |
-| Plain Python + function calling | No framework lock-in, simplest to debug                                                                             | A strong option. You'd hand-build checkpointing and resume, which is exactly what LangGraph gives you.     |
-| LlamaIndex                      | Retrieval-centric: indexing, query engines                                                                          | Great for the RAG layer, less so for orchestration with humans.                                            |
-| CrewAI / AutoGen                | Multi-agent role-play and conversations                                                                             | More autonomy than this regulated process needs; harder to audit.                                          |
-| Temporal / Step Functions       | Industrial durable workflows                                                                                        | Excellent durability, but LLM-native features are DIY. Worth it at very high volume.                       |
+| Option                          | Strength                                                                                                            | Why or why not here                                                                                                                                                                                                                                       |
+|---------------------------------|---------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| LangGraph                       | Explicit graph of nodes and edges with cycles, typed state, built-in checkpointing, interrupt and resume, streaming | **Chosen.** Human approval and durable pause/resume were requirements, and an explicit graph is auditable.                                                                                                                                                |
+| LangChain (chains, LCEL)        | Integrations and quick linear pipelines                                                                             | Good for the RAG chain inside a node. Weak for long-running, branching, resumable flows.                                                                                                                                                                  |
+| Plain Python + function calling | No framework lock-in, simplest to debug                                                                             | A strong option. You'd hand-build checkpointing and resume, which is exactly what LangGraph gives you.                                                                                                                                                    |
+| LlamaIndex                      | Retrieval-centric: indexing, query engines                                                                          | Great for the RAG layer, less so for orchestration with humans.                                                                                                                                                                                           |
+| CrewAI / AutoGen                | Multi-agent role-play and conversations                                                                             | More autonomy than this regulated process needs; harder to audit.                                                                                                                                                                                         |
+| Temporal / Step Functions       | Industrial durable workflows                                                                                        | Excellent durability, but LLM-native [features](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") are DIY. Worth it at very high volume. |
 
 ### Human-in-the-loop in LangGraph: how pause and resume actually work
 
@@ -132,8 +134,8 @@ print("low-value claim:", app.invoke({"claim_id": "CLM-7", "amount": 900},
 
 ### LangChain's architecture
 
-- **langchain-core:** the *Runnable* interface (invoke, batch, stream, async) and LCEL, the `|` operator that composes runnables; prompts, messages, output parsers.
-- **Integrations:** chat models, embedding models, vector stores, retrievers, document loaders, text splitters, tools, each behind a standard interface, so providers are swappable.
+- **langchain-core:** the *Runnable* interface (invoke, [batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently."), stream, async) and LCEL, the `|` operator that composes runnables; [prompts](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples."), messages, output [parsers](glossary.md#g-parse "Reading a document's structure correctly: which parts are headings, paragraphs, tables and figures, and in what order.").
+- **Integrations:** chat models, [embedding](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") models, [vector stores](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast."), retrievers, document loaders, text splitters, tools, each behind a standard interface, so providers are swappable.
 - **Orchestration:** LangGraph for stateful, cyclic, durable agent graphs (this chapter).
 - **Observability and evaluation:** callbacks and tracing, with LangSmith as the hosted option.
 
@@ -168,7 +170,7 @@ print(type(chain).__name__, "->", [type(s).__name__ for s in chain.steps])
 
 ### Build one from scratch: a research agent in six steps
 
-Tutorials for beginners usually build the same thing: a research agent that calls an LLM (Claude or GPT), uses tools, and returns structured output your code can rely on. Here is that build for Bernoulli Re, with every step visible, so you can explain what a framework's one-liner does underneath:
+Tutorials for beginners usually build the same thing: a research agent that calls an LLM (Claude or [GPT](glossary.md#g-bert "BERT-style models read a whole text in both directions and are good at understanding and sorting it. GPT-style models write text one piece at a time and are good at generating answers.")), uses tools, and returns structured output your code can rely on. Here is that build for Bernoulli Re, with every step visible, so you can explain what a framework's one-liner does underneath:
 
 - **Set up the model and the API key.** A virtual environment, a `.env` file kept out of git, and one line to create the chat model.
 - **Define the output.** A Pydantic model describes the answer you want (topic, summary, sources, tools used), and a parser adds its format instructions to the prompt.
@@ -262,13 +264,13 @@ The scripted model stands in for `ChatAnthropic(...).bind_tools(tools)`, so the 
 
 **Function calling** is the mechanism under every agent. You describe tools as JSON schemas (name, description, typed parameters). The model replies with a structured tool call instead of text. *Your code* validates the arguments, executes the call and returns the result as a tool message. The model continues until it answers. The model never runs anything itself, which is why the gate in Chapter 20 sits exactly there. Planning patterns sit on top: ReAct (think, act, observe), plan-and-execute (plan the steps, then run them), and reflection (check the result, retry).
 
-**LlamaIndex** is the retrieval-first counterpart to LangChain: data connectors and readers, node parsers (chunking), indexes (vector, keyword, summary, knowledge graph), retrievers, query engines and chat engines (retrieve + synthesise), response synthesisers, and event-driven Workflows for agents. Choose LlamaIndex when the hard part is getting data in and retrieving it well, LangChain and LangGraph when the hard part is orchestration. Many teams use both, or neither, preferring plain Python with the provider SDK.
+**LlamaIndex** is the retrieval-first counterpart to LangChain: data connectors and readers, node parsers ([chunking](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.")), indexes (vector, keyword, summary, knowledge graph), retrievers, query engines and chat engines (retrieve + synthesise), response synthesisers, and event-driven Workflows for agents. Choose LlamaIndex when the hard part is getting data in and retrieving it well, LangChain and LangGraph when the hard part is orchestration. Many teams use both, or neither, preferring plain Python with the provider SDK.
 
 ### Context engineering, protocols and evaluating agents
 
 **Context engineering** is deciding what enters the model's window at each step: instructions, retrieved data, tool results, memory and history, in what order and how much. Most agent failures are context failures: missing, stale, noisy or overflowing. **MCP** standardises how agents reach tools and data; **A2A** standardises how independent agents delegate to each other. The **harness** (context manager, tool registry, state store, policies, tracing) is increasingly where reliability is won.
 
-**Evaluate agents in layers** (model, tool, memory, agent, orchestration, system, application) and **along dimensions** (task success, efficiency, cost, output quality, tool-use correctness, multi-agent coordination, user experience, human–AI collaboration, safety, business impact). Methods: automated metrics, LLM judges calibrated against human annotation, scenario suites with complexity gradients and stress tests, and full tracing (OpenTelemetry, LangSmith, Langfuse and similar). The catalogue of 20 agentic patterns is in Chapter 32.
+**Evaluate agents in layers** (model, tool, memory, agent, orchestration, system, application) and **along dimensions** (task success, efficiency, cost, output quality, tool-use correctness, multi-agent coordination, user experience, human–AI collaboration, safety, business impact). Methods: automated metrics, LLM judges [calibrated](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") against human annotation, scenario suites with complexity [gradients](glossary.md#g-gradient "Training is the repeated process of making a prediction, measuring the mistake and nudging the model to do better. The gradient says which direction to nudge each setting. Backpropagation is how a neural network works that out for every layer.") and stress tests, and full tracing (OpenTelemetry, LangSmith, Langfuse and similar). The catalogue of 20 agentic patterns is in Chapter 32.
 
 ### At scale: 100K workflows, exactly-once effects
 
@@ -278,7 +280,7 @@ Exactly-once *delivery* doesn't exist in distributed systems. What you can build
 - **Idempotency keys:** each side effect is keyed by (workflow, step). The receiver dedupes, so a redelivered "pay" is a no-op.
 - **Transactional outbox:** the state change and the intent to call out are written in one database transaction, and a relay delivers the outbox at least once. You can never commit state without the message, or send the message without state.
 - **Sagas:** multi-service workflows get compensating actions (refund, release) instead of distributed transactions.
-- **Fault recovery:** leases or heartbeats re-queue work from dead workers, replay resumes from the last checkpoint, and poison workflows go to a dead-letter queue after N attempts.
+- **Fault recovery:** leases or heartbeats re-queue work from dead workers, replay resumes from the last checkpoint, and poison workflows go to a dead-letter [queue](glossary.md#g-queue "A waiting line of tasks. When work arrives faster than it can be done, the queue grows, and so does the wait.") after N attempts.
 - **LLM-specific:** store model outputs in the checkpoint, so a replay doesn't re-sample a different decision.
 
 ```python
@@ -387,7 +389,7 @@ The process needed durable pauses, auditable steps and approvals before money mo
 ### Follow-ups they'll ask
 
 Single agent or multi-agent?  
-Start single, with good tools. Split into a supervisor plus specialists only when the prompts and toolsets genuinely conflict. Each extra agent adds latency, cost and failure modes.
+Start single, with good tools. Split into a supervisor plus specialists only when the prompts and toolsets genuinely conflict. Each extra agent adds [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer."), cost and failure modes.
 
 How do you test an agent?  
 A scenario suite with expected tool calls and outcomes, run in CI with mocked tools. Plus trajectory evaluation (did it take sensible steps?) and tracing in production.

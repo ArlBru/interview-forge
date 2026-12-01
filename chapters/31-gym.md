@@ -4,7 +4,7 @@
 
 *Asked in: AIMLInterviews · ML coding (41 problems) · AIMLInterviews · DSA patterns*
 
-> Implement the classics from scratch: linear and logistic regression with gradient descent, a decision-tree split, 2-D convolution, perceptron, linear SVM, Naive Bayes, matrix factorisation, a boosting step, leakage-free preprocessing, macro metrics; TF-IDF, BPE, positional encodings, a KV cache, padding masks; and the agent plumbing (argument validation, permissions, a bounded tool loop).
+> Implement the classics from scratch: linear and logistic [regression](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") with [gradient](glossary.md#g-gradient "Training is the repeated process of making a prediction, measuring the mistake and nudging the model to do better. The gradient says which direction to nudge each setting. Backpropagation is how a neural network works that out for every layer.") descent, a decision-tree split, 2-D convolution, perceptron, linear SVM, Naive Bayes, matrix factorisation, a boosting step, leakage-free preprocessing, macro metrics; TF-IDF, BPE, positional encodings, a KV [cache](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again."), padding masks; and the [agent](glossary.md#g-agent "An AI agent is an AI system that carries out steps on its own, using tools such as search or databases. Human-in-the-loop means a person must approve certain steps before they happen.") plumbing (argument [validation](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test)."), permissions, a bounded tool loop).
 
 > **📁 The case file · Chapter 31** · claims stage: **Run & improve**
 >
@@ -20,7 +20,9 @@
 >
 > **My update for the tech lead, in plain language:** *Interview practice only: writing the core methods from scratch, with tests.*
 
-The AIMLInterviews guide lists 41 ML-coding problems. Between this chapter and earlier ones, the course now implements nearly all of them, each with tests. The rule of the gym: say the maths first, write the smallest correct version, test an edge case out loud, then state time and space. Earlier chapters already cover: stable softmax and cross-entropy, k-means++, reservoir sampling and ROC-AUC (Chapter 30); attention (Chapter 9); sampling and causal masks (Chapter 11); LoRA (Chapter 10); contrastive loss and classifier-free guidance (Chapter 14); DPO (Chapter 23); cosine top-k retrieval (Chapter 18); sliding-window memory (Chapter 25); retries with idempotency (Chapters 24 and 28).
+New words in this chapter, explained in the glossary:[Classification and regression](glossary.md#g-classreg)[Training, gradient and backpropagation](glossary.md#g-gradient)[Caching](glossary.md#g-cache)[AI agent, tools and human-in-the-loop](glossary.md#g-agent)[Training, validation and test data](glossary.md#g-split)[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Transformer and attention](glossary.md#g-transformer)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Reranker and top-k](glossary.md#g-rerank)[Retry, backoff and circuit breaker](glossary.md#g-retry)[Idempotency](glossary.md#g-idempotency)[Queue](glossary.md#g-queue)[Overfitting (memorising)](glossary.md#g-overfitting)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Multimodal model, OCR and vision-language model](glossary.md#g-multimodal)
+
+The AIMLInterviews guide lists 41 ML-coding problems. Between this chapter and earlier ones, the course now implements nearly all of them, each with tests. The rule of the gym: say the maths first, write the smallest correct version, test an edge case out loud, then state time and space. Earlier chapters already cover: stable softmax and [cross-entropy](glossary.md#g-loss "The rule that tells a model, during training, how bad each of its mistakes was. Training means adjusting the model to make this number smaller."), k-means++, reservoir sampling and ROC-AUC (Chapter 30); [attention](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") (Chapter 9); sampling and causal masks (Chapter 11); [LoRA](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model.") (Chapter 10); contrastive loss and classifier-free guidance (Chapter 14); DPO (Chapter 23); cosine [top-k](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.") retrieval (Chapter 18); sliding-window memory (Chapter 25); [retries](glossary.md#g-retry "Retrying repeats a failed request. Backoff waits longer between each retry. A circuit breaker stops sending requests altogether for a while when a service is clearly down.") with [idempotency](glossary.md#g-idempotency "Designing an action so that doing it twice has the same effect as doing it once. Essential when requests may be retried.") (Chapters 24 and 28).
 
 ![Milo of Croton and the calf](../art/gym.svg)
 
@@ -275,22 +277,22 @@ assert not authorise("refer_claim", "investigator")
 
 The guide's advice for the general coding round: about 350 problems (roughly 35% easy, 55% medium, 15% hard), mixed so the pattern isn't revealed, 15–20 minute time boxes, and a re-attempt within 48 hours of anything you missed. The 14 patterns, with the signal that gives each away:
 
-| Pattern                       | Signal in the question                                                            |
-|-------------------------------|-----------------------------------------------------------------------------------|
-| Arrays, strings, hashing      | "Have we seen this before?", counting, grouping                                   |
-| Two pointers, sliding window  | Sorted input, contiguous subarray or substring, "longest/shortest with condition" |
-| Stack, monotonic stack        | Matching brackets, "next greater element", spans                                  |
-| Binary search                 | Sorted data, or "minimum value that satisfies…" (search the answer)               |
-| Linked lists                  | In-place reversal, cycle detection (fast and slow pointers)                       |
-| Intervals                     | Overlaps, merging, meeting rooms: sort by start                                   |
-| Trees (BFS, DFS, BST)         | Hierarchies, level order, validity, lowest common ancestor                        |
-| Tries, heaps, priority queues | Prefixes (typeahead), top-k, streaming medians, scheduling                        |
-| Backtracking                  | "All combinations / permutations / valid arrangements"                            |
-| Graphs                        | Connectivity, shortest path (BFS, Dijkstra), topological order                    |
-| Advanced graphs, greedy       | Minimum spanning trees, union-find (Chapter 8's fraud rings), interval scheduling |
-| 1-D dynamic programming       | "Number of ways", "max/min up to i" with overlapping subproblems                  |
-| 2-D dynamic programming       | Two sequences (edit distance, LCS), grids                                         |
-| Maths, geometry, bits         | Modulo, primes, XOR tricks, coordinates                                           |
+| Pattern                                                                                                                                                              | Signal in the question                                                            |
+|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| Arrays, strings, hashing                                                                                                                                             | "Have we seen this before?", counting, grouping                                   |
+| Two pointers, sliding window                                                                                                                                         | Sorted input, contiguous subarray or substring, "longest/shortest with condition" |
+| Stack, monotonic stack                                                                                                                                               | Matching brackets, "next greater element", spans                                  |
+| Binary search                                                                                                                                                        | Sorted data, or "minimum value that satisfies…" (search the answer)               |
+| Linked lists                                                                                                                                                         | In-place reversal, cycle detection (fast and slow pointers)                       |
+| Intervals                                                                                                                                                            | Overlaps, merging, meeting rooms: sort by start                                   |
+| Trees (BFS, DFS, BST)                                                                                                                                                | Hierarchies, level order, validity, lowest common ancestor                        |
+| Tries, heaps, priority [queues](glossary.md#g-queue "A waiting line of tasks. When work arrives faster than it can be done, the queue grows, and so does the wait.") | Prefixes (typeahead), top-k, streaming medians, scheduling                        |
+| Backtracking                                                                                                                                                         | "All combinations / permutations / valid arrangements"                            |
+| Graphs                                                                                                                                                               | Connectivity, shortest path (BFS, Dijkstra), topological order                    |
+| Advanced graphs, greedy                                                                                                                                              | Minimum spanning trees, union-find (Chapter 8's fraud rings), interval scheduling |
+| 1-D dynamic programming                                                                                                                                              | "Number of ways", "max/min up to i" with overlapping subproblems                  |
+| 2-D dynamic programming                                                                                                                                              | Two sequences (edit distance, LCS), grids                                         |
+| Maths, geometry, bits                                                                                                                                                | Modulo, primes, XOR tricks, coordinates                                           |
 
 ### ⚖️ The trade-off card
 
@@ -300,7 +302,7 @@ Writing the core methods from scratch shows you understand them; tests prove the
 
 **Where it breaks**
 
-- Memorised code without the reasoning falls apart at the first follow-up question.
+- [Memorised](glossary.md#g-overfitting "When a model learns the quirks of its training data so closely that it fails on new data. It has memorised rather than learned.") code without the reasoning falls apart at the first follow-up question.
 - Forgetting edge cases or numerical stability.
 - Practising volume without going back to what you got wrong.
 
@@ -328,7 +330,7 @@ Writing the classics from scratch proves you understand them; tests prove the co
 
 ### 🎤 Say it in the room
 
-> "Before I write it, here's the maths: for logistic regression the gradient of cross-entropy is X transpose times p minus y, over n. I'll vectorise it, initialise weights at zero, run gradient descent, and test on a separable toy set where accuracy should exceed 95%. Edge cases: an all-one-class input, overflow in the exponential, so I'd clip or use a stable sigmoid. Time is O(steps × n × d), space O(d)."
+> "Before I write it, here's the maths: for logistic regression the gradient of cross-entropy is X transpose times p minus y, over n. I'll vectorise it, initialise weights at zero, run gradient descent, and test on a separable toy set where [accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.") should exceed 95%. Edge cases: an all-one-class input, overflow in the exponential, so I'd [clip](glossary.md#g-multimodal "A multimodal model handles more than one kind of input, such as text and images, together. OCR turns pictures of text into text. A vision-language model can describe and answer questions about images.") or use a stable sigmoid. Time is O(steps × n × d), space O(d)."
 
 ---
 [← Chapter 30](30-dsa.md) · [Contents](../README.md#chapters) · [Chapter 32 →](32-casebook.md)

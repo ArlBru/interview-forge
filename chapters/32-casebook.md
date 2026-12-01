@@ -4,7 +4,7 @@
 
 *Asked in: AIMLInterviews · ML system design · Agentic-AI-Systems · interview prep · Bain · Round 4*
 
-> Every design problem listed in the AIMLInterviews system-design chapter and the Agentic-AI-Systems question bank: recommendation, search, ranking, NLP, vision, autonomous vehicles, fraud and abuse, GenAI and agentic systems, plus the inference and cost probes.
+> Every design problem listed in the AIMLInterviews system-design chapter and the Agentic-AI-Systems question bank: recommendation, search, ranking, NLP, vision, autonomous vehicles, fraud and abuse, GenAI and [agentic](glossary.md#g-agent "An AI agent is an AI system that carries out steps on its own, using tools such as search or databases. Human-in-the-loop means a person must approve certain steps before they happen.") systems, plus the inference and cost probes.
 
 > **📁 The case file · Chapter 32** · claims stage: **Run & improve**
 >
@@ -20,6 +20,8 @@
 >
 > **My update for the tech lead, in plain language:** *Interview practice only: worked system designs with their trade-offs.*
 
+New words in this chapter, explained in the glossary:[AI agent, tools and human-in-the-loop](glossary.md#g-agent)[Monitoring and alerts](glossary.md#g-monitoring)[Feature](glossary.md#g-feature)[Deployment, container and Docker](glossary.md#g-deploy)[Latency](glossary.md#g-latency)[Large language model (LLM)](glossary.md#g-llm)[Prompt injection](glossary.md#g-injection)[Token](glossary.md#g-token)[Model routing](glossary.md#g-routing)[Caching](glossary.md#g-cache)[Precision and recall](glossary.md#g-precrec)[Embedding](glossary.md#g-embedding)[Vector database and index](glossary.md#g-vectordb)[Data leakage](glossary.md#g-leakage)[Batching](glossary.md#g-batching)[Label (outcome)](glossary.md#g-label)[Bias and variance](glossary.md#g-biasvar)[Search by meaning and keyword search (hybrid search)](glossary.md#g-semantic)[Multimodal model, OCR and vision-language model](glossary.md#g-multimodal)[Calibration](glossary.md#g-calibration)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Class imbalance (rare events)](glossary.md#g-imbalance)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Guardrails](glossary.md#g-guardrails)[Hallucination](glossary.md#g-hallucination)[Reranker and top-k](glossary.md#g-rerank)[Statistical (classical) models: regression, GLMs, PCA](glossary.md#g-classical)[Probability score and threshold (cut-off)](glossary.md#g-score)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Queue](glossary.md#g-queue)[Dataset and snapshot](glossary.md#g-dataset)[Parsing](glossary.md#g-parse)[Chunking](glossary.md#g-chunk)[API, service and rate limit](glossary.md#g-api)[p99 (the slowest 1%)](glossary.md#g-p99)[Quantisation and distillation](glossary.md#g-quantisation)[Fallback](glossary.md#g-fallback)[Drift](glossary.md#g-drift)[Checkpoint and durable state](glossary.md#g-checkpoint)[A/B test and shadow mode](glossary.md#g-abtest)[Idempotency](glossary.md#g-idempotency)[Transformer and attention](glossary.md#g-transformer)[Prompt and prompt engineering](glossary.md#g-prompt)[Overfitting (memorising)](glossary.md#g-overfitting)
+
 Interviewers rarely want the "right" architecture. They want to watch you turn ambiguity into a measurable design and defend it. Two scaffolds, one for classic ML and one for GenAI, cover every problem below.
 
 ![Vitruvius: firmness, commodity, delight](../art/casebook.svg)
@@ -30,17 +32,17 @@ Interviewers rarely want the "right" architecture. They want to watch you turn a
 
 ### The two scaffolds
 
-| Classic ML: 9 steps (AIMLInterviews)                                                                                                                                                                                           | GenAI / agentic: 5 steps (Agentic-AI-Systems)                                                                                                                                                                                                                                                                                  |
-|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1 Problem formulation · 2 Metrics (offline and online) · 3 Architecture (MVP) · 4 Data · 5 Features · 6 Model and offline evaluation · 7 Prediction service · 8 Online testing and deployment · 9 Scaling, monitoring, updates | 1 Frame: users, constraints, scale, latency, privacy, safety, cost, success · 2 High-level path: client → orchestration → context → tools → model → post-processing → telemetry · 3 Deep dives where probed · 4 Trade-offs and failure modes, with detection and graceful degradation · 5 Wrap: risks, rollout, next iteration |
+| Classic ML: 9 steps (AIMLInterviews)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | GenAI / agentic: 5 steps (Agentic-AI-Systems)                                                                                                                                                                                                                                                                                                                                                                            |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 Problem formulation · 2 Metrics (offline and online) · 3 Architecture (MVP) · 4 Data · 5 [Features](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") · 6 Model and offline evaluation · 7 Prediction service · 8 Online testing and [deployment](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") · 9 Scaling, monitoring, updates | 1 Frame: users, constraints, scale, [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer."), privacy, safety, cost, success · 2 High-level path: client → orchestration → context → tools → model → post-processing → telemetry · 3 Deep dives where probed · 4 Trade-offs and failure modes, with detection and graceful degradation · 5 Wrap: risks, rollout, next iteration |
 
-**Self-grading checklist:** did you define success, include evals and monitoring, cover safety and privacy, discuss cost and latency, defend trade-offs, and avoid needless complexity? **Red flags:** treating the LLM as a source of truth, no grounding or citations, no evals, ignoring injection and PII, assuming model calls are free, over-engineering before a simple version works, and buzzwords without trade-offs.
+**Self-grading checklist:** did you define success, include evals and monitoring, cover safety and privacy, discuss cost and latency, defend trade-offs, and avoid needless complexity? **Red flags:** treating the [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") as a source of truth, no grounding or citations, no evals, ignoring [injection](glossary.md#g-injection "An attack where hidden instructions are planted in text the AI will read, to make it do something it shouldn't.") and PII, assuming model calls are free, over-engineering before a simple version works, and buzzwords without trade-offs.
 
 ### Capacity maths you should be able to do aloud
 
     1M DAU × 10 messages = 10M requests/day ≈ 116 req/s average, ≈ 350 req/s at a 3× peak
 
-*At 1,500 input and 300 output tokens each: 15B input and 3B output tokens a day. If input costs a and output costs b per million tokens, the daily bill is 15,000a + 3,000b. That's why routing, caching and context trimming (Chapter 26) are the first answers to "cut the cost".*
+*At 1,500 input and 300 output [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.") each: 15B input and 3B output tokens a day. If input costs a and output costs b per million tokens, the daily bill is 15,000a + 3,000b. That's why [routing](glossary.md#g-routing "Sending each request to the cheapest model that can handle it well, and only the hard ones to the expensive model."), [caching](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") and context trimming (Chapter 26) are the first answers to "cut the cost".*
 
 ### The casebook
 
@@ -52,16 +54,16 @@ Frame
 Rank items to maximise satisfied watch time
 
 Metrics  
-Recall@k, NDCG; online watch time, retention
+[Recall@k](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged."), NDCG; online watch time, retention
 
 Data  
-Watch history, dwell, item metadata and embeddings, context (device, time)
+Watch history, dwell, item metadata and [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers."), context (device, time)
 
 Model  
 Two-tower retrieval → GBDT/DNN ranker → diversity re-rank
 
 Serve  
-Precomputed item embeddings, ANN, real-time user features
+Precomputed item embeddings, [ANN](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast."), real-time user features
 
 Watch  
 Optimising clicks breeds clickbait; use satisfaction and long-term retention
@@ -88,7 +90,7 @@ Serve
 Offline candidate generation, daily refresh
 
 Watch  
-Privacy leaks ("people you may know" revealing contacts); fairness of exposure
+Privacy [leaks](glossary.md#g-leakage "When information that won't be available at prediction time sneaks into training, so the model looks far better in testing than it will in real life.") ("people you may know" revealing contacts); fairness of exposure
 
 [Deep dive →](#fraud)
 
@@ -133,7 +135,7 @@ Model
 Sequence model over play history → ranker
 
 Serve  
-Batch nightly + real-time session boost
+[Batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently.") nightly + real-time session boost
 
 Watch  
 Short-term installs vs long-term retention; whales skew training
@@ -154,7 +156,7 @@ Data
 Product embeddings, attributes, past accepted replacements, store inventory
 
 Model  
-Similarity retrieval + ranker on acceptance labels
+Similarity retrieval + ranker on acceptance [labels](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.")
 
 Serve  
 Low-latency at picking time, inventory filter
@@ -208,7 +210,7 @@ Serve
 Geo index (geohash/H3) + cache
 
 Watch  
-Popularity bias; stale business hours
+Popularity [bias](glossary.md#g-biasvar "Two opposite ways a model can be wrong. High bias: too simple, missing real patterns. High variance: too sensitive, chasing noise. Good models balance the two."); stale business hours
 
 [Deep dive →](#search)
 
@@ -223,7 +225,7 @@ Metrics
 NDCG, MRR, click-through, zero-result rate
 
 Data  
-Query/doc text, BM25, embeddings, freshness, popularity
+Query/doc text, [BM25](glossary.md#g-semantic "Search by meaning finds text that says the same thing in different words. Keyword search finds exact words and codes. Hybrid search runs both and combines the results."), embeddings, freshness, popularity
 
 Model  
 Hybrid retrieval → cross-encoder or LTR ranker
@@ -247,7 +249,7 @@ Metrics
 Recall@k, user engagement
 
 Data  
-Visual embeddings (CLIP), captions, OCR text, metadata
+Visual embeddings ([CLIP](glossary.md#g-multimodal "A multimodal model handles more than one kind of input, such as text and images, together. OCR turns pictures of text into text. A vision-language model can describe and answer questions about images.")), captions, OCR text, metadata
 
 Model  
 Dual-encoder retrieval + re-ranking
@@ -328,7 +330,7 @@ Serve
 Strict latency (~tens of ms), budget pacing
 
 Watch  
-Calibration is critical: auction prices depend on probabilities
+[Calibration](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") is critical: auction prices depend on probabilities
 
 [Deep dive →](#imbalance)
 
@@ -364,7 +366,7 @@ Frame
 Link mentions to knowledge-base entries
 
 Metrics  
-Precision/recall of links, accuracy@1
+Precision/recall of links, [accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.")@1
 
 Data  
 Mention context, entity descriptions, popularity priors
@@ -418,13 +420,13 @@ Data
 Text, emojis, domain lexicon
 
 Model  
-Fine-tuned BERT-style encoder (or prompted LLM for low volume)
+[Fine-tuned](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model.") BERT-style encoder (or prompted LLM for low volume)
 
 Serve  
 Batch or real-time classifier service
 
 Watch  
-Sarcasm and domain shift; class imbalance
+Sarcasm and domain shift; class [imbalance](glossary.md#g-imbalance "When one outcome is far rarer than the other, which is true of fraud, failures and market shocks.")
 
 [Deep dive →](#bert)
 
@@ -466,13 +468,13 @@ Data
 Conversation logs, knowledge base
 
 Model  
-LLM + RAG + tools, with memory
+LLM + [RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references.") + tools, with memory
 
 Serve  
-Streaming, session state, guardrails
+Streaming, session state, [guardrails](glossary.md#g-guardrails "Checks and limits placed around an AI system: what goes in, what comes out, and what actions it may take.")
 
 Watch  
-Hallucination and scope creep; escalation to humans
+[Hallucination](glossary.md#g-hallucination "When an AI model states something false with confidence, often a plausible-sounding detail it made up.") and scope creep; escalation to humans
 
 [Deep dive →](#docintel)
 
@@ -493,7 +495,7 @@ Model
 Retriever + reader/LLM (RAG)
 
 Serve  
-Hybrid index + reranker
+Hybrid index + [reranker](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.")
 
 Watch  
 Unanswerable questions need abstention
@@ -658,7 +660,7 @@ Data
 Restaurant prep times, courier location, traffic, weather
 
 Model  
-GBDT or quantile regression; promise P80 not mean
+GBDT or [quantile regression](glossary.md#g-classical "Long-established statistical methods: fitting lines and curves to data (regression and GLMs), and summarising many variables into a few main directions (PCA)."); promise P80 not mean
 
 Serve  
 Real-time features, re-estimates en route
@@ -676,7 +678,7 @@ Frame
 Classify content for policy violations
 
 Metrics  
-Precision at action threshold, prevalence of harm, appeal rate
+Precision at action [threshold](glossary.md#g-score "Most models output a score between 0 and 1, roughly the chance of the event. A threshold is the cut-off above which we act on it."), prevalence of harm, appeal rate
 
 Data  
 Text, images, account signals, graph
@@ -685,7 +687,7 @@ Model
 Ensemble of classifiers + rules + human review
 
 Serve  
-Real-time filter + async deep review
+Real-time filter + [async](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") deep review
 
 Watch  
 Adversarial adaptation; precision for auto-removal, recall for review
@@ -733,7 +735,7 @@ Model
 GBDT + sequence/graph models + rules
 
 Serve  
-Real-time scoring, review queue
+Real-time scoring, review [queue](glossary.md#g-queue "A waiting line of tasks. When work arrives faster than it can be done, the queue grows, and so does the wait.")
 
 Watch  
 Delayed, noisy, selective, adversarial labels
@@ -760,7 +762,7 @@ Serve
 Integrated in clinical workflow, audited
 
 Watch  
-Regulation, liability, dataset shift between hospitals
+Regulation, liability, [dataset](glossary.md#g-dataset "A dataset is a table of past records the computer learns from. A snapshot is a copy of that table frozen at one moment, saved with its date, so it can never change afterwards.") shift between hospitals
 
 [Deep dive →](#guardrails)
 
@@ -775,13 +777,13 @@ Metrics
 Recall@k, faithfulness, citation accuracy
 
 Data  
-Parsed chunks + metadata + ACLs
+[Parsed](glossary.md#g-parse "Reading a document's structure correctly: which parts are headings, paragraphs, tables and figures, and in what order.") [chunks](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.") + metadata + ACLs
 
 Model  
 Hybrid retrieval → reranker → LLM
 
 Serve  
-Async API, caches, LLM gateway
+Async [API](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429)."), caches, LLM gateway
 
 Watch  
 Parsing and versioning dominate quality
@@ -892,7 +894,7 @@ Frame
 Serve a general chat feature cheaply and fast
 
 Metrics  
-TTFT, TPOT, p99, cost per conversation, CSAT
+TTFT, TPOT, [p99](glossary.md#g-p99 "The time within which 99% of requests finish. It shows the experience of the unluckiest customers, which an average hides."), cost per conversation, CSAT
 
 Data  
 Sessions, history
@@ -943,13 +945,13 @@ Metrics
 Latency, battery, quality vs server model
 
 Data  
-Distilled data from a larger teacher
+[Distilled](glossary.md#g-quantisation "Two ways to make a model smaller and faster. Quantisation stores its numbers with less precision. Distillation trains a small model to copy a big one.") data from a larger teacher
 
 Model  
 Small quantised model (INT4), LoRA adapters per feature
 
 Serve  
-On-device runtime, server fallback
+On-device runtime, server [fallback](glossary.md#g-fallback "A backup option the system switches to when the main one fails: another model, another provider or a saved answer.")
 
 Watch  
 Memory and thermals; privacy is the win
@@ -1024,7 +1026,7 @@ Serve
 Cascade by confidence
 
 Watch  
-LLM cost at volume; policy drift
+LLM cost at volume; policy [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.")
 
 [Deep dive →](#production)
 
@@ -1045,7 +1047,7 @@ Model
 Planner-executor graph with HITL
 
 Serve  
-Durable checkpoints, step budgets
+Durable [checkpoints](glossary.md#g-checkpoint "Saving the exact state of a task partway through, so it can pause and resume later, even after a restart."), step budgets
 
 Watch  
 Autonomy level must match risk
@@ -1093,10 +1095,10 @@ Model
 Classifier → orchestrator → tools → guardrails
 
 Serve  
-Shadow → draft-only → limited auto-action
+[Shadow](glossary.md#g-abtest "An A/B test runs the old and new versions side by side on real traffic and compares outcomes. Shadow mode runs the new version silently alongside the old one, without acting on its answers.") → draft-only → limited auto-action
 
 Watch  
-Idempotent refunds; termination logic
+[Idempotent](glossary.md#g-idempotency "Designing an action so that doing it twice has the same effect as doing it once. Essential when requests may be retried.") refunds; termination logic
 
 [Deep dive →](#agents)
 
@@ -1150,17 +1152,17 @@ Injection via incoming email: taint tracking
 
 ### Agentic design templates: what to cover, and what earns extra credit
 
-| Template                       | Must cover                                                                                                    | Bar-raiser moves                                                                                                    |
-|--------------------------------|---------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| LLM chatbot at scale           | Session state, streaming and TTFT, token budgeting, safety, caching, evals, cost                              | Routing by difficulty, KV-cache reuse and continuous batching, multi-region failover, capacity maths                |
-| Enterprise RAG assistant       | Ingestion and re-indexing, chunking, embedder and store, hybrid + rerank, citations, ACLs, faithfulness evals | Query rewriting, multi-hop, deletion and compliance, abstention, semantic caching, agentic RAG                      |
-| Inference and serving platform | GPU hosting, batching, KV cache, autoscaling, TTFT/TPOT/p99, cost per request                                 | Paged attention, speculative decoding, prefill/decode split, quantisation with quality gates, multi-tenant fairness |
-| Agentic support workflow       | Autonomy level, tool permissions, per-ticket state, HITL, side-effect guardrails, task-success evals          | Agent vs workflow justified, idempotency keys, rollback, step budgets, shadow → draft-only → limited auto-action    |
-| Multi-agent research system    | Decomposition, parallel vs sequential, shared scratchpad, citation tracking, conflict resolution              | Budget caps and loop detection, partial-failure handling, verifier gates, preferring one agent when it suffices     |
+| Template                       | Must cover                                                                                                    | Bar-raiser moves                                                                                                                                                                                                                                                                              |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| LLM chatbot at scale           | Session state, streaming and TTFT, token budgeting, safety, caching, evals, cost                              | Routing by difficulty, KV-cache reuse and continuous batching, multi-region failover, capacity maths                                                                                                                                                                                          |
+| Enterprise RAG assistant       | Ingestion and re-indexing, chunking, embedder and store, hybrid + rerank, citations, ACLs, faithfulness evals | Query rewriting, multi-hop, deletion and compliance, abstention, semantic caching, agentic RAG                                                                                                                                                                                                |
+| Inference and serving platform | GPU hosting, batching, KV cache, autoscaling, TTFT/TPOT/p99, cost per request                                 | Paged [attention](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning."), speculative decoding, prefill/decode split, quantisation with quality gates, multi-tenant fairness |
+| Agentic support workflow       | Autonomy level, tool permissions, per-ticket state, HITL, side-effect guardrails, task-success evals          | Agent vs workflow justified, idempotency keys, rollback, step budgets, shadow → draft-only → limited auto-action                                                                                                                                                                              |
+| Multi-agent research system    | Decomposition, parallel vs sequential, shared scratchpad, citation tracking, conflict resolution              | Budget caps and loop detection, partial-failure handling, verifier gates, preferring one agent when it suffices                                                                                                                                                                               |
 
 ### Agentic pattern catalogue
 
-**Prompt chaining**Sequential prompts with gates
+**[Prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") chaining**Sequential prompts with gates
 
 **Routing**Send each task to the right model or path
 
@@ -1204,7 +1206,7 @@ Injection via incoming email: taint tracking
 
 **Why this**
 
-One method applied to many problems beats memorised answers: the same steps (the business goal, how to measure success, data, model, running it, what can go wrong) work for every design.
+One method applied to many problems beats [memorised](glossary.md#g-overfitting "When a model learns the quirks of its training data so closely that it fails on new data. It has memorised rather than learned.") answers: the same steps (the business goal, how to measure success, data, model, running it, what can go wrong) work for every design.
 
 **Where it breaks**
 

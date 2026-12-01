@@ -4,9 +4,9 @@
 
 *Asked in: AI Eng · Round 2 · Q3 · Core-18 · Q6 · Core-18 · Q7 · Core-18 · Q17*
 
-> Given a dataset containing millions of records, how would you build an ML training and evaluation pipeline that supports experimentation and reproducibility?
+> Given a [dataset](glossary.md#g-dataset "A dataset is a table of past records the computer learns from. A snapshot is a copy of that table frozen at one moment, saved with its date, so it can never change afterwards.") containing millions of records, how would you build an ML training and evaluation pipeline that supports experimentation and reproducibility?
 
-> Why do we split data into training, validation and test sets? What is data leakage, and how can it affect model performance? How would you version datasets, models and experiments?
+> Why do we split data into training, [validation](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test).") and test sets? What is [data leakage](glossary.md#g-leakage "When information that won't be available at prediction time sneaks into training, so the model looks far better in testing than it will in real life."), and how can it affect model performance? How would you version datasets, models and experiments?
 
 > **📁 The case file · Chapter 1** · claims stage: **Notify**
 >
@@ -21,6 +21,8 @@
 > **Next:** Chapter 2: the first model.
 >
 > **My update for the tech lead, in plain language:** *I've fixed the data so every result can be reproduced: each dataset is saved as a dated copy, and the customer is kept on one side of the train/test split only. I chose this over working from the live database because the live data changes overnight and made our two earlier results disagree. The cost is extra storage, so I need a decision on how long we keep old copies.*
+
+New words in this chapter, explained in the glossary:[Dataset and snapshot](glossary.md#g-dataset)[Training, validation and test data](glossary.md#g-split)[Data leakage](glossary.md#g-leakage)[Feature](glossary.md#g-feature)[Batching](glossary.md#g-batching)[Deployment, container and Docker](glossary.md#g-deploy)[Monitoring and alerts](glossary.md#g-monitoring)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Cross-validation](glossary.md#g-crossval)[Prompt and prompt engineering](glossary.md#g-prompt)
 
 In week one, two analysts ran "the same" notebook and got ROC-AUCs of 0.81 and 0.77. The culprits were boring, as they always are. One query read a table called `claims_latest` that had been reloaded overnight. One `df.sample()` had no seed. And one split was random, so claims from the same policyholder sat on both sides of it. Nothing was wrong with either model. The *pipeline* wasn't reproducible, so neither number meant anything.
 
@@ -43,9 +45,9 @@ Hash on the right key. If one policyholder has many claims, hash the *policyhold
 ### The pipeline, stage by stage
 
 - **Versioned data.** Immutable snapshots (Delta Lake, Iceberg, DVC, or dated Parquet partitions). Never "latest". Log a hash of the snapshot with every run.
-- **Scalable processing.** Columnar Parquet, Spark or Polars for feature builds, and streaming batches into training instead of loading everything into memory. Iterate on a fixed 5% sample, then run on the full data.
+- **Scalable processing.** Columnar Parquet, Spark or Polars for [feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") builds, and streaming [batches](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently.") into training instead of loading everything into memory. Iterate on a fixed 5% sample, then run on the full data.
 - **Point-in-time features.** Each feature is computed with only the data available at the claim's timestamp. Most "too good to be true" models are leaking the future.
-- **Config as code.** One typed config (Hydra, Pydantic, a dataclass). Seeds set everywhere. The environment pinned with a lockfile and a container image.
+- **Config as code.** One typed config (Hydra, Pydantic, a dataclass). Seeds set everywhere. The environment pinned with a lockfile and a [container](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") image.
 - **Experiment tracking.** MLflow or Weights & Biases logs parameters, metrics, artefacts, git SHA and data hash. A run you can't find didn't happen.
 - **A frozen evaluation harness.** One test set and one metric module that everybody imports. Touch the test set once per decision, not once per idea.
 - **Orchestration and registry.** Airflow, Dagster or Kubeflow runs the steps. A model registry records which run became which deployed model.
@@ -117,7 +119,7 @@ Saving fixed, dated copies of the data and splitting it by a stable rule makes a
 
 - Re-running an old model's set-up should reproduce its result; make that an automatic check.
 - The data used to train and the data used to test are compared every time.
-- An alert fires if anyone trains a model without recording exactly which data it used.
+- An [alert](glossary.md#g-monitoring "Continuously measuring a live system, its inputs and its results, with alerts when something moves outside the normal range.") fires if anyone trains a model without recording exactly which data it used.
 
 #### ⚙️ The technical version, for the interview
 
@@ -144,16 +146,16 @@ Hash splits and immutable snapshots make any result reproducible months later, a
 ### Follow-ups they'll ask
 
 The data doesn't fit in memory. What then?  
-Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-core feature builds in Spark, Polars lazy frames or DuckDB, and use models that train incrementally or on distributed workers (LightGBM and XGBoost both have distributed modes). For iteration, a stratified fixed sample is usually enough.
+Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-core feature builds in Spark, Polars lazy frames or DuckDB, and use models that train incrementally or on distributed workers ([LightGBM](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes.") and XGBoost both have distributed modes). For iteration, a stratified fixed sample is usually enough.
 
 How do you stop leakage?  
 Group or time splits, point-in-time joins, fitting scalers and encoders on train only (inside a Pipeline), and a smell test: if one feature alone gives near-perfect AUC, it's probably the answer in disguise.
 
 What is data leakage, and how does it hurt?  
-Information available at training time that won't exist at prediction time: a "claim closed" flag, future payments, statistics computed on the whole dataset, or the same claimant on both sides of a split. Validation scores look superb, and production performance collapses. Prevent it with time or group splits, point-in-time features, preprocessing fitted inside each training fold, and suspicion of any single feature that's "too good".
+Information available at training time that won't exist at prediction time: a "claim closed" flag, future payments, statistics computed on the whole dataset, or the same claimant on both sides of a split. Validation scores look superb, and production performance collapses. Prevent it with time or group splits, point-in-time features, preprocessing fitted inside each training [fold](glossary.md#g-crossval "Testing a model several times on different slices of the data and averaging, so one lucky or unlucky slice doesn't decide the result."), and suspicion of any single feature that's "too good".
 
 How do you version datasets, models and experiments?  
-Data: immutable snapshots with a content hash (DVC, Delta or Iceberg, dated partitions). Code: git. Experiments: a tracker (MLflow, W&B) logging parameters, metrics, artefacts, git SHA and data hash per run. Models: a registry with stages (staging, production) linking each model to the run and data that produced it. Prompts and retrieval configs are versioned like code (Chapter 27).
+Data: immutable snapshots with a content hash (DVC, Delta or Iceberg, dated partitions). Code: git. Experiments: a tracker (MLflow, W&B) logging parameters, metrics, artefacts, git SHA and data hash per run. Models: a registry with stages (staging, production) linking each model to the run and data that produced it. [Prompts](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") and retrieval configs are versioned like code (Chapter 27).
 
 Why not just random_state=42 on train_test_split?  
 That works until the data changes. Add one row and every assignment can move. A hash of the ID keeps old rows where they were.

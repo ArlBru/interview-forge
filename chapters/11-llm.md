@@ -2,9 +2,9 @@
 
 # Chapter 11 · Inside a modern LLM: tokens, caches, experts and the temperature dial
 
-*Asked in: AIMLInterviews · LLM internals*
+*Asked in: internals*
 
-> From the AIMLInterviews 2026 question list: What is the KV cache and how does its memory scale? MHA vs MQA vs GQA? What is RoPE? Explain temperature, top-k and top-p. How does speculative decoding work? What is a Mixture-of-Experts model, and what's the difference between active and total parameters?
+> From the AIMLInterviews 2026 question list: What is the KV [cache](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") and how does its memory scale? MHA vs MQA vs GQA? What is RoPE? Explain [temperature](glossary.md#g-temperature "A setting that controls how adventurous a language model's word choices are. Low gives consistent, predictable answers; high gives varied, creative ones."), [top-k](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.") and top-p. How does speculative decoding work? What is a Mixture-of-Experts model, and what's the difference between active and total parameters?
 
 > **📁 The case file · Chapter 11** · claims stage: **Read**
 >
@@ -18,9 +18,11 @@
 >
 > **Next:** Chapter 12: answering from the company's own documents.
 >
-> **My update for the tech lead, in plain language:** *I've worked out what drives the AI bill and the response times: mostly the amount of text we send and receive, and how many people use it at once. I've set it so the same question gets the same wording where consistency matters. We can now forecast costs per user, which I'd like to agree a budget against.*
+> **My update for the tech lead, in plain language:** *I've worked out what drives the AI bill and the [response times](glossary.md#g-latency "How long one request takes, from asking to getting the answer."): mostly the amount of text we send and receive, and how many people use it at once. I've set it so the same question gets the same wording where consistency matters. We can now forecast costs per user, which I'd like to agree a budget against.*
 
-Bernoulli's CFO looked at the inference bill and asked why answers cost more at 4 p.m. than at 4 a.m., and why the same question sometimes got different wording. Answering means opening the box: how text becomes tokens, how each new token is chosen, and where the memory goes.
+New words in this chapter, explained in the glossary:[Large language model (LLM)](glossary.md#g-llm)[Caching](glossary.md#g-cache)[Temperature](glossary.md#g-temperature)[Reranker and top-k](glossary.md#g-rerank)[Latency](glossary.md#g-latency)[Token](glossary.md#g-token)[Context window](glossary.md#g-context)[Transformer and attention](glossary.md#g-transformer)[Batching](glossary.md#g-batching)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Classification and regression](glossary.md#g-classreg)[Model routing](glossary.md#g-routing)[Prompt and prompt engineering](glossary.md#g-prompt)[Quantisation and distillation](glossary.md#g-quantisation)[Precision and recall](glossary.md#g-precrec)
+
+Bernoulli's CFO looked at the inference bill and asked why answers cost more at 4 p.m. than at 4 a.m., and why the same question sometimes got different wording. Answering means opening the box: how text becomes [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens."), how each new token is chosen, and where the memory goes.
 
 ![The oracle's temperature](../art/llm.svg)
 
@@ -30,8 +32,8 @@ Bernoulli's CFO looked at the inference bill and asked why answers cost more at 
 
 ### From text to tokens to text
 
-- **Tokenisation:** byte-pair encoding (BPE) repeatedly merges the most frequent adjacent symbol pairs into a vocabulary (often 30k–200k tokens). Rare words split into pieces, and cost and context limits are counted in these pieces.
-- **Positions:** RoPE rotates query and key vectors by an angle proportional to position, so attention scores depend on *relative* distance. It's the default in modern LLMs, and context can be stretched with interpolation tricks (for example YaRN).
+- **Tokenisation:** byte-pair encoding (BPE) repeatedly merges the most frequent adjacent symbol pairs into a vocabulary (often 30k–200k tokens). Rare words split into pieces, and cost and [context](glossary.md#g-context "The maximum amount of text a language model can consider at once, including the question, any documents provided and its answer.") limits are counted in these pieces.
+- **Positions:** RoPE rotates query and key vectors by an angle proportional to position, so [attention](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") scores depend on *relative* distance. It's the default in modern LLMs, and context can be stretched with interpolation tricks (for example YaRN).
 - **Block internals:** pre-norm with RMSNorm, SwiGLU feed-forward layers, causal masking (each token sees only the past).
 - **Attention variants:** multi-head (MHA) has separate K and V per head. Multi-query (MQA) shares one K and V across all heads. Grouped-query (GQA) shares K and V within groups, giving most of MHA's quality with a fraction of its KV cache, which is why Llama-family models adopted it.
 
@@ -39,7 +41,7 @@ Bernoulli's CFO looked at the inference bill and asked why answers cost more at 
 
     KV cache = 2 × layers × KV heads × head dim × sequence × batch × bytes
 
-*For a 32-layer model at 8k tokens and batch 16 in fp16: about 69 GB with 32 KV heads, about 17 GB with GQA's 8. That memory, not compute, often caps concurrency.*
+*For a 32-layer model at 8k tokens and batch 16 in fp16: about 69 GB with 32 KV heads, about 17 GB with GQA's 8. That memory, not compute, often caps [concurrency](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.").*
 
 ### Choosing the next token
 
@@ -47,13 +49,13 @@ Bernoulli's CFO looked at the inference bill and asked why answers cost more at 
 
 *Temperature T \< 1 sharpens towards the top token. T \> 1 flattens. Top-k keeps the k best. Top-p (nucleus) keeps the smallest set whose probability reaches p. Greedy (T → 0) is deterministic, and beam search keeps several candidate sequences.*
 
-That's why the same question can be worded differently: sampling at T \> 0. For extraction and classification use T near 0 and constrained decoding (a JSON schema). For drafting, use moderate T with top-p.
+That's why the same question can be worded differently: sampling at T \> 0. For extraction and [classification](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") use T near 0 and constrained decoding (a JSON schema). For drafting, use moderate T with top-p.
 
 ### Making it cheaper and faster
 
-- **Mixture of Experts:** each layer has many feed-forward experts, and a router sends each token to a few. Total parameters are large, but *active* parameters per token (what you pay in compute) are much smaller. All experts still have to fit in memory.
+- **Mixture of Experts:** each layer has many feed-forward experts, and a [router](glossary.md#g-routing "Sending each request to the cheapest model that can handle it well, and only the hard ones to the expensive model.") sends each token to a few. Total parameters are large, but *active* parameters per token (what you pay in compute) are much smaller. All experts still have to fit in memory.
 - **Speculative decoding:** a small draft model proposes several tokens, and the big model verifies them in one parallel pass, accepting the agreeing prefix. Same output distribution, fewer slow steps.
-- **Serving:** prefill (reading the prompt, compute-bound) versus decode (one token at a time, memory-bound); continuous batching and paged KV memory (vLLM); prefix caching; quantisation (INT8/INT4 via GPTQ or AWQ, FP8, KV-cache quantisation); tensor and pipeline parallelism (Chapter 26).
+- **Serving:** prefill (reading the [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples."), compute-bound) versus decode (one token at a time, memory-bound); continuous batching and paged KV memory (vLLM); prefix caching; [quantisation](glossary.md#g-quantisation "Two ways to make a model smaller and faster. Quantisation stores its numbers with less precision. Distillation trains a small model to copy a big one.") (INT8/INT4 via GPTQ or AWQ, FP8, KV-cache quantisation); tensor and pipeline parallelism (Chapter 26).
 - **Scaling laws:** Chinchilla (2022) found compute-optimal training uses roughly 20 tokens per parameter, so many models were under-trained for their size.
 
 ### The code
@@ -134,7 +136,7 @@ Knowing where memory and latency go (KV cache, decode steps) tells you which lev
 - MQA can cost quality.
 - MoE needs all experts in memory and balanced routing.
 - Speculative decoding gains little when the draft disagrees often.
-- Context-stretching degrades long-range recall.
+- Context-stretching degrades long-range [recall](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged.").
 
 **How you'd know it's getting worse**
 

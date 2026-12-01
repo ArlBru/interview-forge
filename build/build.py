@@ -36,4 +36,6 @@ for cid in re.findall(r'<section class="band ch" id="([\w-]+)"', src):
     gal.append(f'<a href="#{cid}">{art}<span><small>{no}</small><br>{title}</span></a>')
 src = src.replace('@@GALLERY@@', ''.join(gal))
 assert '@@' not in src
+sys.path.insert(0, str(B)); import glossary
+src = glossary.apply(src, 'ins').replace('</style>', glossary.CSS + '</style>', 1)
 (ROOT / "docs/index.html").write_text(src); print(len(src), "bytes")

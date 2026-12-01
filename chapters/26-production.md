@@ -4,25 +4,27 @@
 
 *Asked in: AI Eng · Round 1 · Q8 · Apple · R1 · Q1 · Apple · R2 · Q4 · Apple · R3 · Q3*
 
-> How do you optimize an ML model for production in terms of inference latency, throughput, memory usage, and scalability?
+> How do you optimize an ML model for production in terms of inference [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer."), [throughput](glossary.md#g-throughput "How many requests a system can handle in a given time."), memory usage, and scalability?
 
-> How would you reduce LLM inference costs by 70% while maintaining quality? Design a model-routing architecture (small vs frontier) with P99 under 2 s and quality SLAs, and validate the routing policy.
+> How would you reduce [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") inference costs by 70% while maintaining quality? Design a model-routing architecture (small vs frontier) with [P99](glossary.md#g-p99 "The time within which 99% of requests finish. It shows the experience of the unluckiest customers, which an average hides.") under 2 s and quality SLAs, and validate the [routing](glossary.md#g-routing "Sending each request to the cheapest model that can handle it well, and only the hard ones to the expensive model.") policy.
 
 > **📁 The case file · Chapter 26** · claims stage: **Run & improve**
 >
 > **The business problem:** At month-end the claims portal sends 2,000 requests a second and needs a response within a tenth of a second, while the AI bill keeps rising.
 >
-> **What this chapter builds:** Measures where the time goes, then speeds things up and cuts cost: grouping requests, reusing recent answers, using smaller and cheaper models where they're good enough, and sending only hard questions to the most expensive model.
+> **What this chapter builds:** Measures where the time goes, then speeds things up and cuts cost: [grouping requests](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently."), [reusing recent answers](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again."), using smaller and cheaper models where they're good enough, and sending only hard questions to the most expensive model.
 >
 > **Goes in → comes out:** A slow, expensive service → one that meets its speed target within budget
 >
 > **Why it matters to Bernoulli Re:** Peak periods are handled without delays, and running costs stay under control.
 >
-> **Next:** Chapter 27: launching and monitoring the model.
+> **Next:** Chapter 27: launching and [monitoring](glossary.md#g-monitoring "Continuously measuring a live system, its inputs and its results, with alerts when something moves outside the normal range.") the model.
 >
 > **My update for the tech lead, in plain language:** *At month-end the system has to answer 2,000 requests a second, each within a tenth of a second. I measured where the time actually went before changing anything, then added caching, grouping of requests and a cheaper model for easy questions. Costs and response times are both within target now; the risk is a bigger peak than we've planned for, so I've kept spare capacity.*
 
-The claims portal calls our models on every claim submission. At month-end that's 2,000 requests a second, with a 100 ms budget at p99. First rule: *measure before you optimise*. Profile end to end, because the model is often not the slow part. Feature fetching and network hops usually are.
+New words in this chapter, explained in the glossary:[Latency](glossary.md#g-latency)[Throughput](glossary.md#g-throughput)[Large language model (LLM)](glossary.md#g-llm)[p99 (the slowest 1%)](glossary.md#g-p99)[Model routing](glossary.md#g-routing)[Batching](glossary.md#g-batching)[Caching](glossary.md#g-cache)[Monitoring and alerts](glossary.md#g-monitoring)[Feature](glossary.md#g-feature)[Queue](glossary.md#g-queue)[Quantisation and distillation](glossary.md#g-quantisation)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Embedding](glossary.md#g-embedding)[Token](glossary.md#g-token)[Prompt and prompt engineering](glossary.md#g-prompt)[Reranker and top-k](glossary.md#g-rerank)[Chunking](glossary.md#g-chunk)[API, service and rate limit](glossary.md#g-api)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Training, validation and test data](glossary.md#g-split)[Label (outcome)](glossary.md#g-label)[Calibration](glossary.md#g-calibration)[Probability score and threshold (cut-off)](glossary.md#g-score)[A/B test and shadow mode](glossary.md#g-abtest)[Guardrails](glossary.md#g-guardrails)[Drift](glossary.md#g-drift)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Deployment, container and Docker](glossary.md#g-deploy)
+
+The claims portal calls our models on every claim submission. At month-end that's 2,000 requests a second, with a 100 ms budget at p99. First rule: *measure before you optimise*. Profile end to end, because the model is often not the slow part. [Feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") fetching and network hops usually are.
 
 ![The London bus and the taxi rank](../art/production.svg)
 
@@ -37,12 +39,12 @@ The claims portal calls our models on every claim submission. At month-end that'
 - **Memory** is weights, activations and caches (the KV cache for LLMs). It decides what hardware fits.
 - **Scalability** means keeping all three as load grows: stateless replicas, autoscaling, load balancing.
 
-| Layer   | Levers                                                                                                                                                  |
-|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Model   | Smaller architecture, distillation, pruning, quantisation (FP16/BF16, INT8, 4-bit for LLMs), fewer features                                             |
-| Runtime | ONNX Runtime, TensorRT, torch.compile, fused kernels, Treelite or compiled GBDTs, FlashAttention                                                        |
-| Serving | Dynamic batching, concurrency tuning, response and embedding caches, KV cache and continuous batching for LLMs, async I/O                               |
-| System  | Horizontal autoscaling on QPS or queue depth, CPU vs GPU choice, model sharding, co-locating features with the model, precomputing offline what you can |
+| Layer   | Levers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+|---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Model   | Smaller architecture, [distillation](glossary.md#g-quantisation "Two ways to make a model smaller and faster. Quantisation stores its numbers with less precision. Distillation trains a small model to copy a big one."), pruning, quantisation (FP16/BF16, INT8, 4-bit for LLMs), fewer features                                                                                                                                                                                                                |
+| Runtime | ONNX Runtime, TensorRT, torch.compile, fused kernels, Treelite or compiled GBDTs, FlashAttention                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Serving | Dynamic batching, [concurrency](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") tuning, response and [embedding](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") caches, KV cache and continuous batching for LLMs, async I/O |
+| System  | Horizontal autoscaling on QPS or queue depth, CPU vs GPU choice, model sharding, co-locating features with the model, precomputing offline what you can                                                                                                                                                                                                                                                                                                                                                           |
 
 ### The maths
 
@@ -90,29 +92,29 @@ print(f"concurrency needed: {lam * w:.0f} requests in flight")
 📄 [`code/26-production/c10_production.py`](../code/26-production/c10_production.py). Output when run:
 
     memory 1.05 MB -> 0.26 MB, max output error 0.0404
-    batch   1:  0.012 ms/batch      81,605 items/s
-    batch   8:  0.093 ms/batch      85,848 items/s
-    batch  64:  0.290 ms/batch     221,023 items/s
-    batch 256:  1.000 ms/batch     255,986 items/s
+    batch   1:  0.013 ms/batch      77,348 items/s
+    batch   8:  0.090 ms/batch      88,512 items/s
+    batch  64:  0.279 ms/batch     229,139 items/s
+    batch 256:  0.995 ms/batch     257,258 items/s
     concurrency needed: 50 requests in flight
 
 ### Cutting LLM cost by 70% without losing quality
 
     cost = Σ_models share_m × (tokens_in × price_in + tokens_out × price_out)
 
-*Attack every term: fewer calls (cache), cheaper models (routing), fewer input tokens (context), fewer output tokens (limits).*
+*Attack every term: fewer calls (cache), cheaper models (routing), fewer input [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.") (context), fewer output tokens (limits).*
 
 - **Route:** most requests are easy. A small model handles them and the frontier model only the hard ones. That's usually the biggest lever.
-- **Cache:** provider prompt caching for long fixed system prompts, exact and semantic answer caches, embedding caches.
-- **Trim input:** rerank to fewer, better chunks (Chapter 17), compress history (Chapter 25), shorter instructions.
+- **Cache:** provider [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") caching for long fixed system prompts, exact and semantic answer caches, embedding caches.
+- **Trim input:** [rerank](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.") to fewer, better [chunks](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.") (Chapter 17), compress history (Chapter 25), shorter instructions.
 - **Trim output:** concise answers, max_tokens, structured outputs.
-- **Batch and self-host:** batch APIs for offline jobs; a quantised open model fine-tuned or distilled for narrow, high-volume tasks.
+- **Batch and self-host:** batch [APIs](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429).") for offline jobs; a quantised open model [fine-tuned](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model.") or distilled for narrow, high-volume tasks.
 
 ### Designing and validating a router
 
 - **Router:** a cheap classifier (or the small model's own confidence) predicts difficulty, using features like task type, length, retrieval scores and user tier. Optionally a *cascade*: the small model answers, a verifier checks, and failures escalate.
 - **Latency SLO:** cascades add the small model's time to hard requests, so the p99 budget (here 2 s) limits how much cascading you can afford. Stream and set per-tier timeouts.
-- **Validation:** replay logged traffic offline through each policy with quality labels (human or calibrated judge), plot cost against quality as the threshold moves, then shadow, then A/B with quality guardrails. Keep monitoring the escalation rate, quality per route and drift in the difficulty mix.
+- **[Validation](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test)."):** replay logged traffic offline through each policy with quality [labels](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") (human or [calibrated](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") judge), plot cost against quality as the [threshold](glossary.md#g-score "Most models output a score between 0 and 1, roughly the chance of the event. A threshold is the cut-off above which we act on it.") moves, then [shadow](glossary.md#g-abtest "An A/B test runs the old and new versions side by side on real traffic and compares outcomes. Shadow mode runs the new version silently alongside the old one, without acting on its answers."), then A/B with quality [guardrails](glossary.md#g-guardrails "Checks and limits placed around an AI system: what goes in, what comes out, and what actions it may take."). Keep monitoring the escalation rate, quality per route and [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.") in the difficulty mix.
 
 ```python
 # Model routing: send easy requests to a small model, escalate the hard ones. Check cost, p99, quality.
@@ -164,7 +166,7 @@ Simulated numbers, but the shape is typical. A pure router saves the most but mi
 
 **Why this**
 
-Measure first, then use the cheapest fix first: reusing answers and grouping requests cost nothing in accuracy; making the model smaller saves money but must be tested for quality.
+Measure first, then use the cheapest fix first: reusing answers and grouping requests cost nothing in [accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless."); making the model smaller saves money but must be tested for quality.
 
 **Where it breaks**
 
@@ -213,7 +215,7 @@ How do you size GPU memory for an LLM?
 Weights ≈ parameters × bytes (7B at FP16 ≈ 14 GB), plus the KV cache ≈ 2 × layers × KV heads × head-dim × bytes × tokens × concurrent sequences. The KV cache often dominates at long contexts.
 
 How do you roll out an optimised model safely?  
-Shadow it against production, compare outputs and latency, then a canary at 5% with automatic rollback on SLO or metric breach.
+Shadow it against production, compare outputs and latency, then a [canary](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") at 5% with automatic rollback on SLO or metric breach.
 
 ---
 [← Chapter 25](25-memory.md) · [Contents](../README.md#chapters) · [Chapter 27 →](27-deploy.md)

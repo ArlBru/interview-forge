@@ -4,7 +4,7 @@
 
 *Asked in: AI Eng · Round 1 · Q5 · Wipro · Round 1 · Q6 · Accenture AI/ML · R2 · Q5 · Apple · R1 · Q2 · Core-18 · Q8*
 
-> How would you evaluate an ML model with an imbalanced dataset? Explain precision, recall, F1-score, and PR-AUC.
+> How would you evaluate an ML model with an [imbalanced](glossary.md#g-imbalance "When one outcome is far rarer than the other, which is true of fraud, failures and market shocks.") [dataset](glossary.md#g-dataset "A dataset is a table of past records the computer learns from. A snapshot is a copy of that table frozen at one moment, saved with its date, so it can never change afterwards.")? Explain [precision](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged."), recall, F1-score, and PR-AUC.
 
 > How do you evaluate an ML model? Precision, recall, F1, ROC-AUC.
 
@@ -16,11 +16,11 @@
 
 > **📁 The case file · Chapter 6** · claims stage: **Triage**
 >
-> **The business problem:** Only about 1 claim in 70 is a problem, so a model that never flags anything looks 98.5% "accurate" and is useless.
+> **The business problem:** Only about 1 claim in 70 is a problem, so a model that never flags anything looks 98.5% "[accurate](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.")" and is useless.
 >
 > **What this chapter builds:** Measures that match how the investigations team works: of the claims we send them, how many really are problems; of all the problem claims, how many we catch; and how well the 200 claims a month they can review are chosen.
 >
-> **Goes in → comes out:** Model scores → a cut-off point that fits the team's capacity
+> **Goes in → comes out:** Model scores → a [cut-off](glossary.md#g-score "Most models output a score between 0 and 1, roughly the chance of the event. A threshold is the cut-off above which we act on it.") point that fits the team's capacity
 >
 > **Why it matters to Bernoulli Re:** Investigators' time goes to the claims most likely to recover money, not to false alarms.
 >
@@ -28,7 +28,9 @@
 >
 > **My update for the tech lead, in plain language:** *Because only about 1 claim in 70 matters, 'accuracy' is meaningless here, so I've stopped reporting it. I now report how many of the 200 claims a month we flag turn out to be real, and how many real cases we miss. I set the cut-off to fit the investigations team's capacity; if their capacity changes, the cut-off should change with it.*
 
-The first dashboard proudly said 98.5% accuracy. The model predicted "legitimate" for every claim. With 1.5% positives, doing nothing scores 98.5%. Accuracy rewards you for agreeing with the majority, and on rare events the majority is the uninteresting class.
+New words in this chapter, explained in the glossary:[Class imbalance (rare events)](glossary.md#g-imbalance)[Dataset and snapshot](glossary.md#g-dataset)[Precision and recall](glossary.md#g-precrec)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Probability score and threshold (cut-off)](glossary.md#g-score)[Reinforcement learning, reward and policy](glossary.md#g-rl)[Classification and regression](glossary.md#g-classreg)[Calibration](glossary.md#g-calibration)[Statistical (classical) models: regression, GLMs, PCA](glossary.md#g-classical)[Large language model (LLM)](glossary.md#g-llm)[Training, validation and test data](glossary.md#g-split)[Data leakage](glossary.md#g-leakage)[Label (outcome)](glossary.md#g-label)[Drift](glossary.md#g-drift)[Cross-validation](glossary.md#g-crossval)
+
+The first dashboard proudly said 98.5% accuracy. The model predicted "legitimate" for every claim. With 1.5% positives, doing nothing scores 98.5%. Accuracy [rewards](glossary.md#g-rl "Learning to make a sequence of decisions by trying actions and seeing their results. The reward is the score for each outcome; the policy is the learned rule for what to do in each situation.") you for agreeing with the majority, and on rare events the majority is the uninteresting class.
 
 ![The boy who cried wolf](../art/imbalance.svg)
 
@@ -60,13 +62,13 @@ Note what F1 ignores: true negatives. That's exactly why it suits rare events. R
 
 ### Metrics by task
 
-| Task                  | Metrics                                                                                                                                                            |
-|-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Classification        | Precision, recall, F1/F_β, PR-AUC, ROC-AUC, log loss, calibration (Brier score, reliability curves), confusion matrix; macro versus micro averages for multi-class |
-| Regression            | MAE (robust, in pounds), RMSE = √(mean (y − ŷ)²) (punishes big misses), MAPE (unstable near zero), R², Poisson or Gamma deviance for GLMs                          |
-| Ranking and retrieval | Precision@k, recall@k, MRR, NDCG (Chapters 15, 18 and 21)                                                                                                          |
-| Generation            | Faithfulness, answer relevance, exact match or F1 for extraction, calibrated LLM judges; BLEU and ROUGE only for narrow tasks                                      |
-| Always                | A business metric (losses prevented, review hit rate) and slices by segment                                                                                        |
+| Task                                                                                                                                                        | Metrics                                                                                                                                                                                                                                                                                                                               |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [Classification](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") | Precision, recall, F1/F_β, PR-AUC, ROC-AUC, log loss, [calibration](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") (Brier score, reliability curves), confusion matrix; macro versus micro averages for multi-class                  |
+| Regression                                                                                                                                                  | MAE (robust, in pounds), RMSE = √(mean (y − ŷ)²) (punishes big misses), MAPE (unstable near zero), R², Poisson or Gamma deviance for [GLMs](glossary.md#g-classical "Long-established statistical methods: fitting lines and curves to data (regression and GLMs), and summarising many variables into a few main directions (PCA).") |
+| Ranking and retrieval                                                                                                                                       | Precision@k, recall@k, MRR, NDCG (Chapters 15, 18 and 21)                                                                                                                                                                                                                                                                             |
+| Generation                                                                                                                                                  | Faithfulness, answer relevance, exact match or F1 for extraction, calibrated [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") judges; BLEU and ROUGE only for narrow tasks                   |
+| Always                                                                                                                                                      | A business metric (losses prevented, review hit rate) and slices by segment                                                                                                                                                                                                                                                           |
 
 ### When precision beats recall, and vice versa
 
@@ -112,7 +114,7 @@ print(f"threshold {thr[best]:.3f} -> precision {prec[best]:.3f}, recall {rec[bes
     ROC-AUC 0.766   PR-AUC 0.155   PR-AUC of a coin 0.015
     threshold 0.861 -> precision 0.300, recall 0.130
 
-Notice that class_weight="balanced" moves the scores, so the default 0.5 threshold flags far too many claims. Always choose the threshold on validation data, against what the business can afford to review.
+Notice that class_weight="balanced" moves the scores, so the default 0.5 threshold flags far too many claims. Always choose the threshold on [validation](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test).") data, against what the business can afford to review.
 
 ### ⚖️ The trade-off card
 
@@ -123,7 +125,7 @@ Choose the cut-off for flagging based on what mistakes cost and on the investiga
 **Where it breaks**
 
 - Measures that depend on how rare the cases are can't be compared across datasets with different rates.
-- Creating extra artificial examples of rare cases before splitting the data leaks information into the test.
+- Creating extra artificial examples of rare cases before splitting the data [leaks](glossary.md#g-leakage "When information that won't be available at prediction time sneaks into training, so the model looks far better in testing than it will in real life.") information into the test.
 - Re-balancing the data makes the model's probabilities less realistic.
 
 **How you'd know it's getting worse**
@@ -146,8 +148,8 @@ PR-AUC to compare models, and precision and recall at a chosen threshold to oper
 
 **How you'd know it's getting worse**
 
-- Track precision@k weekly on newly labelled cases.
-- Track prevalence drift.
+- Track precision@k weekly on newly [labelled](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") cases.
+- Track prevalence [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.").
 - Track the share of flags above threshold, and calibration on a reliability diagram.
 
 ### 🎤 Say it in the room
@@ -160,7 +162,7 @@ How do you choose the threshold from costs?
 With calibrated probability p, flag when p · C_(FN) \> (1 − p) · C_(FP), so the threshold is C_(FP) / (C_(FP) + C_(FN)).
 
 SMOTE or class weights?  
-Class weights first: simple, no synthetic points. SMOTE can help some models but can invent unrealistic examples, and it must happen inside the training fold only.
+Class weights first: simple, no synthetic points. SMOTE can help some models but can invent unrealistic examples, and it must happen inside the training [fold](glossary.md#g-crossval "Testing a model several times on different slices of the data and averaging, so one lucky or unlucky slice doesn't decide the result.") only.
 
 When is ROC-AUC still useful?  
 When classes are more balanced, or when you care about ranking quality across the whole population rather than the top of the list.

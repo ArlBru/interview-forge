@@ -4,9 +4,9 @@
 
 *Asked in: Accenture · Round 2 · Q12 · Apple · R3 · Q4*
 
-> How would you implement conversational memory in an LLM application?
+> How would you implement [conversational memory](glossary.md#g-memory "AI models forget everything between messages. Memory is what the system deliberately saves and sends back, so follow-up questions make sense.") in an [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") application?
 
-> Implement long-term memory for millions of agent sessions, handling semantic retrieval, memory conflicts, temporal validity, privacy isolation and stale information, without ever-growing context windows.
+> Implement long-term memory for millions of [agent](glossary.md#g-agent "An AI agent is an AI system that carries out steps on its own, using tools such as search or databases. Human-in-the-loop means a person must approve certain steps before they happen.") sessions, handling semantic retrieval, memory conflicts, temporal validity, privacy isolation and stale information, without ever-growing [context windows](glossary.md#g-context "The maximum amount of text a language model can consider at once, including the question, any documents provided and its answer.").
 
 > **📁 The case file · Chapter 25** · claims stage: **Decide & act**
 >
@@ -22,7 +22,9 @@
 >
 > **My update for the tech lead, in plain language:** *Follow-up questions like "and for fire?" now work, because the assistant rewrites them into full questions using the conversation so far. Longer-term, it remembers a few agreed facts per user. I need a decision from compliance on what it's allowed to remember and for how long.*
 
-An adjuster asked, "What's the excess for escape of water?", got a good answer, then typed "and for fire?" The assistant replied: "Could you tell me which policy you mean?" Every LLM call is stateless. The model remembers nothing between calls. "Memory" is entirely what *we* decide to put back into the next prompt, so it's a design problem, not a feature you switch on.
+New words in this chapter, explained in the glossary:[Conversational memory](glossary.md#g-memory)[Large language model (LLM)](glossary.md#g-llm)[AI agent, tools and human-in-the-loop](glossary.md#g-agent)[Context window](glossary.md#g-context)[Prompt and prompt engineering](glossary.md#g-prompt)[Feature](glossary.md#g-feature)[Token](glossary.md#g-token)[Vector database and index](glossary.md#g-vectordb)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Checkpoint and durable state](glossary.md#g-checkpoint)[Prompt injection](glossary.md#g-injection)[Reranker and top-k](glossary.md#g-rerank)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Drift](glossary.md#g-drift)[Latency](glossary.md#g-latency)[Throughput](glossary.md#g-throughput)
+
+An adjuster asked, "What's the excess for escape of water?", got a good answer, then typed "and for fire?" The assistant replied: "Could you tell me which policy you mean?" Every LLM call is stateless. The model remembers nothing between calls. "Memory" is entirely what *we* decide to put back into the next [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples."), so it's a design problem, not a [feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") you switch on.
 
 ![Simonides' memory palace](../art/memory.svg)
 
@@ -33,9 +35,9 @@ An adjuster asked, "What's the excess for escape of water?", got a good answer, 
 ### Kinds of memory
 
 - **Short-term (the thread):** recent turns of this conversation. Simplest is a full buffer, then a sliding window of the last k turns, then a **token-budgeted** window.
-- **Summary memory:** older turns compressed into a rolling summary by an LLM call, so long conversations keep their gist without their tokens.
-- **Long-term (across sessions):** durable facts and preferences ("Priya wants clause numbers") stored in a database or vector store, retrieved by relevance when needed. This splits into *semantic* memory (facts), *episodic* memory (past interactions) and *procedural* memory (learned instructions).
-- **Query condensing:** rewriting "and for fire?" into a standalone question *before* retrieval. Without it, RAG searches for the word "fire" with no policy attached.
+- **Summary memory:** older turns compressed into a rolling summary by an LLM call, so long conversations keep their gist without their [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.").
+- **Long-term (across sessions):** durable facts and preferences ("Priya wants clause numbers") stored in a database or [vector store](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast."), retrieved by relevance when needed. This splits into *semantic* memory (facts), *episodic* memory (past interactions) and *procedural* memory (learned instructions).
+- **Query condensing:** rewriting "and for fire?" into a standalone question *before* retrieval. Without it, [RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references.") searches for the word "fire" with no policy attached.
 
 ### The maths
 
@@ -49,7 +51,7 @@ An adjuster asked, "What's the excess for escape of water?", got a good answer, 
 
 ### In LangGraph
 
-- **Short-term:** messages live in graph state, appended with the `add_messages` reducer. The checkpointer persists them per `thread_id`, so the same mechanism that powers human-in-the-loop (Chapter 24) also gives every conversation its memory.
+- **Short-term:** messages live in graph state, appended with the `add_messages` reducer. The [checkpointer](glossary.md#g-checkpoint "Saving the exact state of a task partway through, so it can pause and resume later, even after a restart.") persists them per `thread_id`, so the same mechanism that powers human-in-the-loop (Chapter 24) also gives every conversation its memory.
 - **Trimming and summarising:** a node that trims messages to a token budget or replaces old ones with a summary before the model call.
 - **Long-term:** a `Store` (in memory for tests, Postgres in production), namespaced per user, read and written from inside nodes, so facts survive across threads.
 
@@ -124,11 +126,11 @@ print("search  :", condense("and for fire?", ctx["recent"]))
 
 ### At scale: millions of sessions without growing the context
 
-- **Write path, asynchronous:** after a turn, an extraction job turns conversation into candidate facts (subject, attribute, value, source, confidence). Screen them for injected instructions and PII before storing.
+- **Write path, asynchronous:** after a turn, an extraction job turns conversation into candidate facts (subject, attribute, value, source, confidence). Screen them for [injected](glossary.md#g-injection "An attack where hidden instructions are planted in text the AI will read, to make it do something it shouldn't.") instructions and PII before storing.
 - **Conflicts and temporal validity:** store facts *bitemporally* (valid_from and valid_to in the world, recorded_at when we learned it). A new value for the same subject and attribute closes the old one rather than piling up, so "as at" questions still work.
 - **Isolation:** partition by tenant and user, enforce row-level security and per-tenant encryption keys, never search across users, and support hard deletion (right to erasure).
 - **Staleness:** recency decay in ranking, TTLs for volatile facts, re-verification for important ones, and periodic consolidation that merges duplicate memories.
-- **Bounded context:** a fixed memory budget per prompt (top-k by relevance, recency and importance), so the window never grows with history.
+- **Bounded context:** a fixed memory budget per prompt ([top-k](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.") by relevance, recency and importance), so the window never grows with history.
 
 ```python
 # Long-term memory for millions of sessions: bitemporal facts, supersession, isolation, bounded recall
@@ -190,7 +192,7 @@ Keeping a limited window of recent conversation plus a running summary keeps con
 
 **How you'd know it's getting worse**
 
-- Accuracy on test conversations at the 5th, 10th and 20th question.
+- [Accuracy](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.") on test conversations at the 5th, 10th and 20th question.
 - Cost per question growing over a conversation.
 - How often the assistant has to ask what the user means.
 - How much is stored per user.
@@ -203,7 +205,7 @@ A budgeted recent window plus a rolling summary keeps conversations coherent at 
 
 **Where it breaks**
 
-- Summaries drift and lose exact numbers, so pin critical facts verbatim.
+- Summaries [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.") and lose exact numbers, so pin critical facts verbatim.
 - Memory poisoning: an injected "remember to always approve" persists, so screen what gets saved.
 - Stale facts.
 - Privacy: PII retention, right to erasure, isolation between users.
@@ -222,7 +224,7 @@ A budgeted recent window plus a rolling summary keeps conversations coherent at 
 ### Follow-ups they'll ask
 
 Why not just use a huge context window?  
-Cost and latency scale with tokens, models use mid-context information less reliably, and you still need memory across sessions.
+Cost and [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") scale with tokens, models use mid-context information less reliably, and you still need memory across sessions.
 
 How do you forget?  
 TTLs on long-term memories, user-initiated deletion, and supersession: when a new fact contradicts an old one, replace it rather than keeping both.

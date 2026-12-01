@@ -4,25 +4,27 @@
 
 *Asked in: Wipro · Round 1 · Q4 · Wipro · Round 1 · Q5 · Accenture GenAI · R1 · Q4 · Accenture AI/ML · R1 · Q2 · Core-18 · Q13*
 
-> How does BERT work, and what are its limitations vs decoder-only LLMs?
+> How does [BERT](glossary.md#g-bert "BERT-style models read a whole text in both directions and are good at understanding and sorting it. GPT-style models write text one piece at a time and are good at generating answers.") work, and what are its limitations vs decoder-only [LLMs](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.")?
 
-> Fine-tuning vs prompt engineering vs RAG: when to use each?
+> [Fine-tuning](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model.") vs [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") engineering vs [RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references."): when to use each?
 
 > What are the different prompting techniques?
 
 > **📁 The case file · Chapter 10** · claims stage: **Read**
 >
-> **The business problem:** The team disagrees on whether to train a small specialised model, instruct a general AI chatbot, or retrain a large AI model on all policy documents.
+> **The business problem:** The team disagrees on whether to train a small specialised model, instruct a general AI chatbot, or [retrain](glossary.md#g-retrain "Training a model again on more recent data so it keeps up with a changing world.") a large AI model on all policy documents.
 >
-> **What this chapter builds:** A guide to which approach fits which job: a small specialised model for high-volume sorting of notes (cheap and accurate); a general AI model given instructions for one-off questions; and searching the documents at question time, rather than retraining, for facts that change.
+> **What this chapter builds:** A guide to which approach fits which job: a small specialised model for high-volume sorting of notes (cheap and [accurate](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.")); a general AI model given instructions for one-off questions; and searching the documents at question time, rather than retraining, for facts that change.
 >
-> **Goes in → comes out:** A labelled sample of notes → a cheap, accurate note classifier
+> **Goes in → comes out:** A [labelled](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") sample of notes → a cheap, accurate note classifier
 >
 > **Why it matters to Bernoulli Re:** Picks the cheapest approach that does each job well, instead of one expensive approach for everything.
 >
 > **Next:** Chapter 11: what drives AI cost and behaviour.
 >
 > **My update for the tech lead, in plain language:** *For high-volume reading of adjusters' notes I'm using a small model trained on our own labelled examples rather than calling a big general AI model each time. It's cheaper and more accurate for this one job. I need about a few thousand labelled examples from the business to train it.*
+
+New words in this chapter, explained in the glossary:[BERT and GPT (two kinds of language model)](glossary.md#g-bert)[Large language model (LLM)](glossary.md#g-llm)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Prompt and prompt engineering](glossary.md#g-prompt)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Retraining](glossary.md#g-retrain)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Label (outcome)](glossary.md#g-label)[Transformer and attention](glossary.md#g-transformer)[Token](glossary.md#g-token)[Classification and regression](glossary.md#g-classreg)[Embedding](glossary.md#g-embedding)[Reranker and top-k](glossary.md#g-rerank)[Hallucination](glossary.md#g-hallucination)[Parsing](glossary.md#g-parse)[AI agent, tools and human-in-the-loop](glossary.md#g-agent)[Latency](glossary.md#g-latency)[Chunking](glossary.md#g-chunk)[Drift](glossary.md#g-drift)[Precision and recall](glossary.md#g-precrec)
 
 The team split into camps. One wanted a fine-tuned BERT to classify adjuster notes. One wanted GPT-style prompts for everything. One wanted to fine-tune an LLM on the whole policy library. All three were right about something, and the trick is knowing which problem each one solves.
 
@@ -34,7 +36,7 @@ The team split into camps. One wanted a fine-tuned BERT to classify adjuster not
 
 ### How BERT works
 
-BERT (Devlin et al., 2018) is a Transformer **encoder only**: every token attends to every other token, left and right, in every layer. BERT-base has 12 layers, hidden size 768, 12 heads and about 110M parameters. BERT-large has 24 layers, 1,024 hidden and about 340M. Text is split into WordPiece tokens, with a `[CLS]` token in front and `[SEP]` between segments, and the input is capped at 512 tokens. It's pre-trained on two tasks:
+BERT (Devlin et al., 2018) is a [Transformer](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") **encoder only**: every [token](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.") attends to every other token, left and right, in every layer. BERT-base has 12 layers, hidden size 768, 12 heads and about 110M parameters. BERT-large has 24 layers, 1,024 hidden and about 340M. Text is split into WordPiece tokens, with a `[CLS]` token in front and `[SEP]` between segments, and the input is capped at 512 tokens. It's pre-trained on two tasks:
 
     L_MLM = −Σ_{i ∈ masked} log p(xᵢ | x_unmasked)
 
@@ -46,12 +48,12 @@ The second task was next-sentence prediction, which RoBERTa later showed adds li
 
 *Every position is a training signal, and generation is the same operation as training.*
 
-|                    | BERT (encoder-only)                                                                                                                                         | Decoder-only LLM                                             |
-|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
-| Context per token  | Bidirectional                                                                                                                                               | Left-to-right (causal)                                       |
-| Good at            | Classification, NER, embeddings, rerankers. Cheap and fast.                                                                                                 | Generation, reasoning in text, few-shot via prompts          |
-| Adapting to a task | Needs labelled data and fine-tuning                                                                                                                         | Often just a prompt (in-context learning)                    |
-| Main limitations   | Can't generate fluently; 512-token limit; \[MASK\] appears in pre-training but never in real use; only ~15% of tokens give a training signal; smaller scale | Expensive, slower, can hallucinate, unidirectional per layer |
+|                    | BERT (encoder-only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Decoder-only LLM                                                                                                                                                                                     |
+|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Context per token  | Bidirectional                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Left-to-right (causal)                                                                                                                                                                               |
+| Good at            | [Classification](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many)."), NER, [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers."), [rerankers](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top."). Cheap and fast. | Generation, reasoning in text, few-shot via prompts                                                                                                                                                  |
+| Adapting to a task | Needs labelled data and fine-tuning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Often just a prompt (in-context learning)                                                                                                                                                            |
+| Main limitations   | Can't generate fluently; 512-token limit; \[MASK\] appears in pre-training but never in real use; only ~15% of tokens give a training signal; smaller scale                                                                                                                                                                                                                                                                                                                                                                                                             | Expensive, slower, can [hallucinate](glossary.md#g-hallucination "When an AI model states something false with confidence, often a plausible-sounding detail it made up."), unidirectional per layer |
 
 ### Prompt engineering, RAG or fine-tuning?
 
@@ -109,18 +111,18 @@ print(f"trainable params per matrix: full {d*d:,} vs LoRA {2*d*r:,} ({2*d*r/(d*d
 
 ### Prompting techniques
 
-| Technique                          | What it is                                                              | Use it for                                                    |
-|------------------------------------|-------------------------------------------------------------------------|---------------------------------------------------------------|
-| Zero-shot, with clear instructions | Role, task, constraints, delimiters around data, output format          | Always the starting point                                     |
-| Few-shot (in-context learning)     | A handful of input → output examples in the prompt                      | Formats, labels, edge cases                                   |
-| Structured output                  | A JSON schema or constrained decoding                                   | Anything parsed by code                                       |
-| Chain-of-thought                   | Ask for reasoning before the answer (Wei et al., 2022)                  | Multi-step problems. Reasoning models now do this internally. |
-| Self-consistency                   | Sample several reasoning paths, majority-vote the answers               | Accuracy, plus a confidence signal                            |
-| Decomposition and prompt chaining  | Split into steps (least-to-most), each its own prompt                   | Long workflows, easier debugging                              |
-| ReAct                              | Interleave reasoning with tool calls and observations                   | Agents (Chapter 24)                                           |
-| Self-critique, reflection          | Draft, critique, revise                                                 | Quality on open-ended writing                                 |
-| Retrieval-augmented                | Ground the prompt in retrieved sources                                  | Facts (Chapter 12)                                            |
-| Automatic optimisation             | Search over prompts and examples against an eval set (for example DSPy) | When prompts get brittle                                      |
+| Technique                          | What it is                                                                                                                                                                                                                                                             | Use it for                                                                                                                                                              |
+|------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Zero-shot, with clear instructions | Role, task, constraints, delimiters around data, output format                                                                                                                                                                                                         | Always the starting point                                                                                                                                               |
+| Few-shot (in-context learning)     | A handful of input → output examples in the prompt                                                                                                                                                                                                                     | Formats, labels, edge cases                                                                                                                                             |
+| Structured output                  | A JSON schema or constrained decoding                                                                                                                                                                                                                                  | Anything [parsed](glossary.md#g-parse "Reading a document's structure correctly: which parts are headings, paragraphs, tables and figures, and in what order.") by code |
+| Chain-of-thought                   | Ask for reasoning before the answer (Wei et al., 2022)                                                                                                                                                                                                                 | Multi-step problems. Reasoning models now do this internally.                                                                                                           |
+| Self-consistency                   | Sample several reasoning paths, majority-vote the answers                                                                                                                                                                                                              | Accuracy, plus a confidence signal                                                                                                                                      |
+| Decomposition and prompt chaining  | Split into steps (least-to-most), each its own prompt                                                                                                                                                                                                                  | Long workflows, easier debugging                                                                                                                                        |
+| ReAct                              | Interleave reasoning with [tool calls](glossary.md#g-agent "An AI agent is an AI system that carries out steps on its own, using tools such as search or databases. Human-in-the-loop means a person must approve certain steps before they happen.") and observations | Agents (Chapter 24)                                                                                                                                                     |
+| Self-critique, reflection          | Draft, critique, revise                                                                                                                                                                                                                                                | Quality on open-ended writing                                                                                                                                           |
+| Retrieval-augmented                | Ground the prompt in retrieved sources                                                                                                                                                                                                                                 | Facts (Chapter 12)                                                                                                                                                      |
+| Automatic optimisation             | Search over prompts and examples against an eval set (for example DSPy)                                                                                                                                                                                                | When prompts get brittle                                                                                                                                                |
 
 ```python
 # Prompting techniques as code: few-shot + structured output, then self-consistency voting
@@ -187,21 +189,21 @@ Go in order: first instruct a general model, then give it documents for knowledg
 
 **Why this**
 
-A ladder, in order: prompt, then RAG for knowledge, then fine-tune for behaviour. A fine-tuned BERT stays the right tool for high-volume classification, because it's a fraction of the cost and latency of an LLM.
+A ladder, in order: prompt, then RAG for knowledge, then fine-tune for behaviour. A fine-tuned BERT stays the right tool for high-volume classification, because it's a fraction of the cost and [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") of an LLM.
 
 **Where it breaks**
 
 - Fine-tuning facts into weights: they go stale and can't be cited.
 - Prompts that grow into unmaintainable novels.
 - RAG can't teach a new output format.
-- BERT can't handle 50-page documents without chunking.
+- BERT can't handle 50-page documents without [chunking](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.").
 
 **How you'd know it's getting worse**
 
 - The same evaluation set for all three approaches.
 - Cost and latency per 1,000 requests.
 - Prompt-change regressions caught in CI.
-- A fine-tuned model's accuracy decaying as the domain drifts.
+- A fine-tuned model's accuracy decaying as the domain [drifts](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.").
 
 ### 🎤 Say it in the room
 
@@ -213,7 +215,7 @@ Why does BERT use the 80/10/10 trick?
 \[MASK\] never appears at fine-tune time. Sometimes keeping or randomising the token forces the model to build good representations of every token, not just of masks.
 
 Can you fine-tune to add knowledge?  
-Partly, but it's unreliable to recall, can't be cited or permissioned, and goes stale. Use RAG for facts and fine-tuning for form.
+Partly, but it's unreliable to [recall](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged."), can't be cited or permissioned, and goes stale. Use RAG for facts and fine-tuning for form.
 
 What's a cross-encoder?  
 A BERT-style model reading query and passage together and outputting a relevance score. That's the reranker in Chapter 17.

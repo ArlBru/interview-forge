@@ -4,13 +4,13 @@
 
 *Asked in: AIMLInterviews · post-training*
 
-> From the AIMLInterviews 2026 question list: Compare SFT, DPO, GRPO and RLVR: the data they need, the extra models they require, and when to use each. Why does GRPO drop the critic? What are LoRA and QLoRA, and when is PEFT better than full fine-tuning?
+> From the AIMLInterviews 2026 question list: Compare [SFT](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model."), DPO, GRPO and RLVR: the data they need, the extra models they require, and when to use each. Why does GRPO drop the critic? What are LoRA and QLoRA, and when is PEFT better than full fine-tuning?
 
 > **📁 The case file · Chapter 23** · claims stage: **Decide & act**
 >
 > **The business problem:** The claims assistant must quote sources, admit when it doesn't know and decline what it shouldn't answer. A general AI model doesn't do this reliably.
 >
-> **What this chapter builds:** An explanation of how AI models are trained to follow instructions and preferred behaviour (first by examples, then by comparing good and bad answers), and when it is better to instruct or give documents than to retrain.
+> **What this chapter builds:** An explanation of how AI models are trained to follow instructions and preferred behaviour (first by examples, then by comparing good and bad answers), and when it is better to instruct or give documents than to [retrain](glossary.md#g-retrain "Training a model again on more recent data so it keeps up with a changing world.").
 >
 > **Goes in → comes out:** A general AI model → an assistant that follows Bernoulli Re's procedures
 >
@@ -20,7 +20,9 @@
 >
 > **My update for the tech lead, in plain language:** *We don't need to retrain the AI model itself. Clear instructions, examples and our own documents get the behaviour we want (cite sources, admit uncertainty, refuse restricted topics) at a fraction of the cost. I'd only revisit retraining if those stop being enough.*
 
-A pre-trained model has read the internet and will happily continue any text, including a rude one. The model our adjusters use is polite, follows instructions and declines what it shouldn't do. Everything between those two states is post-training, and it's reinforcement learning (Chapter 22) meeting language.
+New words in this chapter, explained in the glossary:[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Retraining](glossary.md#g-retrain)[Reinforcement learning, reward and policy](glossary.md#g-rl)[Token](glossary.md#g-token)[Supervised and unsupervised learning](glossary.md#g-supervised)[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Prompt and prompt engineering](glossary.md#g-prompt)[Drift](glossary.md#g-drift)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Calibration](glossary.md#g-calibration)[Large language model (LLM)](glossary.md#g-llm)[Classification and regression](glossary.md#g-classreg)[Label (outcome)](glossary.md#g-label)
+
+A pre-trained model has read the internet and will happily continue any text, including a rude one. The model our adjusters use is polite, follows instructions and declines what it shouldn't do. Everything between those two states is post-training, and it's [reinforcement learning](glossary.md#g-rl "Learning to make a sequence of decisions by trying actions and seeing their results. The reward is the score for each outcome; the policy is the learned rule for what to do in each situation.") (Chapter 22) meeting language.
 
 ![Pygmalion and Eliza](../art/posttraining.svg)
 
@@ -30,16 +32,16 @@ A pre-trained model has read the internet and will happily continue any text, in
 
 ### The pipeline
 
-- **Pre-training:** self-supervised next-token prediction on trillions of tokens. This is where knowledge comes from.
-- **SFT (supervised fine-tuning):** cross-entropy on curated (instruction, ideal response) pairs. It teaches format and behaviour by imitation.
+- **Pre-training:** self-supervised next-token prediction on trillions of [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens."). This is where knowledge comes from.
+- **SFT ([supervised](glossary.md#g-supervised "Supervised learning learns from past examples where the right answer is known. Unsupervised learning looks for structure, such as groups or oddities, when no answers are recorded.") fine-tuning):** [cross-entropy](glossary.md#g-loss "The rule that tells a model, during training, how bad each of its mistakes was. Training means adjusting the model to make this number smaller.") on curated (instruction, ideal response) pairs. It teaches format and behaviour by imitation.
 - **Preference alignment:** humans (or AI judges) compare two responses. *RLHF* trains a reward model on those preferences, then optimises the policy with PPO under a KL penalty that keeps it close to the SFT model. *DPO* skips both the reward model and the RL loop, optimising the preferences directly with a classification-style loss.
-- **Reasoning RL (RLVR):** on tasks with checkable answers (maths, code), the reward is simply "correct or not". GRPO (from DeepSeek) samples a group of answers per prompt and scores each *relative to the group*, which removes the separate value network (critic) that PPO needs.
+- **Reasoning RL (RLVR):** on tasks with checkable answers (maths, code), the reward is simply "correct or not". GRPO (from DeepSeek) samples a group of answers per [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") and scores each *relative to the group*, which removes the separate value network (critic) that PPO needs.
 
 &nbsp;
 
     L_DPO = −log σ( β [ log π(y_w)/π_ref(y_w) − log π(y_l)/π_ref(y_l) ] )
 
-*Increase the chosen answer's likelihood relative to the reference model more than the rejected one's. β controls how far the policy may drift.*
+*Increase the chosen answer's likelihood relative to the reference model more than the rejected one's. β controls how far the policy may [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.").*
 
     GRPO advantage: Âᵢ = (rᵢ − mean(r₁..r_G)) / std(r₁..r_G)
 
@@ -107,7 +109,7 @@ Train by example for behaviour, by comparing good and bad answers for preference
 
 **Why this**
 
-SFT for behaviour, DPO for cheap preference alignment, verifiable-reward RL where answers can be checked. For an enterprise, LoRA on a strong open model plus RAG usually beats training anything bigger.
+SFT for behaviour, DPO for cheap preference alignment, verifiable-reward RL where answers can be checked. For an enterprise, LoRA on a strong open model plus [RAG](glossary.md#g-rag "A way of answering questions where the system first retrieves the relevant passages from your own documents, then the AI writes an answer using only those, with references.") usually beats training anything bigger.
 
 **Where it breaks**
 
@@ -119,8 +121,8 @@ SFT for behaviour, DPO for cheap preference alignment, verifiable-reward RL wher
 
 **How you'd know it's getting worse**
 
-- Held-out win-rate against the previous model, judged by humans or a calibrated LLM judge.
-- Regression suites on general skills.
+- Held-out win-rate against the previous model, judged by humans or a [calibrated](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") judge.
+- [Regression](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") suites on general skills.
 - KL divergence from the reference.
 - Response length creeping up, a classic reward-hacking symptom.
 
@@ -134,7 +136,7 @@ Why the KL penalty?
 Without it, the policy exploits the reward model's blind spots and drifts into gibberish that scores well. KL keeps it near the trusted model.
 
 What's RLAIF?  
-RL from AI feedback: a model (often guided by a written constitution) produces the preference labels instead of humans. Cheaper, but its biases become your reward.
+RL from AI feedback: a model (often guided by a written constitution) produces the preference [labels](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") instead of humans. Cheaper, but its biases become your reward.
 
 ---
 [← Chapter 22](22-rl.md) · [Contents](../README.md#chapters) · [Chapter 24 →](24-agents.md)

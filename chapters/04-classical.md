@@ -4,15 +4,15 @@
 
 *Asked in: Accenture AI/ML · R2 · Q2 · Accenture AI/ML · R2 · Q4 · Accenture AI/ML · R2 · Q9*
 
-> Explain PCA and its practical applications.
+> Explain [PCA](glossary.md#g-classical "Long-established statistical methods: fitting lines and curves to data (regression and GLMs), and summarising many variables into a few main directions (PCA).") and its practical applications.
 
-> What are the different regression techniques?
+> What are the different [regression](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") techniques?
 
 > Explain SVM and KNN.
 
 > **📁 The case file · Chapter 4** · claims stage: **Triage**
 >
-> **The business problem:** The actuaries already estimate claim costs with well-understood statistical models and want to know where machine learning adds anything.
+> **The business problem:** The actuaries already estimate claim costs with well-understood statistical models and want to know where [machine learning](glossary.md#g-ml "AI is the broad goal of computers doing tasks that need judgement. Machine learning is the main way to get there: learning patterns from examples instead of following hand-written rules. Deep learning is machine learning with very large layered models, used for text, images and sound.") adds anything.
 >
 > **What this chapter builds:** Uses those established methods where they work best: estimating the expected cost of a claim, finding past claims similar to a new one, sorting adjusters' notes into categories, and shrinking large data files so they're cheaper to store.
 >
@@ -24,7 +24,9 @@
 >
 > **My update for the tech lead, in plain language:** *Before using anything complex, I tested the simple, well-established methods. They're good enough for several jobs and much easier to explain to the claims director and to regulators, so I'm keeping them there. Where they fall short, the next chapter's model takes over.*
 
-Before the boosted trees won the bake-off, Bernoulli's actuaries showed us their own toolbox: regression models priced claim severity, a nearest-neighbour lookup found "claims like this one", a linear SVM sorted adjuster notes, and PCA shrank our 1,024-dimension embeddings before anyone paid for a bigger vector database. These tools are old. That's why they're still asked about.
+New words in this chapter, explained in the glossary:[Statistical (classical) models: regression, GLMs, PCA](glossary.md#g-classical)[Classification and regression](glossary.md#g-classreg)[Machine learning, AI and deep learning](glossary.md#g-ml)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Embedding](glossary.md#g-embedding)[Vector database and index](glossary.md#g-vectordb)[A/B test and shadow mode](glossary.md#g-abtest)[Bias and variance](glossary.md#g-biasvar)[Feature](glossary.md#g-feature)[Neural network](glossary.md#g-neural)[Calibration](glossary.md#g-calibration)[Supervised and unsupervised learning](glossary.md#g-supervised)[Clustering and anomaly detection](glossary.md#g-clustering)[Training, gradient and backpropagation](glossary.md#g-gradient)[Overfitting (memorising)](glossary.md#g-overfitting)[Training, validation and test data](glossary.md#g-split)[Drift](glossary.md#g-drift)[Precision and recall](glossary.md#g-precrec)[Label (outcome)](glossary.md#g-label)[Regularisation](glossary.md#g-regularisation)
+
+Before the [boosted trees](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes.") won the bake-off, Bernoulli's actuaries showed us their own toolbox: regression models priced claim severity, a nearest-neighbour lookup found "claims like this one", a linear SVM sorted adjuster notes, and PCA shrank our 1,024-dimension [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") before anyone paid for a bigger [vector database](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast."). These tools are old. That's why they're still asked about.
 
 ![Plato's cave](../art/classical.svg)
 
@@ -36,16 +38,16 @@ Before the boosted trees won the bake-off, Bernoulli's actuaries showed us their
 
     OLS: β̂ = (XᵀX)⁻¹Xᵀy   Ridge: β̂ = (XᵀX + λI)⁻¹Xᵀy   Lasso: min ‖y − Xβ‖² + λ‖β‖₁
 
-*Ridge shrinks every coefficient (stable with correlated features). Lasso sets some exactly to zero (built-in feature selection). Elastic net mixes the two.*
+*Ridge shrinks every coefficient (stable with correlated [features](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.")). Lasso sets some exactly to zero (built-in feature selection). Elastic net mixes the two.*
 
-| Technique                             | Use it when                                                                                                                      |
-|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| Linear (OLS), polynomial              | A baseline with interpretable coefficients; polynomial terms for curvature                                                       |
-| Ridge, Lasso, Elastic net             | Many or correlated features; you want stability (L2) or sparsity (L1)                                                            |
-| Logistic regression                   | Despite the name, classification: models log-odds (Chapter 3)                                                                    |
-| GLMs: Poisson, Gamma, Tweedie         | Counts and skewed positive amounts: g(E\[y\]) = Xβ with a log link. The insurance pricing standard (claim frequency × severity). |
-| Robust (Huber), quantile              | Outliers, or when you need P90 rather than the mean                                                                              |
-| Tree ensembles, SVR, KNN, neural nets | Non-linear effects and interactions at the cost of interpretability                                                              |
+| Technique                                                                                                                                                                                                                                        | Use it when                                                                                                                      |
+|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Linear (OLS), polynomial                                                                                                                                                                                                                         | A baseline with interpretable coefficients; polynomial terms for curvature                                                       |
+| Ridge, Lasso, Elastic net                                                                                                                                                                                                                        | Many or correlated features; you want stability (L2) or sparsity (L1)                                                            |
+| Logistic regression                                                                                                                                                                                                                              | Despite the name, classification: models log-odds (Chapter 3)                                                                    |
+| GLMs: Poisson, Gamma, Tweedie                                                                                                                                                                                                                    | Counts and skewed positive amounts: g(E\[y\]) = Xβ with a log link. The insurance pricing standard (claim frequency × severity). |
+| Robust (Huber), quantile                                                                                                                                                                                                                         | Outliers, or when you need P90 rather than the mean                                                                              |
+| Tree ensembles, SVR, KNN, [neural](glossary.md#g-neural "A model made of many layers of simple calculations, loosely inspired by the brain. Each layer transforms its inputs a little, and together they can learn very complex patterns.") nets | Non-linear effects and interactions at the cost of interpretability                                                              |
 
 ### SVM: the widest street
 
@@ -53,7 +55,7 @@ Before the boosted trees won the bake-off, Bernoulli's actuaries showed us their
 
 *Maximise the margin 2/‖w‖ between classes, with a hinge-loss penalty for points inside it. Only the points on the margin (support vectors) define the boundary.*
 
-The **kernel trick** replaces dot products with K(x, x′) = φ(x)·φ(x′), for example the RBF kernel exp(−γ‖x − x′‖²), giving a curved boundary without ever computing φ. Strengths: excellent on high-dimensional sparse data (a TF-IDF text classifier is still a strong baseline). Weaknesses: kernel SVMs scale roughly quadratically or worse with n, need feature scaling, and don't output calibrated probabilities.
+The **kernel trick** replaces dot products with K(x, x′) = φ(x)·φ(x′), for example the RBF kernel exp(−γ‖x − x′‖²), giving a curved boundary without ever computing φ. Strengths: excellent on high-dimensional sparse data (a TF-IDF text classifier is still a strong baseline). Weaknesses: kernel SVMs scale roughly quadratically or worse with n, need feature scaling, and don't output [calibrated](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") probabilities.
 
 ### KNN: you are the company you keep
 
@@ -61,7 +63,7 @@ The **kernel trick** replaces dot products with K(x, x′) = φ(x)·φ(x′), fo
 
 *No training at all: a "lazy" learner. Small k gives low bias and high variance. Large k gives the opposite: Chapter 2 again.*
 
-Strengths: simple, no assumptions, naturally multi-class. Weaknesses: each prediction is O(n·d) unless you use an index (which is exactly what vector databases are, Chapter 16), it needs scaled features, and it suffers from the curse of dimensionality (in high dimensions, everything is nearly equidistant). Don't confuse KNN with k-means: KNN is supervised prediction, k-means is unsupervised clustering.
+Strengths: simple, no assumptions, naturally multi-class. Weaknesses: each prediction is O(n·d) unless you use an index (which is exactly what vector databases are, Chapter 16), it needs scaled features, and it suffers from the curse of dimensionality (in high dimensions, everything is nearly equidistant). Don't confuse KNN with k-means: KNN is [supervised](glossary.md#g-supervised "Supervised learning learns from past examples where the right answer is known. Unsupervised learning looks for structure, such as groups or oddities, when no answers are recorded.") prediction, k-means is unsupervised [clustering](glossary.md#g-clustering "Clustering groups similar cases together without being told the groups. Anomaly detection finds cases that don't fit any normal pattern.").
 
 ### PCA: the most informative shadow
 
@@ -168,18 +170,18 @@ Classical models are fast, explainable baselines and often good enough. A Poisso
 **How you'd know it's getting worse**
 
 - Residual plots by segment.
-- Validation curves over C, γ and k.
-- Explained-variance drift when the PCA is refitted on new data.
-- Downstream recall after compression.
+- [Validation](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test).") curves over C, γ and k.
+- Explained-variance [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.") when the PCA is refitted on new data.
+- Downstream [recall](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged.") after compression.
 
 ### 🎤 Say it in the room
 
-> "PCA finds orthogonal directions of maximum variance, the eigenvectors of the covariance matrix, and projects data onto the top few, so you keep most of the information in fewer dimensions. I use it to compress embeddings, visualise, denoise and de-correlate features. Its limits: linear, scale-sensitive, unsupervised. For regression I choose by target and goal: OLS as a baseline, ridge or lasso for correlated or many features, GLMs with a log link for counts and skewed amounts like claim severity, Huber or quantile for outliers and percentiles, trees for interactions. SVM maximises the margin with a hinge loss, and kernels give curved boundaries. It's great for high-dimensional text, but scales poorly and isn't calibrated. KNN predicts from the nearest labelled neighbours, with no training but costly lookups, needs scaling, and suffers in high dimensions. k trades bias for variance."
+> "PCA finds orthogonal directions of maximum variance, the eigenvectors of the covariance matrix, and projects data onto the top few, so you keep most of the information in fewer dimensions. I use it to compress embeddings, visualise, denoise and de-correlate features. Its limits: linear, scale-sensitive, unsupervised. For regression I choose by target and goal: OLS as a baseline, ridge or lasso for correlated or many features, GLMs with a log link for counts and skewed amounts like claim severity, Huber or quantile for outliers and percentiles, trees for interactions. SVM maximises the margin with a hinge loss, and kernels give curved boundaries. It's great for high-dimensional text, but scales poorly and isn't calibrated. KNN predicts from the nearest [labelled](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") neighbours, with no training but costly lookups, needs scaling, and suffers in high dimensions. k trades bias for variance."
 
 ### Follow-ups they'll ask
 
 MLE versus MAP?  
-MLE maximises the likelihood. MAP adds a prior. L2 regularisation is MAP with a Gaussian prior on the weights, and L1 is a Laplace prior.
+MLE maximises the likelihood. MAP adds a prior. L2 [regularisation](glossary.md#g-regularisation "Deliberately limiting how complicated a model can become, so it learns general patterns rather than noise.") is MAP with a Gaussian prior on the weights, and L1 is a Laplace prior.
 
 K-means versus KNN?  
 K-means: unsupervised, finds k cluster centres. KNN: supervised, predicts from k labelled neighbours. They share only the letter k and a distance metric.

@@ -4,7 +4,7 @@
 
 *Asked in: AI Eng · Round 1 · Q2 · Wipro · Round 1 · Q1 · Accenture GenAI · R1 · Q3 · Accenture AI/ML · R2 · Q3 · Core-18 · Q12*
 
-> Explain the Transformer architecture. What happens if the query, key, and value weight matrices are identical?
+> Explain the [Transformer](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") architecture. What happens if the query, key, and value weight matrices are identical?
 
 > Explain the Transformer architecture. What happens when you change the number of encoder or decoder layers?
 
@@ -14,7 +14,7 @@
 >
 > **The business problem:** The strongest warning signs are written in adjusters' free-text notes, which the scoring model cannot read.
 >
-> **What this chapter builds:** An explanation of the technology behind modern AI language models: how a model reads a sentence by working out which words relate to which.
+> **What this chapter builds:** An explanation of the technology behind modern AI [language models](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write."): how a model reads a sentence by working out which words relate to which.
 >
 > **Goes in → comes out:** Adjusters' notes and policy text → information a model can use
 >
@@ -24,7 +24,9 @@
 >
 > **My update for the tech lead, in plain language:** *Some of the best warning signs are in adjusters' notes, which our table-based model can't read. I'm adding a language model to turn that text into signals the main model can use. The cost is extra computing; the benefit is information we currently ignore.*
 
-The best fraud signal wasn't in the table. It was in free text: "insured changed their account of events twice". To read it, every model we use from here on, embedders, rerankers and LLMs, is a Transformer (Vaswani et al., 2017, "Attention Is All You Need").
+New words in this chapter, explained in the glossary:[Transformer and attention](glossary.md#g-transformer)[Large language model (LLM)](glossary.md#g-llm)[Reranker and top-k](glossary.md#g-rerank)[Token](glossary.md#g-token)[Embedding](glossary.md#g-embedding)[BERT and GPT (two kinds of language model)](glossary.md#g-bert)[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Bias and variance](glossary.md#g-biasvar)[Training, gradient and backpropagation](glossary.md#g-gradient)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Latency](glossary.md#g-latency)[Overfitting (memorising)](glossary.md#g-overfitting)[Quantisation and distillation](glossary.md#g-quantisation)[Context window](glossary.md#g-context)[Caching](glossary.md#g-cache)
+
+The best fraud signal wasn't in the table. It was in free text: "insured changed their account of events twice". To read it, every model we use from here on, embedders, [rerankers](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.") and LLMs, is a Transformer (Vaswani et al., 2017, "Attention Is All You Need").
 
 ![Narcissus at the pool](../art/transformers.svg)
 
@@ -34,10 +36,10 @@ The best fraud signal wasn't in the table. It was in free text: "insured changed
 
 ### The architecture
 
-- **Tokens to vectors.** Token embeddings plus position information: sinusoidal or learned in the original, rotary (RoPE) in most modern LLMs.
+- **Tokens to vectors.** Token [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") plus position information: sinusoidal or learned in the original, rotary (RoPE) in most modern LLMs.
 - **A stack of identical blocks**, each with two sub-layers: multi-head self-attention (tokens exchange information), then a position-wise feed-forward network (each token is processed alone). Each sub-layer is wrapped in a residual connection and layer normalisation. Modern models normalise before the sub-layer (pre-norm) for stable deep training.
-- **Three families.** Encoder-only (BERT; embedders and rerankers) sees the whole sequence. Decoder-only (GPT-style LLMs) uses a causal mask, so each token sees only the past. Encoder-decoder (the original, and T5) adds cross-attention, where decoder queries attend to encoder keys and values.
-- **Output.** A linear layer and a softmax over the vocabulary, trained with cross-entropy (Chapter 3 again).
+- **Three families.** Encoder-only ([BERT](glossary.md#g-bert "BERT-style models read a whole text in both directions and are good at understanding and sorting it. GPT-style models write text one piece at a time and are good at generating answers."); embedders and rerankers) sees the whole sequence. Decoder-only (GPT-style LLMs) uses a causal mask, so each token sees only the past. Encoder-decoder (the original, and T5) adds cross-attention, where decoder queries attend to encoder keys and values.
+- **Output.** A linear layer and a softmax over the vocabulary, trained with [cross-entropy](glossary.md#g-loss "The rule that tells a model, during training, how bad each of its mistakes was. Training means adjusting the model to make this number smaller.") (Chapter 3 again).
 
 ### The maths
 
@@ -45,7 +47,7 @@ The best fraud signal wasn't in the table. It was in free text: "insured changed
 
 *Query: what am I looking for? Key: what do I offer? Value: what do I hand over if chosen?*
 
-Why divide by √d_k? If query and key entries have unit variance, their dot product has variance d_k. Large scores push the softmax into saturation, where gradients vanish, and the scaling keeps the variance near 1. **Multi-head** attention runs h of these in parallel on smaller subspaces and concatenates them through W_O, so different heads can track syntax, coreference or position. The cost is O(n² d) in sequence length, which is why long contexts are expensive and why FlashAttention-style kernels matter.
+Why divide by √d_k? If query and key entries have unit [variance](glossary.md#g-biasvar "Two opposite ways a model can be wrong. High bias: too simple, missing real patterns. High variance: too sensitive, chasing noise. Good models balance the two."), their dot product has variance d_k. Large scores push the softmax into saturation, where [gradients](glossary.md#g-gradient "Training is the repeated process of making a prediction, measuring the mistake and nudging the model to do better. The gradient says which direction to nudge each setting. Backpropagation is how a neural network works that out for every layer.") vanish, and the scaling keeps the variance near 1. **Multi-head** attention runs h of these in [parallel](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") on smaller subspaces and concatenates them through W_O, so different heads can track syntax, coreference or position. The cost is O(n² d) in sequence length, which is why long contexts are expensive and why FlashAttention-style kernels matter.
 
 ### Why attention matters
 
@@ -60,8 +62,8 @@ Why divide by √d_k? If query and key entries have unit variance, their dot pro
 
 *Parameters, compute and memory grow linearly with depth. Each layer can build a more abstract representation from the one below.*
 
-- **More layers:** more capacity and more levels of abstraction. Lower layers capture local and syntactic patterns, higher layers capture semantics and long-range relations. The costs: linear growth in latency and memory, needing more data (or overfitting), harder optimisation (pre-norm and learning-rate warm-up become essential), and diminishing returns. Scaling-law work (Kaplan et al., 2020; Hoffmann et al., 2022, "Chinchilla") says to grow parameters and training tokens together.
-- **Fewer layers:** faster and cheaper, with less capacity. Distillation recovers much of the gap. DistilBERT halves BERT-base's 12 layers to 6 and keeps about 97% of its GLUE score while running about 60% faster.
+- **More layers:** more capacity and more levels of abstraction. Lower layers capture local and syntactic patterns, higher layers capture semantics and long-range relations. The costs: linear growth in [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") and memory, needing more data (or [overfitting](glossary.md#g-overfitting "When a model learns the quirks of its training data so closely that it fails on new data. It has memorised rather than learned.")), harder optimisation (pre-norm and learning-rate warm-up become essential), and diminishing returns. Scaling-law work (Kaplan et al., 2020; Hoffmann et al., 2022, "Chinchilla") says to grow parameters and training tokens together.
+- **Fewer layers:** faster and cheaper, with less capacity. [Distillation](glossary.md#g-quantisation "Two ways to make a model smaller and faster. Quantisation stores its numbers with less precision. Distillation trains a small model to copy a big one.") recovers much of the gap. DistilBERT halves BERT-base's 12 layers to 6 and keeps about 97% of its GLUE score while running about 60% faster.
 - **Encoder versus decoder depth isn't symmetric.** The encoder runs once per input, in parallel. The decoder runs once per generated token. So decoder depth dominates generation latency, and "deep encoder, shallow decoder" (Kasai et al., 2021) keeps translation quality with much faster decoding. More encoder layers improve understanding of the input. More decoder layers improve the quality of what's generated.
 
 ### The trick question: W_Q = W_K = W_V = W
@@ -144,7 +146,7 @@ Separate projections let "what I'm looking for" differ from "what I advertise" a
 **Where it breaks**
 
 - Quadratic cost in sequence length.
-- Fixed context windows.
+- Fixed [context windows](glossary.md#g-context "The maximum amount of text a language model can consider at once, including the question, any documents provided and its answer.").
 - Positional schemes that don't extrapolate past training lengths.
 - Attention weights are not explanations.
 
@@ -163,7 +165,7 @@ Separate projections let "what I'm looking for" differ from "what I advertise" a
 Why layer norm and residuals?  
 Residuals give gradients a direct path through deep stacks. Layer norm keeps activations at a stable scale. Pre-norm makes very deep training stable.
 
-What's a KV cache?  
+What's a KV [cache](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.")?  
 During generation, keys and values of past tokens don't change, so you store them and compute attention only for the new token. It trades memory for speed (Chapter 26).
 
 Why multiple heads?  

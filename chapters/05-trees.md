@@ -4,9 +4,9 @@
 
 *Asked in: AI Eng · Round 1 · Q4 · Apple · R1 · Q4*
 
-> How do Random Forest, XGBoost, and LightGBM differ? When would you choose one over the others?
+> How do [Random Forest](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes."), XGBoost, and LightGBM differ? When would you choose one over the others?
 
-> How do you approach feature selection and model optimization for large datasets?
+> How do you approach [feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") selection and model optimization for large [datasets](glossary.md#g-dataset "A dataset is a table of past records the computer learns from. A snapshot is a copy of that table frozen at one moment, saved with its date, so it can never change afterwards.")?
 
 > **📁 The case file · Chapter 5** · claims stage: **Triage**
 >
@@ -20,9 +20,11 @@
 >
 > **Next:** Chapter 6: measuring it fairly.
 >
-> **My update for the tech lead, in plain language:** *I compared the three standard methods for this kind of table data and picked the one that scored best on later data, not just training data. I chose it over a neural network because it's more accurate on this sort of data and much cheaper to run. The main risk is that it gets out of date, so it needs regular retraining.*
+> **My update for the tech lead, in plain language:** *I compared the three standard methods for this kind of table data and picked the one that scored best on later data, not just [training data](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test)."). I chose it over a [neural network](glossary.md#g-neural "A model made of many layers of simple calculations, loosely inspired by the brain. Each layer transforms its inputs a little, and together they can learn very complex patterns.") because it's more [accurate](glossary.md#g-accuracy "Accuracy is the share of all predictions that were right. When the event is rare, a model that always says 'no' scores very high accuracy and is useless.") on this sort of data and much cheaper to run. The main risk is that it gets out of date, so it needs regular [retraining](glossary.md#g-retrain "Training a model again on more recent data so it keeps up with a changing world.").*
 
-Claims data is tabular: amounts, dates, perils, counts. On tabular data, tree ensembles still beat deep learning more often than not. So we held a bake-off, and the interesting part wasn't who won. It was *why* each one behaves as it does.
+New words in this chapter, explained in the glossary:[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Feature](glossary.md#g-feature)[Dataset and snapshot](glossary.md#g-dataset)[Training, validation and test data](glossary.md#g-split)[Neural network](glossary.md#g-neural)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Retraining](glossary.md#g-retrain)[Machine learning, AI and deep learning](glossary.md#g-ml)[Overfitting (memorising)](glossary.md#g-overfitting)[Bias and variance](glossary.md#g-biasvar)[Training, gradient and backpropagation](glossary.md#g-gradient)[Regularisation](glossary.md#g-regularisation)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Embedding](glossary.md#g-embedding)[Caching](glossary.md#g-cache)[Label (outcome)](glossary.md#g-label)[Class imbalance (rare events)](glossary.md#g-imbalance)[Probability score and threshold (cut-off)](glossary.md#g-score)
+
+Claims data is tabular: amounts, dates, perils, counts. On tabular data, tree ensembles still beat [deep learning](glossary.md#g-ml "AI is the broad goal of computers doing tasks that need judgement. Machine learning is the main way to get there: learning patterns from examples instead of following hand-written rules. Deep learning is machine learning with very large layered models, used for text, images and sound.") more often than not. So we held a bake-off, and the interesting part wasn't who won. It was *why* each one behaves as it does.
 
 ![Galton's ox and Michelangelo's marble](../art/trees.svg)
 
@@ -32,13 +34,13 @@ Claims data is tabular: amounts, dates, perils, counts. On tabular data, tree en
 
 ### The maths
 
-**Random forest (Breiman, 2001)** is bagging. It grows many deep trees on bootstrap samples, each split considering a random subset of features, then averages them. The averaging is pure variance reduction. For B trees with variance σ² and pairwise correlation ρ:
+**Random forest (Breiman, 2001)** is bagging. It grows many deep trees on bootstrap samples, each split considering a random subset of features, then averages them. The averaging is pure [variance](glossary.md#g-biasvar "Two opposite ways a model can be wrong. High bias: too simple, missing real patterns. High variance: too sensitive, chasing noise. Good models balance the two.") reduction. For B trees with variance σ² and pairwise correlation ρ:
 
     Var(average) = ρσ² + (1 − ρ)σ² / B
 
 *More trees kill the second term. Random feature subsets lower ρ, which shrinks the first.*
 
-**Gradient boosting** adds shallow trees one after another, each fitted to the current errors: F_(m)(x) = F_(m−1)(x) + η f_(m)(x). That reduces bias. **XGBoost (Chen & Guestrin, 2016)** uses a second-order Taylor expansion of the loss, with gradients gᵢ and Hessians hᵢ, plus explicit regularisation:
+**[Gradient](glossary.md#g-gradient "Training is the repeated process of making a prediction, measuring the mistake and nudging the model to do better. The gradient says which direction to nudge each setting. Backpropagation is how a neural network works that out for every layer.") boosting** adds shallow trees one after another, each fitted to the current errors: F_(m)(x) = F_(m−1)(x) + η f_(m)(x). That reduces bias. **XGBoost (Chen & Guestrin, 2016)** uses a second-order Taylor expansion of the loss, with gradients gᵢ and Hessians hᵢ, plus explicit [regularisation](glossary.md#g-regularisation "Deliberately limiting how complicated a model can become, so it learns general patterns rather than noise."):
 
     Obj ≈ Σ [gᵢ f(xᵢ) + ½ hᵢ f(xᵢ)²] + γT + ½λ Σ wⱼ²   ⇒   wⱼ* = −Gⱼ / (Hⱼ + λ)
      Gain = ½ [GL²/(HL+λ) + GR²/(HR+λ) − (GL+GR)²/(HL+HR+λ)] − γ
@@ -47,14 +49,14 @@ Claims data is tabular: amounts, dates, perils, counts. On tabular data, tree en
 
 **LightGBM (Ke et al., Microsoft, 2017)** optimises the same kind of objective, but engineered for speed. It buckets features into histograms, grows trees *leaf-wise* (always splitting the leaf with the biggest gain, where XGBoost defaults to level by level), samples rows by gradient size (GOSS: keep the large-gradient rows, sample the small ones), and bundles mutually exclusive sparse features (EFB).
 
-|                | Random forest                                                            | XGBoost                                                                   | LightGBM                                                              |
-|----------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| Ensembling     | Bagging, parallel                                                        | Boosting, sequential                                                      | Boosting, sequential                                                  |
-| Mainly reduces | Variance                                                                 | Bias                                                                      | Bias                                                                  |
-| Tree growth    | Deep, unpruned                                                           | Level-wise (default)                                                      | Leaf-wise                                                             |
-| Tuning effort  | Low                                                                      | Medium                                                                    | Medium, watch num_leaves                                              |
-| Speed at scale | Slow on large data                                                       | Fast with hist                                                            | Usually fastest                                                       |
-| Pick it when   | You want a robust baseline with little tuning and an out-of-bag estimate | You want a mature all-rounder with monotonic constraints and wide tooling | The data is large and wide and you need speed. Careful on small data. |
+|                | Random forest                                                                                                                                                                                                                            | XGBoost                                                                   | LightGBM                                                              |
+|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| Ensembling     | Bagging, [parallel](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") | Boosting, sequential                                                      | Boosting, sequential                                                  |
+| Mainly reduces | Variance                                                                                                                                                                                                                                 | Bias                                                                      | Bias                                                                  |
+| Tree growth    | Deep, unpruned                                                                                                                                                                                                                           | Level-wise (default)                                                      | Leaf-wise                                                             |
+| Tuning effort  | Low                                                                                                                                                                                                                                      | Medium                                                                    | Medium, watch num_leaves                                              |
+| Speed at scale | Slow on large data                                                                                                                                                                                                                       | Fast with hist                                                            | Usually fastest                                                       |
+| Pick it when   | You want a robust baseline with little tuning and an out-of-bag estimate                                                                                                                                                                 | You want a mature all-rounder with monotonic constraints and wide tooling | The data is large and wide and you need speed. Careful on small data. |
 
 ### The code: the bake-off
 
@@ -94,9 +96,9 @@ print(f"leaf weight w* = {-G / (H + 1.0):.3f}  (added to the log-odds of these r
 
 📄 [`code/05-trees/c04_trees.py`](../code/05-trees/c04_trees.py). Output when run:
 
-    RandomForest: PR-AUC 0.773   fit 116.2s
-         XGBoost: PR-AUC 0.805   fit   3.1s
-        LightGBM: PR-AUC 0.813   fit   3.8s
+    RandomForest: PR-AUC 0.773   fit 102.9s
+         XGBoost: PR-AUC 0.805   fit   3.0s
+        LightGBM: PR-AUC 0.813   fit   4.4s
     leaf weight w* = 0.559  (added to the log-odds of these rows)
 
 100,000 synthetic rows with 3% positives, on a two-core machine. Your numbers will differ. The pattern is the point: boosting beat bagging on PR-AUC, and was far faster here.
@@ -104,10 +106,10 @@ print(f"leaf weight w* = {-G / (H + 1.0):.3f}  (added to the log-odds of these r
 ### Feature selection and model optimisation on large datasets
 
 - **Filter** (fast, model-free, on a sample): mutual information, correlation, missing-rate and variance screens. Drop leaky features first.
-- **Embedded:** L1 penalties, tree importance. But impurity importance favours high-cardinality features, so confirm with **permutation importance on held-out data** or SHAP.
+- **[Embedded](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers."):** L1 penalties, tree importance. But impurity importance favours high-cardinality features, so confirm with **permutation importance on held-out data** or SHAP.
 - **Wrapper** (expensive): recursive feature elimination. Use it on a shortlist only.
 - **Hyperparameters:** random search beats grid search. Bayesian optimisation (Optuna) and successive halving or Hyperband give many configurations little data and promote the survivors. Always use early stopping.
-- **Scale:** tune on a stratified sample, train the final model on everything; LightGBM or XGBoost with histogram binning, distributed if needed. Cache feature matrices in Parquet.
+- **Scale:** tune on a stratified sample, train the final model on everything; LightGBM or XGBoost with histogram binning, distributed if needed. [Cache](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") feature matrices in Parquet.
 
 ```python
 # Feature selection and hyperparameter search that scale
@@ -177,7 +179,7 @@ On tabular claims data, boosted trees give the best accuracy per hour of effort.
 
 - Leaf-wise growth overfits small data, so cap num_leaves and raise min_child_samples.
 - Trees can't extrapolate beyond the training range.
-- Boosting chases label noise.
+- Boosting chases [label](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") noise.
 - Raw text and images need other models.
 - High-cardinality categoricals: consider CatBoost.
 
@@ -199,8 +201,8 @@ Shrinkage. Small η means each tree corrects only part of the error, so you need
 Can a random forest overfit?  
 Adding trees doesn't overfit. Fully deep trees on noisy data can, so use min_samples_leaf and max_features.
 
-How do you handle imbalance in these libraries?  
-scale_pos_weight or class weights, evaluated with PR-AUC (Chapter 6) and an adjusted decision threshold.
+How do you handle [imbalance](glossary.md#g-imbalance "When one outcome is far rarer than the other, which is true of fraud, failures and market shocks.") in these libraries?  
+scale_pos_weight or class weights, evaluated with PR-AUC (Chapter 6) and an adjusted decision [threshold](glossary.md#g-score "Most models output a score between 0 and 1, roughly the chance of the event. A threshold is the cut-off above which we act on it.").
 
 ---
 [← Chapter 4](04-classical.md) · [Contents](../README.md#chapters) · [Chapter 6 →](06-imbalance.md)
