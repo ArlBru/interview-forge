@@ -4,7 +4,7 @@
 
 *Asked in: PwC · Stage 1 · Q5*
 
-> In Python, when would you use threading, multiprocessing, or [async](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") I/O?
+> In Python, when would you use threading, [multiprocessing](glossary.md#g-threads "Ways to run work at the same time. Threads share memory inside one program; processes are separate programs. In Python, the GIL (global interpreter lock) means only one thread runs Python code at once, so heavy calculation needs separate processes, while waiting on networks suits threads or async. An event loop is the scheduler behind async."), or [async](glossary.md#g-concurrency "Doing many tasks in overlapping time instead of one after another. Async is a way of doing this when most of the time is spent waiting, for example for a website or provider to reply.") I/O?
 
 > **📁 The case file · Chapter 29** · claims stage: **Run & improve**
 >
@@ -20,9 +20,9 @@
 >
 > **My update for the tech lead, in plain language:** *The overnight job was too slow because it handled one document at a time while waiting on the network. It now works on many at once, within the provider's limits, and finishes well before the working day. Each task records that it's done, so a retry never duplicates work.*
 
-New words in this chapter, explained in the glossary:[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Queue](glossary.md#g-queue)[Idempotency](glossary.md#g-idempotency)[Retry, backoff and circuit breaker](glossary.md#g-retry)[Embedding](glossary.md#g-embedding)[Chunking](glossary.md#g-chunk)[API, service and rate limit](glossary.md#g-api)[Parsing](glossary.md#g-parse)[Deployment, container and Docker](glossary.md#g-deploy)[Feature](glossary.md#g-feature)[Large language model (LLM)](glossary.md#g-llm)
+New words in this chapter, explained in the glossary:[Threads, processes and the GIL](glossary.md#g-threads)[Concurrency, async and parallel processing](glossary.md#g-concurrency)[Queue](glossary.md#g-queue)[Idempotency](glossary.md#g-idempotency)[Retry, backoff and circuit breaker](glossary.md#g-retry)[Embedding](glossary.md#g-embedding)[Chunking](glossary.md#g-chunk)[API, service and rate limit](glossary.md#g-api)[GPU and CPU](glossary.md#g-gpu)[Parent–child retrieval, overlap and breadcrumbs](glossary.md#g-parentchild)[Deployment, container and Docker](glossary.md#g-deploy)[Parsing](glossary.md#g-parse)[Feature](glossary.md#g-feature)[FastAPI, Pydantic, uvicorn, schema and JSON](glossary.md#g-webstack)[Little's law and utilisation](glossary.md#g-littleslaw)[Large language model (LLM)](glossary.md#g-llm)
 
-The nightly ingestion job [embedded](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") 400,000 [chunks](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.") with one [API](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429).") call at a time, and took nine hours. The fix wasn't a faster computer. The job spent 98% of its time waiting on the network. The question that picks the tool is: *what is my code waiting for, the network or the CPU?*
+The nightly ingestion job [embedded](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") 400,000 [chunks](glossary.md#g-chunk "Cutting long documents into smaller passages so the right piece can be found and handed to the AI.") with one [API](glossary.md#g-api "An API is the agreed way for one system to send requests to another. A rate limit is the maximum number of requests a provider accepts in a period; above it, they refuse (error 429).") call at a time, and took nine hours. The fix wasn't a faster computer. The job spent 98% of its time waiting on the network. The question that picks the tool is: *what is my code waiting for, the network or the [CPU](glossary.md#g-gpu "A CPU is a computer's general-purpose processor, good at varied tasks one after another. A GPU has thousands of small processors working in parallel, which suits the repetitive maths in AI models.")?*
 
 ![Escoffier's kitchen](../art/concurrency.svg)
 
@@ -32,10 +32,10 @@ The nightly ingestion job [embedded](glossary.md#g-embedding "A list of numbers 
 
 ### The rule
 
-- **The GIL.** In standard CPython, only one thread executes Python bytecode at a time. Threads still overlap while they wait on I/O, because blocking calls release the GIL, but they don't speed up pure-Python CPU work. (Free-threaded builds from Python 3.13 are changing this, but the default build still has the GIL.)
+- **The GIL.** In standard CPython, only one thread executes Python bytecode at a time. Threads still [overlap](glossary.md#g-parentchild "Refinements to chunking. Overlap repeats a little text between neighbouring chunks so nothing is cut in half. Breadcrumbs attach the section title to each chunk. Parent–child retrieval searches small chunks but hands the AI the bigger section they came from.") while they wait on I/O, because blocking calls release the GIL, but they don't speed up pure-Python CPU work. (Free-threaded builds from Python 3.13 are changing this, but the default build still has the GIL.)
 - **asyncio:** I/O-bound work with high concurrency in one thread. Thousands of API calls, websockets, [FastAPI](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") handlers. Cheap tasks, explicit `await` points, but every library in the path must be async, and one blocking call stalls the whole event loop.
 - **Threading:** I/O-bound work with blocking libraries (requests, many database drivers, boto3), or a few concurrent tasks. Also fine for NumPy, PyTorch and pdfplumber-style C extensions that release the GIL. Watch shared state: use locks or queues.
-- **Multiprocessing:** CPU-bound pure-Python work: parsing, tokenising, [feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") engineering. True parallelism across cores, at the cost of process start-up, pickling data between processes, and memory per worker.
+- **Multiprocessing:** CPU-bound pure-Python work: [parsing](glossary.md#g-parse "Reading a document's structure correctly: which parts are headings, paragraphs, tables and figures, and in what order."), tokenising, [feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") engineering. True parallelism across cores, at the cost of process start-up, pickling data between processes, and memory per worker.
 
 &nbsp;
 
@@ -84,11 +84,11 @@ if __name__ == "__main__":        # required for multiprocessing on macOS/Window
 📄 [`code/29-concurrency/c20_concurrency.py`](../code/29-concurrency/c20_concurrency.py). Output when run:
 
     I/O  sequential (40 calls)          8.01s
-    I/O  threads (20 workers)           0.40s
+    I/O  threads (20 workers)           0.41s
     I/O  asyncio (one thread)           0.20s
-    CPU  sequential (8 parses)          1.19s
-    CPU  threads (GIL serialises)       1.24s
-    CPU  processes (process pool)       0.65s
+    CPU  sequential (8 parses)          1.23s
+    CPU  threads (GIL serialises)       1.40s
+    CPU  processes (process pool)       0.67s
 
 Run on a two-core machine, so the process pool's gain is capped near 2×. Threads give nothing on CPU work, exactly as the GIL predicts.
 
@@ -121,7 +121,7 @@ Match the tool to the bottleneck: async for many network waits, threads for bloc
 **Where it breaks**
 
 - A blocking call inside async code freezes everything.
-- Unbounded concurrency hits rate limits and gets throttled (HTTP 429).
+- Unbounded concurrency hits rate limits and gets throttled ([HTTP](glossary.md#g-webstack "The building blocks of the model's web service. JSON is a common text format for data. A schema defines exactly which fields and types are allowed. Pydantic checks data against a schema in Python. FastAPI builds the web service and uvicorn runs it. An endpoint is one address the service answers on, such as /predict.") 429).
 - Processes duplicate memory, and large arguments are slow to pickle.
 - Race conditions with shared mutable state in threads.
 
@@ -129,7 +129,7 @@ Match the tool to the bottleneck: async for many network waits, threads for bloc
 
 - Event-loop lag metrics.
 - 429 and timeout rates.
-- CPU utilisation: one core pinned means you need processes; idle CPU while waiting means you need async or threads.
+- CPU [utilisation](glossary.md#g-littleslaw "Little's law: the number of people waiting equals the arrival rate multiplied by how long each waits. Utilisation is how busy a server is. As utilisation approaches 100%, queues grow explosively."): one core pinned means you need processes; idle CPU while waiting means you need async or threads.
 - Worker memory growth.
 
 ### 🎤 Say it in the room

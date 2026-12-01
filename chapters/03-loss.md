@@ -6,7 +6,7 @@
 
 > What is the difference between [cross-entropy](glossary.md#g-loss "The rule that tells a model, during training, how bad each of its mistakes was. Training means adjusting the model to make this number smaller.") loss and mean squared error? What happens if you use MSE for a [classification](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") problem?
 
-> What is a [neural network](glossary.md#g-neural "A model made of many layers of simple calculations, loosely inspired by the brain. Each layer transforms its inputs a little, and together they can learn very complex patterns."), and what do its layers do? What is [gradient](glossary.md#g-gradient "Training is the repeated process of making a prediction, measuring the mistake and nudging the model to do better. The gradient says which direction to nudge each setting. Backpropagation is how a neural network works that out for every layer.") descent, and how does the learning rate affect training? What is the difference between an epoch, a [batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently.") and an iteration?
+> What is a [neural network](glossary.md#g-neural "A model made of many layers of simple calculations, loosely inspired by the brain. Each layer transforms its inputs a little, and together they can learn very complex patterns."), and what do its layers do? What is [gradient](glossary.md#g-gradient "Training is the repeated process of making a prediction, measuring the mistake and nudging the model to do better. The gradient says which direction to nudge each setting. Backpropagation is how a neural network works that out for every layer.") descent, and how does the [learning rate](glossary.md#g-optimiser "Training adjusts a model in small steps. The learning rate is the size of each step. An epoch is one full pass through the training data. An optimiser (SGD, Adam) is the method that decides each step.") affect training? What is the difference between an epoch, a [batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently.") and an iteration?
 
 > **📁 The case file · Chapter 3** · claims stage: **Triage**
 >
@@ -22,7 +22,7 @@
 >
 > **My update for the tech lead, in plain language:** *I changed how the model is penalised for mistakes, so a confident wrong answer about a claim costs it far more than an unsure one. This is the standard choice for yes/no predictions; the alternative we started with barely learned from the worst errors. The risk is low. I'll keep an eye on whether its probabilities stay realistic.*
 
-New words in this chapter, explained in the glossary:[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Classification and regression](glossary.md#g-classreg)[Neural network](glossary.md#g-neural)[Training, gradient and backpropagation](glossary.md#g-gradient)[Batching](glossary.md#g-batching)[Label (outcome)](glossary.md#g-label)[Feature](glossary.md#g-feature)[Training, validation and test data](glossary.md#g-split)[Caching](glossary.md#g-cache)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Machine learning, AI and deep learning](glossary.md#g-ml)[Transformer and attention](glossary.md#g-transformer)[Class imbalance (rare events)](glossary.md#g-imbalance)[Calibration](glossary.md#g-calibration)[Drift](glossary.md#g-drift)[Quantisation and distillation](glossary.md#g-quantisation)
+New words in this chapter, explained in the glossary:[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Classification and regression](glossary.md#g-classreg)[Neural network](glossary.md#g-neural)[Training, gradient and backpropagation](glossary.md#g-gradient)[Learning rate, epoch, optimiser (SGD, Adam)](glossary.md#g-optimiser)[Batching](glossary.md#g-batching)[Gaussian, Poisson and Bernoulli distributions](glossary.md#g-distributions)[Scaling, normalising, encoding and imputation](glossary.md#g-preprocessing)[Label (outcome)](glossary.md#g-label)[Softmax, sigmoid and logits](glossary.md#g-softmax)[Logistic regression, ridge and lasso](glossary.md#g-lr)[Attention heads, layers and parameters](glossary.md#g-multihead)[KL divergence (KL penalty)](glossary.md#g-kl)[Activation function (ReLU) and residual connections](glossary.md#g-activation)[Feature](glossary.md#g-feature)[Training, validation and test data](glossary.md#g-split)[Caching](glossary.md#g-cache)[Vanishing and exploding gradients, numerical stability](glossary.md#g-vanishing)[Accuracy, and why it misleads on rare events](glossary.md#g-accuracy)[Machine learning, AI and deep learning](glossary.md#g-ml)[Cosine similarity and dot product](glossary.md#g-cosine)[Transformer and attention](glossary.md#g-transformer)[Likelihood, MLE and MAP](glossary.md#g-likelihood)[Dropout, label smoothing and normalisation](glossary.md#g-dropout)[Class imbalance (rare events)](glossary.md#g-imbalance)[Oversampling (SMOTE), class weights and focal loss](glossary.md#g-smote)[Calibration](glossary.md#g-calibration)[Drift](glossary.md#g-drift)[Brier score and reliability diagram](glossary.md#g-brier)[Quantisation and distillation](glossary.md#g-quantisation)[Outliers, z-score and IQR](glossary.md#g-outliers)
 
 A colleague trained a neural triage model with MSE because "a loss is a loss". It plateaued, and it plateaued worst on exactly the claims it got confidently wrong: genuine leakage scored at p = 0.01. Those were the claims we most needed it to learn from.
 
@@ -40,13 +40,13 @@ A colleague trained a neural triage model with MSE because "a loss is a loss". I
 
 *The extra factor p(1 − p) goes to zero when the model is confident, including when it is confidently wrong.*
 
-With y = 1 and p = 0.001, cross-entropy sends back a gradient of almost −1: a loud correction. MSE sends back about −0.002, which barely registers. MSE through a sigmoid also makes logistic regression's loss *non-convex* in the weights, while cross-entropy keeps it convex. And MSE's penalty is capped at 1 however wrong you are, while cross-entropy (−log p) is unbounded, which is how it punishes confident mistakes. Cross-entropy also equals the label's entropy plus the KL divergence from the truth to your prediction, which ties it back to Shannon's information theory.
+With y = 1 and p = 0.001, cross-entropy sends back a gradient of almost −1: a loud correction. MSE sends back about −0.002, which barely registers. MSE through a sigmoid also makes [logistic regression](glossary.md#g-lr "Logistic regression is the classic simple model for yes/no outcomes. Ridge (L2) and lasso (L1) are versions that penalise large weights to avoid overfitting; lasso can switch unhelpful features off entirely. Huber is a version that isn't thrown by extreme values.")'s loss *non-convex* in the [weights](glossary.md#g-multihead "A model's parameters (or weights) are the millions or billions of numbers it adjusts while learning. They're organised in layers stacked on top of each other; within each attention layer, several 'heads' each look for a different kind of relationship between words."), while cross-entropy keeps it convex. And MSE's penalty is capped at 1 however wrong you are, while cross-entropy (−log p) is unbounded, which is how it punishes confident mistakes. Cross-entropy also equals the label's entropy plus the [KL divergence](glossary.md#g-kl "A measure of how different two probability distributions are. In post-training, a KL penalty stops the model drifting too far from its original behaviour while learning preferences.") from the truth to your prediction, which ties it back to Shannon's information theory.
 
 > 🎛️ **Interactive figure:** True label y = 1. Slide the predicted probability and compare the two losses.. Open it on the [course site](https://YOUR-USERNAME.github.io/interview-forge/#loss).
 
 ### Neural networks: layers, epochs, batches and the learning rate
 
-A **neural network** is a stack of layers, each a linear transformation followed by a non-linearity: h = σ(Wx + b). The **input layer** takes the claim's [features](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features."). **Hidden layers** learn intermediate representations (combinations like "late report AND high amount"). The **output layer** turns the last representation into a prediction (a sigmoid for P(leakage)). Without the non-linearities, any stack of layers would collapse into a single linear model.
+A **neural network** is a stack of layers, each a linear transformation followed by a [non-linearity](glossary.md#g-activation "An activation function adds a bend (non-linearity) after each layer so the network can learn curved, complex patterns; ReLU is the most common. Residual connections let information skip past layers, which makes very deep networks trainable."): h = σ(Wx + b). The **input layer** takes the claim's [features](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features."). **Hidden layers** learn intermediate representations (combinations like "late report AND high amount"). The **output layer** turns the last representation into a prediction (a sigmoid for P(leakage)). Without the non-linearities, any stack of layers would collapse into a single linear model.
 
     iterations per epoch = ⌈N / batch size⌉    w ← w − η ∇L_batch
 
@@ -94,7 +94,7 @@ for lr in [0.0005, 0.05, 1.2]:
 
 *A forward pass computes and [caches](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") every intermediate value. The backward pass multiplies local derivatives from the loss back to each weight: one sweep gives every gradient, for roughly the cost of a second forward pass.*
 
-That's why the loss choice matters so much: the very first factor, ∂L/∂z, is p − y for cross-entropy, and everything upstream inherits it. Vanishing gradients happen when many small factors multiply (saturated sigmoids, deep plain RNNs). ReLU, residual connections, normalisation and careful initialisation keep them alive. Exploding gradients are tamed with clipping.
+That's why the loss choice matters so much: the very first factor, ∂L/∂z, is p − y for cross-entropy, and everything upstream inherits it. [Vanishing gradients](glossary.md#g-vanishing "Problems in training deep networks. Vanishing gradients: the learning signal shrinks to nothing on its way back through the layers. Exploding: it grows out of control. Numerical stability means calculating in ways that don't break on very large or tiny numbers.") happen when many small factors multiply (saturated sigmoids, deep plain RNNs). ReLU, residual connections, normalisation and careful initialisation keep them alive. Exploding gradients are tamed with clipping.
 
 ```python
 # Backpropagation by hand: a 2-layer network, the chain rule, and a numerical gradient check
@@ -149,7 +149,7 @@ for step in range(2001):                                       # gradient descen
 
 *Momentum smooths noisy gradients like a ball rolling downhill. Adam also scales each parameter's step by its recent gradient size: the default for [deep learning](glossary.md#g-ml "AI is the broad goal of computers doing tasks that need judgement. Machine learning is the main way to get there: learning patterns from examples instead of following hand-written rules. Deep learning is machine learning with very large layered models, used for text, images and sound."). AdamW decouples weight decay from that scaling.*
 
-The loss decides *where* the valley is. The optimiser decides how you walk down. Pair them with a learning-rate schedule (warm-up, then cosine decay) and gradient clipping for stable [Transformer](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") training.
+The loss decides *where* the valley is. The optimiser decides how you walk down. Pair them with a learning-rate schedule (warm-up, then [cosine](glossary.md#g-cosine "Ways to measure how similar two lists of numbers (embeddings) are. Cosine similarity compares their direction, ignoring size: 1 means the same direction, 0 unrelated.") decay) and gradient clipping for stable [Transformer](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") training.
 
 ### The code
 
@@ -209,19 +209,19 @@ This way of scoring mistakes matches yes/no predictions, keeps the model learnin
 
 **Why this**
 
-Cross-entropy is the likelihood of the labels, keeps gradients alive on confident mistakes and is convex for linear models. It's the default for classification.
+Cross-entropy is the [likelihood](glossary.md#g-likelihood "Likelihood measures how probable the observed data is under a model. Maximum likelihood (MLE) picks the settings that make the data most probable. MAP does the same but also includes a prior belief about sensible settings.") of the labels, keeps gradients alive on confident mistakes and is convex for linear models. It's the default for classification.
 
 **Where it breaks**
 
-- Noisy labels: an unbounded loss chases mislabelled points, so use label smoothing or a robust loss.
-- Heavy [imbalance](glossary.md#g-imbalance "When one outcome is far rarer than the other, which is true of fraud, failures and market shocks."): try weighted cross-entropy or focal loss.
+- Noisy labels: an unbounded loss chases mislabelled points, so use [label smoothing](glossary.md#g-dropout "Techniques that make neural networks train more steadily and generalise better. Dropout randomly switches off parts of the network during training. Label smoothing stops the model being 100% certain. Normalisation keeps the numbers inside each layer in a stable range.") or a robust loss.
+- Heavy [imbalance](glossary.md#g-imbalance "When one outcome is far rarer than the other, which is true of fraud, failures and market shocks."): try [weighted cross-entropy](glossary.md#g-smote "Ways to stop a model ignoring rare cases: create extra synthetic rare examples (SMOTE), give rare cases more weight in training (class weights), or focus training on the hard cases (focal loss).") or focal loss.
 - Computing log(σ(z)) by hand is numerically unstable. Use the fused `BCEWithLogitsLoss`.
 
 **How you'd know it's getting worse**
 
 - Training loss flat while accuracy is poor.
 - Gradient norms collapsing early.
-- [Calibration](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.") on a reliability diagram.
+- [Calibration](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.") on a [reliability diagram](glossary.md#g-brier "Ways to check whether probabilities are honest. The Brier score is the average squared gap between predicted probability and what happened. A reliability diagram plots predicted against actual rates.").
 - NaN losses, which mean an unstable log.
 
 ### 🎤 Say it in the room
@@ -236,7 +236,7 @@ As an evaluation metric (the Brier score), yes. As a training loss it can work w
 What about multi-class?  
 Softmax plus categorical cross-entropy, and the gradient is again p − y per class. Use the fused, numerically stable version (log-sum-exp).
 
-Regression with outliers?  
+Regression with [outliers](glossary.md#g-outliers "Outliers are values far from the rest. A z-score measures how many standard deviations from average a value is; the IQR rule flags values well outside the middle half of the data.")?  
 MSE over-weights them. Huber or MAE are more robust, and quantile loss gives you intervals.
 
 ---

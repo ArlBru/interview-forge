@@ -6,7 +6,7 @@
 
 > How do you choose [Top-K](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top.") in retrieval, and what gets worse when that number is too high or too low?
 
-> How does cross-encoder reranking improve retrieval quality, and what are its [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") trade-offs?
+> How does [cross-encoder](glossary.md#g-crossenc "Two ways to compare a question with a document. A bi-encoder (two towers) turns each into numbers separately and compares the numbers, which is fast enough for millions of documents. A cross-encoder reads the question and document together, which is far more accurate but too slow for more than a shortlist.") reranking improve retrieval quality, and what are its [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") trade-offs?
 
 > **📁 The case file · Chapter 17** · claims stage: **Read**
 >
@@ -22,7 +22,7 @@
 >
 > **My update for the tech lead, in plain language:** *I measured how many document passages each answer needs, instead of guessing. Too few misses conditions; too many raises costs and confuses the model. I've set it where the measured quality stops improving, and added a second ranking step so the best passages come first.*
 
-New words in this chapter, explained in the glossary:[Reranker and top-k](glossary.md#g-rerank)[Latency](glossary.md#g-latency)[Token](glossary.md#g-token)[Large language model (LLM)](glossary.md#g-llm)[Chunking](glossary.md#g-chunk)[Golden set (evaluation set)](glossary.md#g-golden)[Precision and recall](glossary.md#g-precrec)[Hallucination](glossary.md#g-hallucination)[Probability score and threshold (cut-off)](glossary.md#g-score)[Embedding](glossary.md#g-embedding)[Transformer and attention](glossary.md#g-transformer)[Batching](glossary.md#g-batching)[Quantisation and distillation](glossary.md#g-quantisation)[Caching](glossary.md#g-cache)[Prompt and prompt engineering](glossary.md#g-prompt)
+New words in this chapter, explained in the glossary:[Reranker and top-k](glossary.md#g-rerank)[Cross-encoder and bi-encoder (two towers)](glossary.md#g-crossenc)[Latency](glossary.md#g-latency)[Token](glossary.md#g-token)[Large language model (LLM)](glossary.md#g-llm)[Precision and recall](glossary.md#g-precrec)[Chunking](glossary.md#g-chunk)[Hallucination](glossary.md#g-hallucination)[Probability score and threshold (cut-off)](glossary.md#g-score)[Embedding](glossary.md#g-embedding)[Cosine similarity and dot product](glossary.md#g-cosine)[Transformer and attention](glossary.md#g-transformer)[GPU and CPU](glossary.md#g-gpu)[Batching](glossary.md#g-batching)[Quantisation and distillation](glossary.md#g-quantisation)[Caching](glossary.md#g-cache)[Fairness and proxy features](glossary.md#g-fairness)[Golden set (evaluation set)](glossary.md#g-golden)[Prompt and prompt engineering](glossary.md#g-prompt)
 
 Someone set k = 3 "to save [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens.")". Answers that needed the definition *and* the exclusion clause got half the story. Someone else set k = 40 "to be safe". Costs tripled, latency doubled, and the [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") started quoting the wrong year's wording. Neither number was chosen. Both were guessed.
 
@@ -46,9 +46,9 @@ Someone set k = 3 "to save [tokens](glossary.md#g-token "The small pieces of tex
 
 ### Cross-encoder reranking: precision at a price
 
-- **Bi-encoder** (retrieval): query and document are [embedded](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") *separately*, so document vectors are precomputed and search is one dot product per candidate. Fast, but the two never "read" each other.
+- **Bi-encoder** (retrieval): query and document are [embedded](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") *separately*, so document vectors are precomputed and search is one [dot product](glossary.md#g-cosine "Ways to measure how similar two lists of numbers (embeddings) are. Cosine similarity compares their direction, ignoring size: 1 means the same direction, 0 unrelated.") per candidate. Fast, but the two never "read" each other.
 - **Cross-encoder** (reranking): query and document go through the [Transformer](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") *together*, so every query token attends to every document token. Much more precise relevance, but one full forward pass per (query, document) pair, computed at query time.
-- **Latency:** roughly k × the per-pair cost. Fifty pairs of 300 tokens on a GPU is tens of milliseconds [batched](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently."), and seconds on a CPU one at a time. Mitigate by reranking only the top 20–50, batching pairs on a GPU, using a small or [distilled](glossary.md#g-quantisation "Two ways to make a model smaller and faster. Quantisation stores its numbers with less precision. Distillation trains a small model to copy a big one.") reranker, [caching](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") frequent queries, or a middle ground like ColBERT's late interaction (precomputed token vectors, cheap token-level matching).
+- **Latency:** roughly k × the per-pair cost. Fifty pairs of 300 tokens on a [GPU](glossary.md#g-gpu "A CPU is a computer's general-purpose processor, good at varied tasks one after another. A GPU has thousands of small processors working in parallel, which suits the repetitive maths in AI models.") is tens of milliseconds [batched](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently."), and seconds on a CPU one at a time. Mitigate by reranking only the top 20–50, batching pairs on a GPU, using a small or [distilled](glossary.md#g-quantisation "Two ways to make a model smaller and faster. Quantisation stores its numbers with less precision. Distillation trains a small model to copy a big one.") reranker, [caching](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") frequent queries, or a middle ground like ColBERT's late interaction (precomputed token vectors, cheap token-level matching).
 
 ### The code: choose k from your golden set
 
@@ -117,7 +117,7 @@ k is chosen from data: the smallest k that reaches about 95% of achievable recal
 
 **How you'd know it's getting worse**
 
-- Recall@k trend on the golden set.
+- Recall@k trend on the [golden set](glossary.md#g-golden "A fixed collection of test questions with known correct answers, used to measure an AI system every time something changes.").
 - Average rank of the cited chunk creeping up.
 - Token cost per answer.
 - Rising "Not found" or conflicting-answer rates.

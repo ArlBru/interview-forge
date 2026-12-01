@@ -8,9 +8,9 @@
 
 > Python: find the second-largest element in a list, with time and space complexity.
 
-> Bain: walk through the architecture of your Order Book project; its use cases in high-frequency trading. Plus the classic ML-coding round: implement it from scratch.
+> Bain: walk through the architecture of your [Order Book](glossary.md#g-dsa "Standard data structures. A hash map finds an item by key instantly. A heap keeps the largest (or smallest) item on top. An LRU cache keeps recently used items and drops the oldest. Union-find groups connected items. Big-O describes how running time grows with the size of the input.") project; its use cases in high-frequency trading. Plus the classic ML-coding round: implement it from scratch.
 
-> How do lists, tuples, sets and dictionaries differ? How would you handle missing values, duplicates and outliers? What is the difference between NumPy arrays and pandas DataFrames?
+> How do lists, tuples, sets and dictionaries differ? How would you handle missing values, duplicates and [outliers](glossary.md#g-outliers "Outliers are values far from the rest. A z-score measures how many standard deviations from average a value is; the IQR rule flags values well outside the middle half of the data.")? What is the difference between NumPy arrays and pandas DataFrames?
 
 > **📁 The case file · Chapter 30** · claims stage: **Run & improve**
 >
@@ -26,9 +26,9 @@
 >
 > **My update for the tech lead, in plain language:** *Interview practice only: standard coding techniques, each tied to a real task in our system.*
 
-New words in this chapter, explained in the glossary:[Reranker and top-k](glossary.md#g-rerank)[Caching](glossary.md#g-cache)[Transformer and attention](glossary.md#g-transformer)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Retry, backoff and circuit breaker](glossary.md#g-retry)[Idempotency](glossary.md#g-idempotency)[Queue](glossary.md#g-queue)[Feature](glossary.md#g-feature)[Class imbalance (rare events)](glossary.md#g-imbalance)[Latency](glossary.md#g-latency)[Embedding](glossary.md#g-embedding)[Label (outcome)](glossary.md#g-label)[Vector database and index](glossary.md#g-vectordb)[Dataset and snapshot](glossary.md#g-dataset)
+New words in this chapter, explained in the glossary:[Heap, hash map, LRU cache, union-find and Big-O](glossary.md#g-dsa)[Outliers, z-score and IQR](glossary.md#g-outliers)[Hashing](glossary.md#g-hashing)[Reranker and top-k](glossary.md#g-rerank)[Softmax, sigmoid and logits](glossary.md#g-softmax)[KV cache](glossary.md#g-kvcache)[Caching](glossary.md#g-cache)[RLHF, reward model, PPO, DPO and GRPO](glossary.md#g-rlhf)[Transformer and attention](glossary.md#g-transformer)[Sampling, top-k, top-p and beam search](glossary.md#g-sampling)[CLIP and contrastive learning](glossary.md#g-clip)[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Retry, backoff and circuit breaker](glossary.md#g-retry)[Idempotency](glossary.md#g-idempotency)[Vanishing and exploding gradients, numerical stability](glossary.md#g-vanishing)[ROC-AUC and PR-AUC](glossary.md#g-auc)[Queue](glossary.md#g-queue)[Feature](glossary.md#g-feature)[Class imbalance (rare events)](glossary.md#g-imbalance)[Latency](glossary.md#g-latency)[Embedding](glossary.md#g-embedding)[Label (outcome)](glossary.md#g-label)[Vector database and index](glossary.md#g-vectordb)[Scaling, normalising, encoding and imputation](glossary.md#g-preprocessing)[Dataset and snapshot](glossary.md#g-dataset)[Reservoir sampling, Count-Min and Misra–Gries](glossary.md#g-sketch)[Threads, processes and the GIL](glossary.md#g-threads)
 
-The interviewer cares less about the answer than about how you get there. Use the same six steps every time: **clarify** (inputs, duplicates, empty cases), **examples** (including edge cases), **brute force** stated out loud with its complexity, **optimise** (what's repeated? what can a hash map, heap or two pointers remove?), **code** cleanly, and **test** by walking an example through and stating time and space.
+The interviewer cares less about the answer than about how you get there. Use the same six steps every time: **clarify** (inputs, duplicates, empty cases), **examples** (including edge cases), **brute force** stated out loud with its complexity, **optimise** (what's repeated? what can a [hash](glossary.md#g-hashing "A hash function turns any data into a short fixed code; the same input always gives the same code, and any change gives a different one. Used for consistent splits and to fingerprint datasets.") map, heap or two pointers remove?), **code** cleanly, and **test** by walking an example through and stating time and space.
 
 ![Young Gauss and the sum of 1 to 100](../art/dsa.svg)
 
@@ -115,17 +115,17 @@ print("all tests pass")
 
     all tests pass
 
-| Solution                   | Time       | Space       | Note                                                                 |
-|----------------------------|------------|-------------|----------------------------------------------------------------------|
-| Second largest, one pass   | O(n)       | O(1)        | Handles duplicates and returns None for fewer than 2 distinct values |
-| Second largest, sort a set | O(n log n) | O(n)        | Fine as a first answer; say why you'd improve it                     |
-| Top-k, bucket sort         | O(n)       | O(n)        | Best for exact counts in memory                                      |
-| Top-k, heap                | O(n log k) | O(n + k)    | Best when k is tiny; nlargest uses a heap                            |
-| LRU get and put            | O(1)       | O(capacity) | Hash map + doubly linked list                                        |
+| Solution                                                                                                                                                                                                         | Time       | Space       | Note                                                                 |
+|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|-------------|----------------------------------------------------------------------|
+| Second largest, one pass                                                                                                                                                                                         | O(n)       | O(1)        | Handles duplicates and returns None for fewer than 2 distinct values |
+| Second largest, sort a set                                                                                                                                                                                       | O(n log n) | O(n)        | Fine as a first answer; say why you'd improve it                     |
+| [Top-k](glossary.md#g-rerank "Top-k means keeping only the k best search results. A reranker is a second, more careful step that re-orders a shortlist so the best results really are at the top."), bucket sort | O(n)       | O(n)        | Best for exact counts in memory                                      |
+| Top-k, heap                                                                                                                                                                                                      | O(n log k) | O(n + k)    | Best when k is tiny; nlargest uses a heap                            |
+| LRU get and put                                                                                                                                                                                                  | O(1)       | O(capacity) | Hash map + doubly linked list                                        |
 
 ### The ML coding round: write the classics from scratch
 
-Many AI and ML loops add an ML-coding round. The AIMLInterviews guide lists 41 such problems, from softmax and k-means to KV [caches](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") and DPO losses. The four below are the ones most often expected from memory. Others are already in this course: [attention](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") (Chapter 9), sampling and KV cache (Chapter 11), contrastive loss (Chapter 14), [LoRA](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model.") (Chapter 10), DPO (Chapter 23), sliding-window memory (Chapter 25), [retries](glossary.md#g-retry "Retrying repeats a failed request. Backoff waits longer between each retry. A circuit breaker stops sending requests altogether for a while when a service is clearly down.") with [idempotency](glossary.md#g-idempotency "Designing an action so that doing it twice has the same effect as doing it once. Essential when requests may be retried.") (Chapters 24 and 28).
+Many AI and ML loops add an ML-coding round. The AIMLInterviews guide lists 41 such problems, from [softmax](glossary.md#g-softmax "A model's raw output scores are called logits. A sigmoid squashes a single score into a probability between 0 and 1. Softmax turns a list of scores into probabilities that add up to 1.") and k-means to [KV](glossary.md#g-kvcache "While writing an answer, a language model stores a summary of every token it has already read (the 'keys' and 'values' that attention uses) so it doesn't recompute them for each new token. That store is the KV cache, and it grows with the length of the conversation.") [caches](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") and [DPO](glossary.md#g-rlhf "Ways of teaching a language model preferred behaviour after its first training. RLHF: people compare pairs of answers, a reward model learns their preferences, and the language model is trained (often with PPO) to score well. DPO learns directly from the comparisons, more cheaply. GRPO and verifiable rewards train on tasks where answers can be automatically checked, like maths.") losses. The four below are the ones most often expected from memory. Others are already in this course: [attention](glossary.md#g-transformer "The design behind modern language models. Attention lets every word look at every other word and decide which ones matter for its meaning.") (Chapter 9), [sampling](glossary.md#g-sampling "Ways a model chooses each next token from its list of probabilities. Greedy: always the most likely. Top-k / top-p: pick randomly among only the most likely few. Beam search: keep several candidate sentences going and pick the best at the end.") and KV cache (Chapter 11), [contrastive](glossary.md#g-clip "Contrastive learning teaches a model by showing it pairs that match and pairs that don't, and pushing matches together and mismatches apart. CLIP (OpenAI, 2021) used it on hundreds of millions of image–caption pairs, so pictures and their descriptions end up with similar numbers.") loss (Chapter 14), [LoRA](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model.") (Chapter 10), DPO (Chapter 23), sliding-window memory (Chapter 25), [retries](glossary.md#g-retry "Retrying repeats a failed request. Backoff waits longer between each retry. A circuit breaker stops sending requests altogether for a while when a service is clearly down.") with [idempotency](glossary.md#g-idempotency "Designing an action so that doing it twice has the same effect as doing it once. Essential when requests may be retried.") (Chapters 24 and 28).
 
 ```python
 # The ML coding round: classics you may be asked to write from scratch
@@ -256,7 +256,7 @@ assert ob.top() == (98.5, 101.0)
 
 **NumPy versus pandas:** a NumPy array is one block of a single dtype with positional indexing and fast vectorised maths: model inputs, matrices, [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers."). A pandas DataFrame is a [labelled](glossary.md#g-label "The answer we want the model to predict, recorded for past cases: what actually happened.") table of columns that can each have a different type, with [indexes](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast."), joins, group-bys, missing-value handling and time series: claims extracts, feature engineering. pandas is built on NumPy, and `.to_numpy()` hands the numbers to a model.
 
-**Cleaning a claims extract:** *duplicates*: decide the business key and which version wins (here, the latest update per claim). *Missing values*: ask whether missingness is informative, add an indicator, impute with training-set statistics or use a model that handles NaNs. *Outliers*: flag with IQR or z-scores, then investigate. A £250,000 claim may be a genuine large loss to keep, cap or model separately, not an error to delete.
+**Cleaning a claims extract:** *duplicates*: decide the business key and which version wins (here, the latest update per claim). *Missing values*: ask whether missingness is informative, add an indicator, [impute](glossary.md#g-preprocessing "Preparing data before modelling. Scaling or standardising puts numbers on comparable scales; encoding turns categories (like 'sector') into numbers; imputation fills in missing values sensibly.") with training-set statistics or use a model that handles NaNs. *Outliers*: flag with IQR or z-scores, then investigate. A £250,000 claim may be a genuine large loss to keep, cap or model separately, not an error to delete.
 
 ```python
 # Python & data essentials: containers, NumPy vs pandas, and cleaning a claims extract
@@ -304,7 +304,7 @@ print(clean[["claim_id", "paid", "paid_missing", "paid_outlier"]].to_string(inde
 
 📄 [`code/30-dsa/c48_python_basics.py`](../code/30-dsa/c48_python_basics.py). Output when run:
 
-    membership: list 6.60 ms vs set 1.8 µs | unique perils ['fire', 'flood']
+    membership: list 6.64 ms vs set 2.0 µs | unique perils ['fire', 'flood']
     lists can't be dict keys: unhashable type: 'list'
     numpy dtype: float64 | pandas dtypes: {'claim_id': 'str', 'paid': 'float64', 'peril': 'str'}
     pandas sits on numpy: ndarray
@@ -354,7 +354,7 @@ print("streamed total paid matches:", np.isclose(sum(b.paid.sum() for b in read_
 
 📄 [`code/30-dsa/c43_python.py`](../code/30-dsa/c43_python.py). Output when run:
 
-    loop 20 ms vs vectorised 2.5 ms  (same result: True)
+    loop 20 ms vs vectorised 4.0 ms  (same result: True)
     region  claims       paid
          E   50323 91569357.0
          N   49621 89074597.0
@@ -390,8 +390,8 @@ Name the brute force, then remove the repeated work with the right structure. Fo
 **Where it breaks**
 
 - Unclarified duplicates give a "wrong" second-largest.
-- Streams too big for memory: approximate top-k with Misra–Gries or Count-Min sketch.
-- A shared LRU across threads needs a lock.
+- Streams too big for memory: approximate top-k with [Misra–Gries](glossary.md#g-sketch "Techniques for data too large to keep. Reservoir sampling keeps a fair random sample from an endless stream. Count-Min and Misra–Gries estimate counts and most frequent items using little memory.") or Count-Min sketch.
+- A shared LRU across [threads](glossary.md#g-threads "Ways to run work at the same time. Threads share memory inside one program; processes are separate programs. In Python, the GIL (global interpreter lock) means only one thread runs Python code at once, so heavy calculation needs separate processes, while waiting on networks suits threads or async. An event loop is the scheduler behind async.") needs a lock.
 - Big-O hides constants: for n = 50, sorting is fine.
 
 **How you'd know it's getting worse**

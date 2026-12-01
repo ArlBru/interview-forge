@@ -22,9 +22,9 @@
 >
 > **My update for the tech lead, in plain language:** *I've fixed the data so every result can be reproduced: each dataset is saved as a dated copy, and the customer is kept on one side of the train/test split only. I chose this over working from the live database because the live data changes overnight and made our two earlier results disagree. The cost is extra storage, so I need a decision on how long we keep old copies.*
 
-New words in this chapter, explained in the glossary:[Dataset and snapshot](glossary.md#g-dataset)[Training, validation and test data](glossary.md#g-split)[Data leakage](glossary.md#g-leakage)[Feature](glossary.md#g-feature)[Batching](glossary.md#g-batching)[Deployment, container and Docker](glossary.md#g-deploy)[Monitoring and alerts](glossary.md#g-monitoring)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Cross-validation](glossary.md#g-crossval)[Prompt and prompt engineering](glossary.md#g-prompt)
+New words in this chapter, explained in the glossary:[Dataset and snapshot](glossary.md#g-dataset)[Training, validation and test data](glossary.md#g-split)[Data leakage](glossary.md#g-leakage)[ROC-AUC and PR-AUC](glossary.md#g-auc)[Hashing](glossary.md#g-hashing)[Kafka, change-data-capture and Parquet](glossary.md#g-streaming)[Feature](glossary.md#g-feature)[Batching](glossary.md#g-batching)[FastAPI, Pydantic, uvicorn, schema and JSON](glossary.md#g-webstack)[Deployment, container and Docker](glossary.md#g-deploy)[Attention heads, layers and parameters](glossary.md#g-multihead)[Context engineering and harness](glossary.md#g-contexteng)[Monitoring and alerts](glossary.md#g-monitoring)[GPU and CPU](glossary.md#g-gpu)[SVM, KNN, naive Bayes and kernels](glossary.md#g-svmknn)[CI/CD, tests and regression suites](glossary.md#g-cicd)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Learning rate, epoch, optimiser (SGD, Adam)](glossary.md#g-optimiser)[Stratified sampling and splits](glossary.md#g-stratified)[Encoder, vision encoder and projector](glossary.md#g-encoders)[Cross-validation](glossary.md#g-crossval)[Prompt and prompt engineering](glossary.md#g-prompt)
 
-In week one, two analysts ran "the same" notebook and got ROC-AUCs of 0.81 and 0.77. The culprits were boring, as they always are. One query read a table called `claims_latest` that had been reloaded overnight. One `df.sample()` had no seed. And one split was random, so claims from the same policyholder sat on both sides of it. Nothing was wrong with either model. The *pipeline* wasn't reproducible, so neither number meant anything.
+In week one, two analysts ran "the same" notebook and got [ROC-AUCs](glossary.md#g-auc "Single-number summaries of how well a model ranks cases, across every possible cut-off. ROC-AUC: the chance a random real case scores above a random non-case. PR-AUC: summarises precision and recall together and is more informative when the cases are rare.") of 0.81 and 0.77. The culprits were boring, as they always are. One query read a table called `claims_latest` that had been reloaded overnight. One `df.sample()` had no seed. And one split was random, so claims from the same policyholder sat on both sides of it. Nothing was wrong with either model. The *pipeline* wasn't reproducible, so neither number meant anything.
 
 ![Heraclitus and the river](../art/pipeline.svg)
 
@@ -34,7 +34,7 @@ In week one, two analysts ran "the same" notebook and got ROC-AUCs of 0.81 and 0
 
 ### The maths: make every random choice a function
 
-Reproducibility means each run is a pure function of its inputs: `result = f(data version, code version, config, seed, environment)`. Change one, and you know what changed. The split is the classic place this goes wrong, so make it deterministic by hashing a stable ID:
+Reproducibility means each run is a pure function of its inputs: `result = f(data version, code version, config, seed, environment)`. Change one, and you know what changed. The split is the classic place this goes wrong, so make it deterministic by [hashing](glossary.md#g-hashing "A hash function turns any data into a short fixed code; the same input always gives the same code, and any change gives a different one. Used for consistent splits and to fingerprint datasets.") a stable ID:
 
     split(id) = train if H(id) mod 100 < 80 else test
 
@@ -44,12 +44,12 @@ Hash on the right key. If one policyholder has many claims, hash the *policyhold
 
 ### The pipeline, stage by stage
 
-- **Versioned data.** Immutable snapshots (Delta Lake, Iceberg, DVC, or dated Parquet partitions). Never "latest". Log a hash of the snapshot with every run.
+- **Versioned data.** Immutable snapshots (Delta [Lake](glossary.md#g-streaming "Data plumbing. Change-data-capture copies every change from a live database as it happens. Kafka is a system for streaming such events between systems. Parquet is an efficient file format for storing large tables for analysis, often in a 'data lake'."), Iceberg, DVC, or dated Parquet partitions). Never "latest". Log a hash of the snapshot with every run.
 - **Scalable processing.** Columnar Parquet, Spark or Polars for [feature](glossary.md#g-feature "One piece of information about each case that the model can use, such as an amount, a date or a count. A model's inputs are its features.") builds, and streaming [batches](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently.") into training instead of loading everything into memory. Iterate on a fixed 5% sample, then run on the full data.
 - **Point-in-time features.** Each feature is computed with only the data available at the claim's timestamp. Most "too good to be true" models are leaking the future.
-- **Config as code.** One typed config (Hydra, Pydantic, a dataclass). Seeds set everywhere. The environment pinned with a lockfile and a [container](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") image.
-- **Experiment tracking.** MLflow or Weights & Biases logs parameters, metrics, artefacts, git SHA and data hash. A run you can't find didn't happen.
-- **A frozen evaluation harness.** One test set and one metric module that everybody imports. Touch the test set once per decision, not once per idea.
+- **Config as code.** One typed config (Hydra, [Pydantic](glossary.md#g-webstack "The building blocks of the model's web service. JSON is a common text format for data. A schema defines exactly which fields and types are allowed. Pydantic checks data against a schema in Python. FastAPI builds the web service and uvicorn runs it. An endpoint is one address the service answers on, such as /predict."), a dataclass). Seeds set everywhere. The environment pinned with a lockfile and a [container](glossary.md#g-deploy "Deployment is putting a model into live use as a service other systems can call. A container (Docker is the common tool) packages the model with everything it needs, so it runs the same everywhere. A canary release sends a small share of traffic to the new version first.") image.
+- **Experiment tracking.** MLflow or [Weights](glossary.md#g-multihead "A model's parameters (or weights) are the millions or billions of numbers it adjusts while learning. They're organised in layers stacked on top of each other; within each attention layer, several 'heads' each look for a different kind of relationship between words.") & Biases logs parameters, metrics, artefacts, git SHA and data hash. A run you can't find didn't happen.
+- **A frozen evaluation [harness](glossary.md#g-contexteng "Context engineering is deciding exactly what goes into the AI's input at each step: instructions, retrieved documents, tool results, memory. The harness is all the surrounding code that manages this, plus tools, permissions, retries and logging.").** One test set and one metric module that everybody imports. Touch the test set once per decision, not once per idea.
 - **Orchestration and registry.** Airflow, Dagster or Kubeflow runs the steps. A model registry records which run became which deployed model.
 
 ### The code
@@ -129,13 +129,13 @@ Hash splits and immutable snapshots make any result reproducible months later, a
 
 **Where it breaks**
 
-- GPU kernels can be non-deterministic, so report the mean over a few seeds.
+- [GPU](glossary.md#g-gpu "A CPU is a computer's general-purpose processor, good at varied tasks one after another. A GPU has thousands of small processors working in parallel, which suits the repetitive maths in AI models.") [kernels](glossary.md#g-svmknn "Classic classification methods. SVM (support vector machine) draws the widest possible boundary between two groups; a kernel lets it draw curved boundaries. KNN (k-nearest neighbours) labels a case by looking at the most similar past cases. Naive Bayes combines simple word or feature probabilities.") can be non-deterministic, so report the mean over a few seeds.
 - A hash on the wrong key leaks across groups.
 - Snapshots cost storage, so set a retention policy.
 
 **How you'd know it's getting worse**
 
-- Re-running a registered model's config reproduces its metric within tolerance. Make that a CI test.
+- Re-running a registered model's config reproduces its metric within tolerance. Make that a [CI](glossary.md#g-cicd "CI (continuous integration) automatically runs tests every time code changes; CD (continuous delivery) automatically releases changes that pass. A regression suite checks that things that used to work still do.") test.
 - Train/test feature distributions are compared on every run.
 - Alert when a run is logged without a data hash.
 
@@ -146,10 +146,10 @@ Hash splits and immutable snapshots make any result reproducible months later, a
 ### Follow-ups they'll ask
 
 The data doesn't fit in memory. What then?  
-Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-core feature builds in Spark, Polars lazy frames or DuckDB, and use models that train incrementally or on distributed workers ([LightGBM](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes.") and XGBoost both have distributed modes). For iteration, a stratified fixed sample is usually enough.
+Stream it. Use Parquet row groups or a PyArrow dataset in batches, do out-of-core feature builds in Spark, Polars lazy frames or DuckDB, and use models that train incrementally or on distributed workers ([LightGBM](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes.") and XGBoost both have distributed modes). For [iteration](glossary.md#g-optimiser "Training adjusts a model in small steps. The learning rate is the size of each step. An epoch is one full pass through the training data. An optimiser (SGD, Adam) is the method that decides each step."), a [stratified](glossary.md#g-stratified "Sampling or splitting so each group keeps the same proportion as in the whole dataset, which matters for rare cases.") fixed sample is usually enough.
 
 How do you stop leakage?  
-Group or time splits, point-in-time joins, fitting scalers and encoders on train only (inside a Pipeline), and a smell test: if one feature alone gives near-perfect AUC, it's probably the answer in disguise.
+Group or time splits, point-in-time joins, fitting scalers and [encoders](glossary.md#g-encoders "An encoder turns an input (text, an image) into a list of numbers that captures its meaning. A vision encoder does this for images. A projector is a small translator that reshapes the vision encoder's numbers into the format a language model expects.") on train only (inside a Pipeline), and a smell test: if one feature alone gives near-perfect AUC, it's probably the answer in disguise.
 
 What is data leakage, and how does it hurt?  
 Information available at training time that won't exist at prediction time: a "claim closed" flag, future payments, statistics computed on the whole dataset, or the same claimant on both sides of a split. Validation scores look superb, and production performance collapses. Prevent it with time or group splits, point-in-time features, preprocessing fitted inside each training [fold](glossary.md#g-crossval "Testing a model several times on different slices of the data and averaging, so one lucky or unlucky slice doesn't decide the result."), and suspicion of any single feature that's "too good".

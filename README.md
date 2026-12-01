@@ -18,7 +18,7 @@ Each chapter follows the same shape:
 
 | Part | What it gives you |
 |---|---|
-| 📖 **The glossary** | Every technical term (latency, token, embedding, drift and dozens more) in plain English, each with a story from Rosa's corner bakery (a story within the story), an example from the course's business, and links to every chapter where it appears ([`chapters/glossary.md`](chapters/glossary.md)). In the chapters, each term links to its entry |
+| 📖 **The glossary** | Every technical term and named technique in the course (latency, token, embedding, drift, Flamingo-style fusion, KV cache, SHAP and well over a hundred more) in plain English, each with a story from Rosa's corner bakery (a story within the story), an example from the course's business, and links to every chapter where it appears ([`chapters/glossary.md`](chapters/glossary.md)). In the chapters, each term links to its entry |
 | 🏛️ **The muse** | A story from myth, philosophy, literature or art history, with an original chalk drawing ([`art/`](art)), so the idea has something to hang on to |
 | ∑ **The maths** | The equations that matter, explained in plain words |
 | 🐍 **The code** | Python that runs, with its real output ([`code/`](code)) |

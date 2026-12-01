@@ -20,7 +20,7 @@
 >
 > **My update for the tech lead, in plain language:** *I've built the 'show me similar past claims' search: a quick first pass to shortlist, then a careful ranking, and it learns from what users actually open. The risk is that it only ever shows what it already shows, so a small share of results is deliberately varied so it keeps learning.*
 
-New words in this chapter, explained in the glossary:[Feature](glossary.md#g-feature)[Monitoring and alerts](glossary.md#g-monitoring)[Reranker and top-k](glossary.md#g-rerank)[Vector database and index](glossary.md#g-vectordb)[Embedding](glossary.md#g-embedding)[Search by meaning and keyword search (hybrid search)](glossary.md#g-semantic)[Batching](glossary.md#g-batching)[Training, validation and test data](glossary.md#g-split)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[Caching](glossary.md#g-cache)[Latency](glossary.md#g-latency)[Fallback](glossary.md#g-fallback)[Drift](glossary.md#g-drift)[Bias and variance](glossary.md#g-biasvar)[p99 (the slowest 1%)](glossary.md#g-p99)[Precision and recall](glossary.md#g-precrec)[A/B test and shadow mode](glossary.md#g-abtest)[Guardrails](glossary.md#g-guardrails)
+New words in this chapter, explained in the glossary:[Feature](glossary.md#g-feature)[Monitoring and alerts](glossary.md#g-monitoring)[Reranker and top-k](glossary.md#g-rerank)[Kafka, change-data-capture and Parquet](glossary.md#g-streaming)[Feature store and training-serving skew](glossary.md#g-featurestore)[Cross-encoder and bi-encoder (two towers)](glossary.md#g-crossenc)[Vector database and index](glossary.md#g-vectordb)[Embedding](glossary.md#g-embedding)[Approximate nearest neighbour search (ANN, HNSW, IVF-PQ, DiskANN)](glossary.md#g-ann)[Search by meaning and keyword search (hybrid search)](glossary.md#g-semantic)[Batching](glossary.md#g-batching)[Training, validation and test data](glossary.md#g-split)[Decision trees, random forests and gradient boosting](glossary.md#g-trees)[PII, ACLs, data residency and audit trail](glossary.md#g-pii)[Caching](glossary.md#g-cache)[Observability, tracing, SLO and error budget](glossary.md#g-observability)[Fallback](glossary.md#g-fallback)[Kubernetes, autoscaling and replicas](glossary.md#g-k8s)[Softmax, sigmoid and logits](glossary.md#g-softmax)[Cosine similarity and dot product](glossary.md#g-cosine)[Ranking metrics: recall@k, NDCG, CTR](glossary.md#g-ndcg)[Latency](glossary.md#g-latency)[Drift](glossary.md#g-drift)[Exploration, propensity and inverse propensity weighting](glossary.md#g-exploration)[Bias and variance](glossary.md#g-biasvar)[p99 (the slowest 1%)](glossary.md#g-p99)[Drift tests: PSI and KS test](glossary.md#g-drifttests)[Precision and recall](glossary.md#g-precrec)[A/B test and shadow mode](glossary.md#g-abtest)[Guardrails](glossary.md#g-guardrails)
 
 Adjusters asked for one button: open a claim, see the ten most similar past claims and how they ended. It's a search system and a recommender at the same time, and the design is the industry-standard funnel: cheap and wide first, expensive and precise last.
 
@@ -32,13 +32,13 @@ Adjusters asked for one button: open a claim, see the ten most similar past clai
 
 #### Offline and near-line
 
-**Ingest**Claims DB change-data-capture to the lake; click and "useful" events via Kafka
+**Ingest**Claims DB [change-data-capture](glossary.md#g-streaming "Data plumbing. Change-data-capture copies every change from a live database as it happens. Kafka is a system for streaming such events between systems. Parquet is an efficient file format for storing large tables for analysis, often in a 'data lake'.") to the lake; click and "useful" events via Kafka
 
-**Features**Feature store, online and offline in sync
+**Features**[Feature store](glossary.md#g-featurestore "A feature store computes and stores model inputs once, so training and the live system use exactly the same values. Training-serving skew is when they differ, so the live model sees different inputs from what it learned on."), online and offline in sync
 
-**Train**Two-tower retriever and ranker
+**Train**[Two-tower](glossary.md#g-crossenc "Two ways to compare a question with a document. A bi-encoder (two towers) turns each into numbers separately and compares the numbers, which is fast enough for millions of documents. A cross-encoder reads the question and document together, which is far more accurate but too slow for more than a shortlist.") retriever and ranker
 
-**[Index](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast.")**Item [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") into ANN
+**[Index](glossary.md#g-vectordb "A database built to store embeddings and quickly find the ones closest to a query. The index is the structure that makes that search fast.")**Item [embeddings](glossary.md#g-embedding "A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings end up as similar numbers.") into [ANN](glossary.md#g-ann "Finding the closest embeddings to a query exactly means comparing against every one, which is too slow at scale. Approximate methods build shortcuts (HNSW builds a network of links between neighbours; IVF-PQ groups and compresses; DiskANN works from disk) to find almost-the-closest very fast.")
 
 #### Online, about 150 ms p99
 
@@ -54,15 +54,15 @@ Adjusters asked for one button: open a claim, see the ten most similar past clai
 
 - **Data ingestion.** [Batch](glossary.md#g-batching "Processing several requests together instead of one at a time, which uses the hardware more efficiently."): claims and outcomes, via change-data-capture into Parquet. Streaming: impressions, clicks, "this helped" feedback, via Kafka. Log what was *shown*, not just what was clicked, or you can't learn from non-clicks.
 - **Feature engineering.** Claim features (peril, amount bands, geography), text embeddings of notes (Chapters 7 and 12), behavioural features (what this adjuster opens), recency. A feature store gives point-in-time-correct [training data](glossary.md#g-split "Past data is divided into three parts: one to learn from (training), one to tune settings on (validation), and one kept locked away to give an honest final score (test).") and the same values online, which avoids training-serving skew.
-- **Model selection.** Stage 1, retrieval: a two-tower model (query tower, item tower) trained with in-batch negatives, plus BM25 for exact identifiers. Stage 2, ranking: [LightGBM](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes.") with a LambdaMART objective, or a cross-encoder, over rich features. Stage 3, business re-ranking: MMR diversity, ACL filtering, de-duplication.
-- **Online inference.** Precompute item embeddings, [cache](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") query embeddings, ANN (HNSW) in memory, fetch features in batch from the online store, and give each stage a [latency](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") budget with a [fallback](glossary.md#g-fallback "A backup option the system switches to when the main one fails: another model, another provider or a saved answer.") (popular or recent items) if a stage times out.
-- **Cold start.** New claims have no interactions, so content features and text embeddings carry them. New users get segment defaults.
+- **Model selection.** Stage 1, retrieval: a two-tower model (query tower, item tower) trained with in-batch negatives, plus BM25 for exact identifiers. Stage 2, ranking: [LightGBM](glossary.md#g-trees "A decision tree is a flowchart of yes/no questions learned from data. A random forest averages hundreds of trees built slightly differently. Gradient boosting builds trees one after another, each correcting the previous ones' mistakes.") with a LambdaMART objective, or a cross-encoder, over rich features. Stage 3, business re-ranking: MMR diversity, [ACL](glossary.md#g-pii "Data protection basics. PII is personally identifiable information. ACLs (access control lists) say who may see what. Data residency rules say which country data must stay in. An audit trail records who did what and when.") filtering, de-duplication.
+- **Online inference.** Precompute item embeddings, [cache](glossary.md#g-cache "Keeping recent answers ready so a repeated request doesn't have to be worked out again.") query embeddings, ANN (HNSW) in memory, fetch features in batch from the online store, and give each stage a [latency budget](glossary.md#g-observability "Observability means being able to see what a system is doing inside. Tracing follows one request through every step. An SLO (service level objective) is a target, such as '99% of requests under 100 ms'; the error budget is how much you're allowed to miss it.") with a [fallback](glossary.md#g-fallback "A backup option the system switches to when the main one fails: another model, another provider or a saved answer.") (popular or recent items) if a stage times out.
+- **[Cold start](glossary.md#g-k8s "Kubernetes runs many copies (replicas) of a service across machines and restarts them if they fail. Autoscaling adds or removes copies as traffic changes. A load balancer shares requests between copies. A cold start is the delay while a new copy starts up.").** New claims have no interactions, so content features and text embeddings carry them. New users get segment defaults.
 
 ### The maths
 
     score(q, i) = ⟨f_θ(q), g_φ(i)⟩   L = −(1/B) Σ_b log [ exp(s_bb/τ) / Σ_j exp(s_bj/τ) ]
 
-*The two-tower model with in-batch softmax: every other item in the batch is a free negative. Because the score is a dot product, it's ANN-searchable.*
+*The two-tower model with in-batch [softmax](glossary.md#g-softmax "A model's raw output scores are called logits. A sigmoid squashes a single score into a probability between 0 and 1. Softmax turns a list of scores into probabilities that add up to 1."): every other item in the batch is a free negative. Because the score is a [dot product](glossary.md#g-cosine "Ways to measure how similar two lists of numbers (embeddings) are. Cosine similarity compares their direction, ignoring size: 1 means the same direction, 0 unrelated."), it's ANN-searchable.*
 
     NDCG@k = DCG@k / IDCG@k,   DCG@k = Σᵢ (2^relᵢ − 1) / log₂(i + 1)
 
@@ -127,7 +127,7 @@ Each stage spends effort where it matters: a cheap search across millions of ite
 
 **How you'd know it's getting worse**
 
-- Response time at each stage, and how often it falls back.
+- [Response time](glossary.md#g-latency "How long one request takes, from asking to getting the answer.") at each stage, and how often it falls back.
 - Changes in the incoming data.
 - Quality in testing versus how often users find results useful.
 - An alert when real-world results [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.") away from test results.
@@ -140,7 +140,7 @@ A funnel lets each stage spend compute where it matters: cheap ANN over millions
 
 **Where it breaks**
 
-- Feedback loops: the system only learns from what it showed, so log propensities and explore a little.
+- Feedback loops: the system only learns from what it showed, so log [propensities](glossary.md#g-exploration "If a system only ever acts on its own choices, it never learns what would have happened otherwise. Exploration deliberately tries other options sometimes. Propensity is the probability the system chose an action; weighting outcomes by its inverse corrects for the system's own bias.") and explore a little.
 - Position [bias](glossary.md#g-biasvar "Two opposite ways a model can be wrong. High bias: too simple, missing real patterns. High variance: too sensitive, chasing noise. Good models balance the two.") in clicks.
 - Two towers can't model fine query–item interactions, which is why the ranker exists.
 - Stale indexes.
@@ -148,7 +148,7 @@ A funnel lets each stage spend compute where it matters: cheap ANN over millions
 **How you'd know it's getting worse**
 
 - System: [p99](glossary.md#g-p99 "The time within which 99% of requests finish. It shows the experience of the unluckiest customers, which an average hides.") latency per stage, timeouts and fallback rate.
-- Data: feature PSI, null rates, embedding drift.
+- Data: feature [PSI](glossary.md#g-drifttests "Statistics that measure how much a data distribution has changed. PSI (population stability index) compares the share of data in each band before and after. The KS test compares two distributions directly."), null rates, embedding drift.
 - Model: offline [recall@k](glossary.md#g-precrec "Precision: of the cases we flagged, how many were real. Recall: of all the real cases, how many we flagged.") and NDCG on a fresh holdout; online CTR and "useful" rate by segment.
 - Alert on a widening gap between online and offline.
 

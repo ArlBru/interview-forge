@@ -4,7 +4,7 @@
 
 *Asked in: AIMLInterviews · post-training*
 
-> From the AIMLInterviews 2026 question list: Compare [SFT](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model."), DPO, GRPO and RLVR: the data they need, the extra models they require, and when to use each. Why does GRPO drop the critic? What are LoRA and QLoRA, and when is PEFT better than full fine-tuning?
+> From the AIMLInterviews 2026 question list: Compare [SFT](glossary.md#g-pretrain "Pre-training is the huge, general first education of a model on vast amounts of text. Fine-tuning is a short extra training on your own examples to specialise it. LoRA is a cheap way to fine-tune by adding a small adapter instead of changing the whole model."), [DPO](glossary.md#g-rlhf "Ways of teaching a language model preferred behaviour after its first training. RLHF: people compare pairs of answers, a reward model learns their preferences, and the language model is trained (often with PPO) to score well. DPO learns directly from the comparisons, more cheaply. GRPO and verifiable rewards train on tasks where answers can be automatically checked, like maths."), GRPO and RLVR: the data they need, the extra models they require, and when to use each. Why does GRPO drop the critic? What are LoRA and QLoRA, and when is PEFT better than full fine-tuning?
 
 > **📁 The case file · Chapter 23** · claims stage: **Decide & act**
 >
@@ -20,7 +20,7 @@
 >
 > **My update for the tech lead, in plain language:** *We don't need to retrain the AI model itself. Clear instructions, examples and our own documents get the behaviour we want (cite sources, admit uncertainty, refuse restricted topics) at a fraction of the cost. I'd only revisit retraining if those stop being enough.*
 
-New words in this chapter, explained in the glossary:[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[Retraining](glossary.md#g-retrain)[Reinforcement learning, reward and policy](glossary.md#g-rl)[Token](glossary.md#g-token)[Supervised and unsupervised learning](glossary.md#g-supervised)[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[Prompt and prompt engineering](glossary.md#g-prompt)[Drift](glossary.md#g-drift)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Calibration](glossary.md#g-calibration)[Large language model (LLM)](glossary.md#g-llm)[Classification and regression](glossary.md#g-classreg)[Label (outcome)](glossary.md#g-label)
+New words in this chapter, explained in the glossary:[Pre-training, fine-tuning and LoRA](glossary.md#g-pretrain)[RLHF, reward model, PPO, DPO and GRPO](glossary.md#g-rlhf)[Retraining](glossary.md#g-retrain)[Reinforcement learning, reward and policy](glossary.md#g-rl)[Token](glossary.md#g-token)[Supervised and unsupervised learning](glossary.md#g-supervised)[Loss function (scoring the model's mistakes)](glossary.md#g-loss)[KL divergence (KL penalty)](glossary.md#g-kl)[Prompt and prompt engineering](glossary.md#g-prompt)[Likelihood, MLE and MAP](glossary.md#g-likelihood)[Drift](glossary.md#g-drift)[GPU and CPU](glossary.md#g-gpu)[Retrieval-augmented generation (RAG)](glossary.md#g-rag)[Reward hacking and sycophancy](glossary.md#g-rewardhack)[Calibration](glossary.md#g-calibration)[Faithfulness and LLM-as-judge](glossary.md#g-faithful)[CI/CD, tests and regression suites](glossary.md#g-cicd)[Attention heads, layers and parameters](glossary.md#g-multihead)[Classification and regression](glossary.md#g-classreg)[Label (outcome)](glossary.md#g-label)
 
 A pre-trained model has read the internet and will happily continue any text, including a rude one. The model our adjusters use is polite, follows instructions and declines what it shouldn't do. Everything between those two states is post-training, and it's [reinforcement learning](glossary.md#g-rl "Learning to make a sequence of decisions by trying actions and seeing their results. The reward is the score for each outcome; the policy is the learned rule for what to do in each situation.") (Chapter 22) meeting language.
 
@@ -34,14 +34,14 @@ A pre-trained model has read the internet and will happily continue any text, in
 
 - **Pre-training:** self-supervised next-token prediction on trillions of [tokens](glossary.md#g-token "The small pieces of text an AI model reads and writes: whole words, parts of words or punctuation. Cost and limits are counted in tokens."). This is where knowledge comes from.
 - **SFT ([supervised](glossary.md#g-supervised "Supervised learning learns from past examples where the right answer is known. Unsupervised learning looks for structure, such as groups or oddities, when no answers are recorded.") fine-tuning):** [cross-entropy](glossary.md#g-loss "The rule that tells a model, during training, how bad each of its mistakes was. Training means adjusting the model to make this number smaller.") on curated (instruction, ideal response) pairs. It teaches format and behaviour by imitation.
-- **Preference alignment:** humans (or AI judges) compare two responses. *RLHF* trains a reward model on those preferences, then optimises the policy with PPO under a KL penalty that keeps it close to the SFT model. *DPO* skips both the reward model and the RL loop, optimising the preferences directly with a classification-style loss.
+- **Preference alignment:** humans (or AI judges) compare two responses. *RLHF* trains a reward model on those preferences, then optimises the policy with PPO under a [KL penalty](glossary.md#g-kl "A measure of how different two probability distributions are. In post-training, a KL penalty stops the model drifting too far from its original behaviour while learning preferences.") that keeps it close to the SFT model. *DPO* skips both the reward model and the RL loop, optimising the preferences directly with a classification-style loss.
 - **Reasoning RL (RLVR):** on tasks with checkable answers (maths, code), the reward is simply "correct or not". GRPO (from DeepSeek) samples a group of answers per [prompt](glossary.md#g-prompt "A prompt is the instruction and information given to a language model. Prompt engineering is writing those instructions so the model reliably does what you want, often with examples.") and scores each *relative to the group*, which removes the separate value network (critic) that PPO needs.
 
 &nbsp;
 
     L_DPO = −log σ( β [ log π(y_w)/π_ref(y_w) − log π(y_l)/π_ref(y_l) ] )
 
-*Increase the chosen answer's likelihood relative to the reference model more than the rejected one's. β controls how far the policy may [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.").*
+*Increase the chosen answer's [likelihood](glossary.md#g-likelihood "Likelihood measures how probable the observed data is under a model. Maximum likelihood (MLE) picks the settings that make the data most probable. MAP does the same but also includes a prior belief about sensible settings.") relative to the reference model more than the rejected one's. β controls how far the policy may [drift](glossary.md#g-drift "When the data coming into a live model gradually (or suddenly) differs from the data it was trained on, so its predictions become less reliable.").*
 
     GRPO advantage: Âᵢ = (rᵢ − mean(r₁..r_G)) / std(r₁..r_G)
 
@@ -54,7 +54,7 @@ A pre-trained model has read the internet and will happily continue any text, in
 | DPO         | Preference pairs               | Reference only                    | Simple, stable preference tuning         |
 | GRPO / RLVR | Prompts with checkable answers | Reference (no critic)             | Reasoning: maths, code, structured tasks |
 
-**PEFT:** LoRA (Chapter 10) trains low-rank adapters on a frozen model. QLoRA does it on a 4-bit-quantised base, so large models fine-tune on one GPU. Prefer PEFT when data is modest, you need many task variants (swap adapters), or you want to limit catastrophic forgetting. Full fine-tuning is for large distribution shifts with plenty of data and compute.
+**PEFT:** LoRA (Chapter 10) trains low-rank adapters on a frozen model. QLoRA does it on a 4-bit-quantised base, so large models fine-tune on one [GPU](glossary.md#g-gpu "A CPU is a computer's general-purpose processor, good at varied tasks one after another. A GPU has thousands of small processors working in parallel, which suits the repetitive maths in AI models."). Prefer PEFT when data is modest, you need many task variants (swap adapters), or you want to limit catastrophic forgetting. Full fine-tuning is for large distribution shifts with plenty of data and compute.
 
 ### The code
 
@@ -113,7 +113,7 @@ SFT for behaviour, DPO for cheap preference alignment, verifiable-reward RL wher
 
 **Where it breaks**
 
-- Reward hacking: the model games the reward model.
+- [Reward hacking](glossary.md#g-rewardhack "Reward hacking: a system finds a loophole that scores well without doing what was intended. Sycophancy: an assistant learns to agree with users because agreement got rewarded."): the model games the reward model.
 - Sycophancy from preference data that rewards agreement.
 - A KL penalty set too low lets the model drift off-distribution.
 - Preference data is noisy and expensive.
@@ -121,14 +121,14 @@ SFT for behaviour, DPO for cheap preference alignment, verifiable-reward RL wher
 
 **How you'd know it's getting worse**
 
-- Held-out win-rate against the previous model, judged by humans or a [calibrated](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") [LLM](glossary.md#g-llm "An AI model trained on enormous amounts of text to predict the next piece of text. That simple skill, at scale, lets it answer questions, summarise and write.") judge.
-- [Regression](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") suites on general skills.
+- Held-out win-rate against the previous model, judged by humans or a [calibrated](glossary.md#g-calibration "Whether a model's probabilities can be taken literally: of all the cases it calls 20% likely, do about 20% happen?") [LLM judge](glossary.md#g-faithful "Faithfulness measures whether an answer sticks to what its sources say. An LLM judge is a language model used to grade answers automatically, checked against human grading.").
+- [Regression suites](glossary.md#g-cicd "CI (continuous integration) automatically runs tests every time code changes; CD (continuous delivery) automatically releases changes that pass. A regression suite checks that things that used to work still do.") on general skills.
 - KL divergence from the reference.
 - Response length creeping up, a classic reward-hacking symptom.
 
 ### 🎤 Say it in the room
 
-> "Post-training turns a next-token predictor into an assistant. SFT imitates curated demonstrations. RLHF learns a reward model from human preferences and optimises with PPO under a KL penalty to a reference, which is powerful but needs a reward model, a critic and a lot of tuning. DPO gets most of that from the preference pairs directly with a classification-style loss, no reward model or RL loop. For reasoning, RL with verifiable rewards, often with GRPO, samples a group of answers and uses the group mean as the baseline, so it needs no critic. For enterprise adaptation I'd use LoRA or QLoRA: a few percent of the parameters, adapters per task, less forgetting. Watch for reward hacking and sycophancy, and evaluate with win-rates and regression suites."
+> "Post-training turns a next-token predictor into an assistant. SFT imitates curated demonstrations. RLHF learns a reward model from human preferences and optimises with PPO under a KL penalty to a reference, which is powerful but needs a reward model, a critic and a lot of tuning. DPO gets most of that from the preference pairs directly with a classification-style loss, no reward model or RL loop. For reasoning, RL with verifiable rewards, often with GRPO, samples a group of answers and uses the group mean as the baseline, so it needs no critic. For enterprise adaptation I'd use LoRA or QLoRA: a few percent of the [parameters](glossary.md#g-multihead "A model's parameters (or weights) are the millions or billions of numbers it adjusts while learning. They're organised in layers stacked on top of each other; within each attention layer, several 'heads' each look for a different kind of relationship between words."), adapters per task, less forgetting. Watch for reward hacking and sycophancy, and evaluate with win-rates and [regression](glossary.md#g-classreg "Classification predicts a category (yes or no, fraud or not). Regression predicts a number (how much, how many).") suites."
 
 ### Follow-ups they'll ask
 
